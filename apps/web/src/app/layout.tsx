@@ -34,7 +34,7 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://saebyeok.web-three.net"),
-  title: "새벽 (SAEBYEOK) — 담보만큼만 열리는 부산 새벽 위판 외상 원장",
+  title: "새벽 (saebyeok) — 한도 넘으면 경매 순간 막는 부산 어시장 외상 원장",
   description:
     "부산공동어시장 위판 외상 한도를 개인 한도, 연계 한도(동일 자금주), 시장 총한도 3중 게이트로 강제하고 선·후순위 워터폴을 자동 정산하는 RWA 원장.",
 };
@@ -50,6 +50,9 @@ export default function RootLayout({
       className={`${spaceGrotesk.variable} ${notoSansKr.variable} ${jetbrainsMono.variable}`}
     >
       <body className="relative flex min-h-screen flex-col antialiased">
+        <noscript>
+          <style>{`.reveal{opacity:1;transform:none}.bar-fill{transform:none}`}</style>
+        </noscript>
         <NoomoAmbientCanvas />
         <WalletProvider>
           <TopNav />

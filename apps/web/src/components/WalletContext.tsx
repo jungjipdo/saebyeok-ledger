@@ -8,7 +8,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { Connection, PublicKey, Transaction } from "@solana/web3.js";
+import { Connection, Keypair, PublicKey, Transaction } from "@solana/web3.js";
 import { TOKEN_2022_PROGRAM_ID } from "@solana/spl-token";
 import { sanitizeUiError } from "@/lib/format";
 
@@ -41,6 +41,49 @@ interface WalletContextValue {
   refreshBalances: () => Promise<void>;
   signAndSendBase64Tx: (txBase64: string) => Promise<string>;
   walletError: string | null;
+  /** True when the in-browser Devnet demo keypair is the active signer. */
+  isDemoWallet: boolean;
+  /** Connects the browser-local Devnet demo keypair (no extension needed). */
+  connectDemoWallet: () => Promise<void>;
+  /** Short status line for the demo wallet fee top-up (null when idle). */
+  demoFundingNote: string | null;
+}
+
+export const DEMO_WALLET_NAME = "데모 지갑";
+const DEMO_SECRET_KEY = "saebyeok.demoWallet.secretKey.v1";
+const DEMO_ACTIVE_KEY = "saebyeok.demoWallet.active.v1";
+
+/**
+ * Loads the Devnet-only demo keypair from localStorage, or generates one with
+ * Keypair.generate() and stores its 64-byte secretKey as a number array.
+ * Falls back to an in-memory keypair if storage is unavailable.
+ */
+function loadOrCreateDemoKeypair(): Keypair {
+  try {
+    const raw = window.localStorage.getItem(DEMO_SECRET_KEY);
+    if (raw) {
+      const arr = JSON.parse(raw) as unknown;
+      if (
+        Array.isArray(arr) &&
+        arr.length === 64 &&
+        arr.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)
+      ) {
+        return Keypair.fromSecretKey(Uint8Array.from(arr as number[]));
+      }
+    }
+  } catch {
+    // Corrupt or unreadable entry: regenerate below
+  }
+  const kp = Keypair.generate();
+  try {
+    window.localStorage.setItem(
+      DEMO_SECRET_KEY,
+      JSON.stringify(Array.from(kp.secretKey)),
+    );
+  } catch {
+    // Private mode / storage disabled: keep the in-memory keypair for this tab
+  }
+  return kp;
 }
 
 const WalletContext = createContext<WalletContextValue | null>(null);
@@ -154,6 +197,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [dkrwMint, setDkrwMint] = useState<string | null>(null);
   const [walletError, setWalletError] = useState<string | null>(null);
   const [providers, setProviders] = useState<DetectedWalletProvider[]>([]);
+  const [demoKeypair, setDemoKeypair] = useState<Keypair | null>(null);
+  const [demoFundingNote, setDemoFundingNote] = useState<string | null>(null);
+  const [balanceTick, setBalanceTick] = useState(0);
 
   useEffect(() => {
     const sync = () => setProviders(getInjectedProviders());
@@ -200,7 +246,86 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     refreshBalances();
-  }, [refreshBalances]);
+  }, [refreshBalances, balanceTick]);
+
+  const connectDemoWallet = useCallback(async () => {
+    setWalletError(null);
+    setConnecting(true);
+    let kp: Keypair;
+    try {
+      kp = loadOrCreateDemoKeypair();
+      const pk = kp.publicKey.toBase58();
+      setDemoKeypair(kp);
+      setPublicKey(pk);
+      setWalletName(DEMO_WALLET_NAME);
+      setActiveProviderId("demo");
+      setModalOpen(false);
+      try {
+        window.localStorage.setItem(DEMO_ACTIVE_KEY, "1");
+      } catch {
+        // Auto-reconnect is optional
+      }
+    } catch (err) {
+      setWalletError(
+        sanitizeUiError(
+          err instanceof Error ? err.message : "데모 지갑을 만들지 못했습니다.",
+        ),
+      );
+      setConnecting(false);
+      return;
+    }
+    setConnecting(false);
+
+    // Fee top-up: the server faucet sends ~0.02 Devnet SOL only when this
+    // wallet holds < 0.01 SOL. Failure never blocks the connection.
+    setDemoFundingNote("수수료용 Devnet SOL 확인 중");
+    try {
+      const res = await fetch("/api/faucet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ wallet: kp.publicKey.toBase58(), mode: "sol" }),
+      });
+      const data = (await res.json()) as {
+        sol?: { status?: string; amountSol?: number; error?: string };
+      };
+      const st = data.sol?.status;
+      if (st === "CONFIRMED") {
+        setDemoFundingNote(
+          `수수료용 ${data.sol?.amountSol ?? 0.02} SOL을 받았습니다`,
+        );
+      } else if (st === "SKIPPED_SUFFICIENT") {
+        setDemoFundingNote(null);
+      } else {
+        setDemoFundingNote(
+          sanitizeUiError(
+            data.sol?.error || "수수료용 SOL을 받지 못했습니다. 잠시 후 다시 시도해 주세요.",
+          ),
+        );
+      }
+    } catch {
+      setDemoFundingNote("수수료용 SOL 요청에 실패했습니다.");
+    } finally {
+      setBalanceTick((t) => t + 1);
+    }
+  }, []);
+
+  // Restore a previously connected demo wallet after reload.
+  useEffect(() => {
+    try {
+      if (
+        window.localStorage.getItem(DEMO_ACTIVE_KEY) === "1" &&
+        window.localStorage.getItem(DEMO_SECRET_KEY)
+      ) {
+        const kp = loadOrCreateDemoKeypair();
+        setDemoKeypair(kp);
+        setPublicKey(kp.publicKey.toBase58());
+        setWalletName(DEMO_WALLET_NAME);
+        setActiveProviderId("demo");
+      }
+    } catch {
+      // Storage unavailable: stay disconnected
+    }
+  }, []);
 
   const connectProvider = useCallback(
     async (providerId: string) => {
@@ -212,6 +337,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         const target = latest.find((p) => p.id === providerId);
         if (!target) throw new Error("선택한 지갑 공급자를 찾을 수 없습니다.");
         const res = await target.connect();
+        setDemoKeypair(null);
+        setDemoFundingNote(null);
+        try {
+          window.localStorage.removeItem(DEMO_ACTIVE_KEY);
+        } catch {
+          // ignore
+        }
         setPublicKey(res.publicKey.toBase58());
         setWalletName(target.name);
         setActiveProviderId(target.id);
@@ -231,6 +363,16 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
   const disconnect = useCallback(async () => {
     try {
+      if (activeProviderId === "demo") {
+        // Keep the stored keypair so the same Devnet address (and its
+        // balances) comes back next time; only drop the active flag.
+        try {
+          window.localStorage.removeItem(DEMO_ACTIVE_KEY);
+        } catch {
+          // ignore
+        }
+        return;
+      }
       const target = providers.find((p) => p.id === activeProviderId);
       if (target?.disconnect) await target.disconnect();
     } catch {
@@ -239,6 +381,8 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       setPublicKey(null);
       setWalletName(null);
       setActiveProviderId(null);
+      setDemoKeypair(null);
+      setDemoFundingNote(null);
       setSolBalance(null);
       setDkrwBalance(null);
     }
@@ -249,18 +393,68 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       if (!activeProviderId) {
         throw new Error("먼저 Solana 브라우저 지갑을 연결해 주세요.");
       }
-      const target = getInjectedProviders().find(
-        (p) => p.id === activeProviderId,
-      );
-      if (!target?.signAndSendTransaction) {
-        throw new Error("현재 연결된 지갑이 트랜잭션 서명을 지원하지 않습니다.");
-      }
       const raw = Uint8Array.from(atob(txBase64), (c) => c.charCodeAt(0));
       const tx = Transaction.from(raw);
-      const { signature } = await target.signAndSendTransaction(tx);
+      const conn = new Connection(DEVNET_RPC, "confirmed");
+
+      let signature: string;
+      if (activeProviderId === "demo") {
+        if (!demoKeypair) {
+          throw new Error("데모 지갑 키를 불러오지 못했습니다. 다시 연결해 주세요.");
+        }
+        if (!tx.feePayer) tx.feePayer = demoKeypair.publicKey;
+        if (!tx.recentBlockhash) {
+          const { blockhash, lastValidBlockHeight } =
+            await conn.getLatestBlockhash("confirmed");
+          tx.recentBlockhash = blockhash;
+          tx.lastValidBlockHeight = lastValidBlockHeight;
+        }
+        // partialSign keeps any signatures the server already attached and
+        // throws if the demo key is not a required signer of this message.
+        try {
+          tx.partialSign(demoKeypair);
+        } catch {
+          throw new Error("이 트랜잭션은 데모 지갑 서명 대상이 아닙니다.");
+        }
+        try {
+          signature = await conn.sendRawTransaction(tx.serialize(), {
+            skipPreflight: false,
+            preflightCommitment: "confirmed",
+          });
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : "";
+          if (/prior credit|insufficient (funds|lamports)/i.test(msg)) {
+            throw new Error(
+              "데모 지갑에 수수료용 Devnet SOL이 부족합니다. 시험용 dKRW 받기를 누르면 수수료용 SOL도 함께 받습니다.",
+            );
+          }
+          throw err;
+        }
+        if (tx.recentBlockhash && tx.lastValidBlockHeight) {
+          try {
+            await conn.confirmTransaction(
+              {
+                signature,
+                blockhash: tx.recentBlockhash,
+                lastValidBlockHeight: tx.lastValidBlockHeight,
+              },
+              "confirmed",
+            );
+          } catch {
+            // Fall through to the status poll below for the final verdict
+          }
+        }
+      } else {
+        const target = getInjectedProviders().find(
+          (p) => p.id === activeProviderId,
+        );
+        if (!target?.signAndSendTransaction) {
+          throw new Error("현재 연결된 지갑이 트랜잭션 서명을 지원하지 않습니다.");
+        }
+        ({ signature } = await target.signAndSendTransaction(tx));
+      }
 
       // Confirm over HTTP polling (max 35s) before reporting success to caller
-      const conn = new Connection(DEVNET_RPC, "confirmed");
       const deadline = Date.now() + 35_000;
       while (Date.now() < deadline) {
         const res = await conn.getSignatureStatuses([signature], {
@@ -289,7 +483,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         "Devnet RPC에서 트랜잭션 확정 상태를 35초 내에 확인하지 못했습니다.",
       );
     },
-    [activeProviderId],
+    [activeProviderId, demoKeypair],
   );
 
   const value = useMemo<WalletContextValue>(
@@ -310,6 +504,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       refreshBalances,
       signAndSendBase64Tx,
       walletError,
+      isDemoWallet: activeProviderId === "demo",
+      connectDemoWallet,
+      demoFundingNote,
     }),
     [
       publicKey,
@@ -325,6 +522,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       refreshBalances,
       signAndSendBase64Tx,
       walletError,
+      activeProviderId,
+      connectDemoWallet,
+      demoFundingNote,
     ],
   );
 

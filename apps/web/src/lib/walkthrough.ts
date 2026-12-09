@@ -26,7 +26,6 @@ export interface WalkStep {
   code?: string;
   txs: WalkTx[];
   cta: string;
-  render?: string;
   metrics: { label: string; value: string }[];
 }
 
@@ -127,7 +126,7 @@ export function buildWalkthrough(
       result: "어선 당일 선지급 완료",
       tone: "pass",
       txs: [pick(all, FB.saleA)],
-      cta: "다음: 쪼개기 한도 초과 시도 →",
+      cta: "다음: 같은 자금주 쪼개기 시도",
       metrics: [
         { label: "낙찰", value: "2,000" },
         { label: "한도 판정", value: "3중 통과" },
@@ -143,8 +142,7 @@ export function buildWalkthrough(
       tone: "block",
       code: "GroupLimitExceeded",
       txs: [pick(all, FB.r2)],
-      cta: "다음: 15일 만기 · 연체 계좌 동결 →",
-      render: "/renders/gate-rings-3d.png",
+      cta: "다음: 15일 만기 연체 확인",
       metrics: [
         { label: "차단 사유", value: "자금주 합산 초과" },
         { label: "판정 시간", value: "0.4초" },
@@ -160,7 +158,7 @@ export function buildWalkthrough(
       tone: "block",
       code: "LineFrozen",
       txs: [pick(all, FB.default), pick(all, FB.r4)],
-      cta: "다음: 자동 정산 · 선순위 100% 회수 →",
+      cta: "다음: 자동 워터폴 정산 확인",
       metrics: [
         { label: "만기", value: "15일" },
         { label: "계좌 상태", value: "동결" },
@@ -174,8 +172,7 @@ export function buildWalkthrough(
       result: `기관 투자자 ${n(wf.seniorRecoveredKrw)} 100% 회수 · 금고 ${n(wf.finalVaultBalance)}원 마감`,
       tone: "settle",
       txs: [pick(all, FB.settle), pick(all, FB.redeem)],
-      cta: "처음부터 다시 보기 ↺",
-      render: "/renders/waterfall-prism-3d.png",
+      cta: "처음부터 다시 보기",
       metrics: [
         { label: "후순위 손실 흡수", value: n(wf.juniorAbsorbedKrw) },
         {

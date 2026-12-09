@@ -41,7 +41,7 @@ export function useTwoPhaseGuideRun(tenorSecs = 14): TwoPhaseState {
     setRunning(true);
     setResult(null);
     setCountdownSecs(null);
-    setPhaseLabel("PHASE 1 // 시장 개설 · 위판 기록 · R1/R2 차단 검증 중");
+    setPhaseLabel("시장 개설, 낙찰 기록, 한도 차단을 검증하고 있습니다");
 
     try {
       const res1 = await fetch("/api/guide/run", {
@@ -71,7 +71,7 @@ export function useTwoPhaseGuideRun(tenorSecs = 14): TwoPhaseState {
           : tenorSecs + 2),
       );
       setCountdownSecs(waitTarget);
-      setPhaseLabel("PHASE 2 // 만기·유예 경과 대기 및 R4·워터폴 정산 실행 중");
+      setPhaseLabel("만기 경과를 기다린 뒤 연체 동결과 워터폴 정산을 실행합니다");
 
       stopTimer();
       timerRef.current = setInterval(() => {

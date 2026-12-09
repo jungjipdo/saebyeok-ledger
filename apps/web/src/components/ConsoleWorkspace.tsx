@@ -1,12 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
-import {
-  ChevronDown,
-  ChevronUp,
-  ExternalLink,
-  RefreshCw,
-} from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useWallet } from "./WalletContext";
 import type { ChainStateResponse, ProofTxRecord } from "@/lib/types";
 import {
@@ -19,30 +13,474 @@ import {
   sanitizeUiError,
   shortenPubkey,
 } from "@/lib/format";
-import { NoomoButton } from "./NoomoButton";
 import { sortRevertProofs } from "./useTwoPhaseGuideRun";
 
-type ConsoleTab = "operator" | "broker" | "investor" | "audit";
+/* ------------------------------------------------------------------ */
+/* Task catalogue                                                      */
+/* ------------------------------------------------------------------ */
 
-const AMOUNT_PRESETS = [
+type RoleId = "operator" | "auction" | "investor" | "audit";
+type Values = Record<string, string>;
+
+interface Option {
+  label: string;
+  value: string;
+  note?: string;
+}
+
+interface FieldDef {
+  key: string;
+  question: string;
+  hint?: string;
+  kind: "amount" | "number" | "text" | "choice" | "secret";
+  unit?: string;
+  optional?: boolean;
+  options?: (chain: ChainStateResponse | null) => Option[];
+}
+
+interface TaskDef {
+  id: string;
+  title: string;
+  note: string;
+  /** operator: server signs after token / role-wallet check. wallet: browser wallet signs. faucet: test token mint. */
+  signer: "operator" | "wallet" | "faucet";
+  action: string;
+  apiRole: (v: Values) => string;
+  fields: FieldDef[];
+  defaults: (seriesId: string) => Values;
+  params: (v: Values) => Record<string, unknown>;
+  confirm: (v: Values) => string;
+  runLabel: string;
+}
+
+const ROLES: { id: RoleId; title: string; note: string }[] = [
+  {
+    id: "operator",
+    title: "어시장 운영",
+    note: "후순위 예치, 회차 개설·활성화, 한도 조정, 연체·정산",
+  },
+  { id: "auction", title: "위판 경매", note: "중도매인 낙찰 기록, 어대금 상환" },
+  {
+    id: "investor",
+    title: "기관 투자",
+    note: "테스트 dKRW 받기, 선순위 청약, 만기 원리금 회수",
+  },
+  { id: "audit", title: "감사 원장", note: "온체인 회차·중도매인·채권 원장 조회" },
+];
+
+const AMOUNTS: Option[] = [
   { label: "5천만", value: "50000000" },
   { label: "1억", value: "100000000" },
   { label: "2억", value: "200000000" },
   { label: "4억", value: "400000000" },
 ];
 
-const FAUCET_PRESETS = [
-  { label: "1천만", value: "10000000" },
-  { label: "5천만", value: "50000000" },
-  { label: "1억", value: "100000000" },
+const BUYERS: Option[] = [
+  { label: "중도매인 A", value: "buyerA" },
+  { label: "중도매인 B", value: "buyerB" },
 ];
 
-const SPECIES_PRESETS = [
-  { code: "101", label: "갈고등어" },
-  { code: "102", label: "살오징어" },
-  { code: "103", label: "고등어" },
-  { code: "104", label: "방어류" },
+const SPECIES: Option[] = [
+  { label: "갈고등어", value: "101" },
+  { label: "살오징어", value: "102" },
+  { label: "고등어", value: "103" },
+  { label: "방어류", value: "104" },
 ];
+
+const buyerName = (role: string) =>
+  BUYERS.find((b) => b.value === role)?.label ?? role;
+const speciesName = (code: string) =>
+  SPECIES.find((s) => s.value === code)?.label ?? code;
+const won = (v: string) => formatKrw(Number(v) || 0);
+
+const seriesField = (question: string): FieldDef => ({
+  key: "seriesId",
+  question,
+  kind: "number",
+  unit: "회차",
+  options: (chain) =>
+    (chain?.series ?? []).map((s) => ({
+      label: `${s.seriesId}회차`,
+      value: String(s.seriesId),
+      note: s.stateKo,
+    })),
+});
+
+const lotField = (question: string): FieldDef => ({
+  key: "lotId",
+  question,
+  kind: "number",
+  unit: "번",
+  options: (chain) =>
+    (chain?.receivables ?? []).map((r) => ({
+      label: `${r.lotId}번`,
+      value: String(r.lotId),
+      note: `${formatKrw(r.faceAmountKrw)} ${r.statusKo}`,
+    })),
+});
+
+const TASKS: Record<Exclude<RoleId, "audit">, TaskDef[]> = {
+  operator: [
+    {
+      id: "deposit_junior",
+      title: "후순위 예치",
+      note: "어시장이 먼저 손실을 떠안을 자금을 넣습니다",
+      signer: "operator",
+      action: "deposit_junior",
+      apiRole: () => "operator",
+      fields: [
+        seriesField("몇 회차에 예치할까요?"),
+        {
+          key: "amount",
+          question: "얼마를 예치할까요?",
+          kind: "amount",
+          unit: "dKRW",
+          options: () => AMOUNTS,
+        },
+      ],
+      defaults: (seriesId) => ({ seriesId, amount: "50000000" }),
+      params: (v) => ({
+        seriesId: Number(v.seriesId),
+        amount: Number(v.amount),
+      }),
+      confirm: (v) => `${v.seriesId}회차에 후순위 ${won(v.amount)}을 예치합니다`,
+      runLabel: "예치하기",
+    },
+    {
+      id: "open_series",
+      title: "회차 개설",
+      note: "새 정산 회차를 엽니다",
+      signer: "operator",
+      action: "open_series",
+      apiRole: () => "operator",
+      fields: [
+        {
+          key: "seriesId",
+          question: "몇 회차를 열까요?",
+          kind: "number",
+          unit: "회차",
+        },
+        {
+          key: "tenorSecs",
+          question: "만기는 얼마로 할까요?",
+          hint: "초 단위로 입력합니다. 최소 10초.",
+          kind: "number",
+          unit: "초",
+          options: () => [
+            { label: "15일", value: "1296000", note: "표준" },
+            { label: "1시간", value: "3600" },
+            { label: "1분", value: "60", note: "시험용" },
+          ],
+        },
+      ],
+      defaults: (seriesId) => ({ seriesId, tenorSecs: "1296000" }),
+      params: (v) => ({
+        seriesId: Number(v.seriesId),
+        tenorSecs: Number(v.tenorSecs),
+      }),
+      confirm: (v) =>
+        `${v.seriesId}회차를 만기 ${Number(v.tenorSecs).toLocaleString("ko-KR")}초로 개설합니다`,
+      runLabel: "개설하기",
+    },
+    {
+      id: "activate_series",
+      title: "회차 활성화",
+      note: "청약을 마감하고 경매 선지급을 시작합니다",
+      signer: "operator",
+      action: "activate_series",
+      apiRole: () => "operator",
+      fields: [seriesField("몇 회차를 활성화할까요?")],
+      defaults: (seriesId) => ({ seriesId }),
+      params: (v) => ({ seriesId: Number(v.seriesId) }),
+      confirm: (v) => `${v.seriesId}회차를 활성화합니다`,
+      runLabel: "활성화하기",
+    },
+    {
+      id: "override_limit",
+      title: "한도 재량 조정",
+      note: "사유를 감사 기록으로 남기고 한도를 바꿉니다",
+      signer: "operator",
+      action: "override_limit",
+      apiRole: () => "operator",
+      fields: [
+        {
+          key: "buyerRole",
+          question: "누구의 한도를 조정할까요?",
+          kind: "choice",
+          options: () => BUYERS,
+        },
+        {
+          key: "newLimitKrw",
+          question: "새 한도는 얼마인가요?",
+          kind: "amount",
+          unit: "원",
+          options: () => AMOUNTS,
+        },
+        {
+          key: "reason",
+          question: "조정 사유를 적어 주세요",
+          hint: "감사 원장에 그대로 기록됩니다.",
+          kind: "text",
+        },
+      ],
+      defaults: () => ({
+        buyerRole: "buyerA",
+        newLimitKrw: "300000000",
+        reason: "",
+      }),
+      params: (v) => ({
+        buyerRole: v.buyerRole,
+        newLimitKrw: Number(v.newLimitKrw),
+        reason: v.reason.trim(),
+      }),
+      confirm: (v) =>
+        `${buyerName(v.buyerRole)}의 한도를 ${won(v.newLimitKrw)}으로 조정합니다`,
+      runLabel: "조정하고 기록하기",
+    },
+    {
+      id: "mark_default",
+      title: "연체 처리",
+      note: "만기와 유예가 지난 미상환 채권을 연체로 확정합니다",
+      signer: "operator",
+      action: "mark_default",
+      apiRole: () => "liquidator",
+      fields: [
+        seriesField("몇 회차의 채권인가요?"),
+        lotField("어느 낙찰 건을 연체 처리할까요?"),
+      ],
+      defaults: (seriesId) => ({ seriesId, lotId: "101" }),
+      params: (v) => ({
+        seriesId: Number(v.seriesId),
+        lotId: Number(v.lotId),
+      }),
+      confirm: (v) => `${v.seriesId}회차 ${v.lotId}번 낙찰 건을 연체 처리합니다`,
+      runLabel: "연체 처리하기",
+    },
+    {
+      id: "settle_series",
+      title: "회차 정산",
+      note: "후순위가 먼저 손실을 흡수하는 워터폴 정산을 실행합니다",
+      signer: "operator",
+      action: "settle_series",
+      apiRole: () => "liquidator",
+      fields: [seriesField("몇 회차를 정산할까요?")],
+      defaults: (seriesId) => ({ seriesId }),
+      params: (v) => ({ seriesId: Number(v.seriesId) }),
+      confirm: (v) => `${v.seriesId}회차를 정산합니다`,
+      runLabel: "정산하기",
+    },
+  ],
+  auction: [
+    {
+      id: "record_sale",
+      title: "중도매인 낙찰 기록",
+      note: "한도를 통과한 낙찰만 외상 채권으로 기록됩니다",
+      signer: "operator",
+      action: "record_sale",
+      apiRole: () => "auctioneer",
+      fields: [
+        {
+          key: "buyerRole",
+          question: "누가 낙찰받았나요?",
+          kind: "choice",
+          options: () => BUYERS,
+        },
+        {
+          key: "speciesCode",
+          question: "어종은 무엇인가요?",
+          kind: "choice",
+          options: () => SPECIES,
+        },
+        seriesField("몇 회차에 기록할까요?"),
+        {
+          key: "lotId",
+          question: "낙찰 번호는 몇 번인가요?",
+          kind: "number",
+          unit: "번",
+        },
+        {
+          key: "weightKg",
+          question: "중량은 몇 kg인가요?",
+          kind: "number",
+          unit: "kg",
+        },
+        {
+          key: "unitPrice",
+          question: "kg당 단가는 얼마인가요?",
+          kind: "number",
+          unit: "원",
+        },
+      ],
+      defaults: (seriesId) => ({
+        buyerRole: "buyerA",
+        speciesCode: "101",
+        seriesId,
+        lotId: "101",
+        weightKg: "20000",
+        unitPrice: "5000",
+      }),
+      params: (v) => ({
+        seriesId: Number(v.seriesId),
+        buyerRole: v.buyerRole,
+        lotId: Number(v.lotId),
+        speciesCode: Number(v.speciesCode),
+        weightKg: Number(v.weightKg),
+        unitPrice: Number(v.unitPrice),
+      }),
+      confirm: (v) =>
+        `${buyerName(v.buyerRole)}의 ${speciesName(v.speciesCode)} ${formatKrw(
+          (Number(v.weightKg) || 0) * (Number(v.unitPrice) || 0),
+        )} 낙찰을 ${v.seriesId}회차 ${v.lotId}번으로 기록합니다`,
+      runLabel: "낙찰 기록하기",
+    },
+    {
+      id: "repay",
+      title: "어대금 상환",
+      note: "중도매인이 외상 대금을 갚습니다",
+      signer: "operator",
+      action: "repay",
+      apiRole: (v) => v.buyerRole,
+      fields: [
+        {
+          key: "buyerRole",
+          question: "누가 상환하나요?",
+          kind: "choice",
+          options: () => BUYERS,
+        },
+        seriesField("몇 회차의 채권인가요?"),
+        lotField("어느 낙찰 건을 상환할까요?"),
+        {
+          key: "amountKrw",
+          question: "얼마를 상환할까요?",
+          kind: "amount",
+          unit: "dKRW",
+          options: () => AMOUNTS.slice(0, 3),
+        },
+      ],
+      defaults: (seriesId) => ({
+        buyerRole: "buyerA",
+        seriesId,
+        lotId: "101",
+        amountKrw: "100000000",
+      }),
+      params: (v) => ({
+        seriesId: Number(v.seriesId),
+        lotId: Number(v.lotId),
+        amountKrw: Number(v.amountKrw),
+      }),
+      confirm: (v) =>
+        `${buyerName(v.buyerRole)}이 ${v.seriesId}회차 ${v.lotId}번 낙찰 건에 ${won(v.amountKrw)}을 상환합니다`,
+      runLabel: "상환하기",
+    },
+  ],
+  investor: [
+    {
+      id: "faucet",
+      title: "테스트 dKRW 받기",
+      note: "시험용 원화 토큰입니다. 실제 돈이 아닙니다",
+      signer: "faucet",
+      action: "faucet",
+      apiRole: () => "investor",
+      fields: [
+        {
+          key: "amount",
+          question: "얼마를 받을까요?",
+          hint: "한 번에 최대 1억까지 받을 수 있습니다.",
+          kind: "amount",
+          unit: "dKRW",
+          options: () => [
+            { label: "1천만", value: "10000000" },
+            { label: "5천만", value: "50000000" },
+            { label: "1억", value: "100000000" },
+          ],
+        },
+      ],
+      defaults: () => ({ amount: "50000000" }),
+      params: (v) => ({ amount: Number(v.amount) }),
+      confirm: (v) => `연결한 지갑으로 시험용 ${won(v.amount)}을 받습니다`,
+      runLabel: "받기",
+    },
+    {
+      id: "subscribe_senior",
+      title: "선순위 청약",
+      note: "연결한 지갑으로 직접 서명합니다",
+      signer: "wallet",
+      action: "subscribe_senior",
+      apiRole: () => "investor",
+      fields: [
+        seriesField("몇 회차에 청약할까요?"),
+        {
+          key: "amount",
+          question: "얼마를 청약할까요?",
+          kind: "amount",
+          unit: "dKRW",
+          options: () => AMOUNTS,
+        },
+      ],
+      defaults: (seriesId) => ({ seriesId, amount: "50000000" }),
+      params: (v) => ({
+        seriesId: Number(v.seriesId),
+        amount: Number(v.amount),
+      }),
+      confirm: (v) => `${v.seriesId}회차 선순위에 ${won(v.amount)}을 청약합니다`,
+      runLabel: "지갑으로 서명하고 청약하기",
+    },
+    {
+      id: "redeem_senior",
+      title: "만기 원리금 회수",
+      note: "정산이 끝난 회차의 선순위 원리금을 돌려받습니다",
+      signer: "wallet",
+      action: "redeem_senior",
+      apiRole: () => "investor",
+      fields: [
+        seriesField("몇 회차에서 회수할까요?"),
+        {
+          key: "amount",
+          question: "얼마를 회수할까요?",
+          kind: "amount",
+          unit: "dKRW",
+          options: () => AMOUNTS,
+        },
+      ],
+      defaults: (seriesId) => ({ seriesId, amount: "50000000" }),
+      params: (v) => ({
+        seriesId: Number(v.seriesId),
+        amount: Number(v.amount),
+      }),
+      confirm: (v) => `${v.seriesId}회차 선순위 ${won(v.amount)}을 회수합니다`,
+      runLabel: "지갑으로 서명하고 회수하기",
+    },
+  ],
+};
+
+const TOKEN_FIELD: FieldDef = {
+  key: "__token",
+  question: "운영자 인증 토큰을 입력해 주세요",
+  hint: "연결한 지갑이 해당 역할의 지갑이면 비워 두어도 됩니다. 토큰은 이 브라우저 메모리에만 머뭅니다.",
+  kind: "secret",
+  optional: true,
+};
+
+const LEDGERS = [
+  { id: "series", title: "회차", note: "선순위·후순위 예치와 만기" },
+  { id: "lines", title: "중도매인 한도", note: "개인 한도와 자금주 합산 한도" },
+  { id: "receivables", title: "외상 채권", note: "낙찰 건별 액면과 상환" },
+  { id: "signatures", title: "최근 트랜잭션", note: "시장 계정의 실시간 서명 기록" },
+  { id: "roles", title: "역할 키", note: "분리된 서명 권한 주소" },
+  { id: "proofs", title: "검증 증빙", note: "정상 흐름과 차단 여덟 건" },
+] as const;
+
+type LedgerId = (typeof LEDGERS)[number]["id"];
+
+interface Outcome {
+  ok: boolean;
+  text: string;
+  signature?: string;
+}
+
+/* ------------------------------------------------------------------ */
+/* Workspace                                                           */
+/* ------------------------------------------------------------------ */
 
 export function ConsoleWorkspace() {
   const {
@@ -55,48 +493,22 @@ export function ConsoleWorkspace() {
     setModalOpen,
     refreshBalances,
     signAndSendBase64Tx,
+    isDemoWallet,
   } = useWallet();
 
-  const [activeTab, setActiveTab] = useState<ConsoleTab>("operator");
   const [chainState, setChainState] = useState<ChainStateResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [fetchFailed, setFetchFailed] = useState(false);
-
   const [canonicalProofs, setCanonicalProofs] = useState<ProofTxRecord[]>([]);
-  const [proofStatus, setProofStatus] = useState<string>("LOADING");
 
-  const [seriesIdInput, setSeriesIdInput] = useState("1");
-  const [juniorAmount, setJuniorAmount] = useState("50000000");
-  const [tenorSecsInput, setTenorSecsInput] = useState("1296000");
-  const [overrideBuyerRole, setOverrideBuyerRole] = useState("buyerA");
-  const [overrideNewCap, setOverrideNewCap] = useState("300000000");
-  const [overrideReason, setOverrideReason] = useState("");
-
-  const [saleBuyerRole, setSaleBuyerRole] = useState("buyerA");
-  const [saleLotId, setSaleLotId] = useState("101");
-  const [saleSpeciesCode, setSaleSpeciesCode] = useState("101");
-  const [saleWeightKg, setSaleWeightKg] = useState("20000");
-  const [saleUnitPrice, setSaleUnitPrice] = useState("5000");
-  const [repayLotId, setRepayLotId] = useState("101");
-  const [defaultLotId, setDefaultLotId] = useState("101");
-  const [repayAmount, setRepayAmount] = useState("100000000");
-  const [repayBuyerRole, setRepayBuyerRole] = useState<"buyerA" | "buyerB">(
-    "buyerA",
-  );
-
-  const [faucetAmount, setFaucetAmount] = useState("50000000");
-  const [subscribeSeriesId, setSubscribeSeriesId] = useState("1");
-  const [subscribeAmount, setSubscribeAmount] = useState("50000000");
-
+  const [role, setRole] = useState<RoleId | null>(null);
+  const [task, setTask] = useState<TaskDef | null>(null);
+  const [ledger, setLedger] = useState<LedgerId | null>(null);
+  const [step, setStep] = useState(0);
+  const [values, setValues] = useState<Values>({});
   const [operatorToken, setOperatorToken] = useState("");
-  const [authPanelOpen, setAuthPanelOpen] = useState(false);
-
-  const [actionBusy, setActionBusy] = useState(false);
-  const [actionFeedback, setActionFeedback] = useState<{
-    kind: "ok" | "err" | "warn";
-    text: string;
-    signature?: string;
-  } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
 
   const loadChainState = useCallback(async () => {
     setLoading(true);
@@ -107,15 +519,7 @@ export function ConsoleWorkspace() {
       });
       const json = (await res.json()) as ChainStateResponse;
       setChainState(json);
-      if (json.dkrwMint) {
-        setDkrwMint(json.dkrwMint);
-      }
-      if (json.series.length > 0) {
-        setSubscribeSeriesId(String(json.series[0].seriesId));
-      }
-      if (res.status >= 500 && json.status === "RPC_ERROR") {
-        setFetchFailed(false);
-      }
+      if (json.dkrwMint) setDkrwMint(json.dkrwMint);
     } catch {
       setFetchFailed(true);
       setChainState(null);
@@ -128,23 +532,20 @@ export function ConsoleWorkspace() {
     try {
       const res = await fetch("/api/proofs", { cache: "no-store" });
       const json = (await res.json()) as {
-        status?: string;
         proofs?: {
           normalE2E?: ProofTxRecord[];
           revertProofs?: ProofTxRecord[];
         } | null;
       };
-      setProofStatus(json.status ?? "UNVERIFIED");
-      if (json.proofs) {
-        setCanonicalProofs([
-          ...(json.proofs.normalE2E ?? []),
-          ...sortRevertProofs(json.proofs.revertProofs ?? []),
-        ]);
-      } else {
-        setCanonicalProofs([]);
-      }
+      setCanonicalProofs(
+        json.proofs
+          ? [
+              ...(json.proofs.normalE2E ?? []),
+              ...sortRevertProofs(json.proofs.revertProofs ?? []),
+            ]
+          : [],
+      );
     } catch {
-      setProofStatus("UNVERIFIED");
       setCanonicalProofs([]);
     }
   }, []);
@@ -157,15 +558,39 @@ export function ConsoleWorkspace() {
   const rpcBlocked = fetchFailed || chainState?.status === "RPC_ERROR";
   const isLiveMarket =
     !rpcBlocked && chainState?.status === "LIVE" && chainState.market !== null;
+  const market = isLiveMarket ? chainState?.market ?? null : null;
+  const totalJunior = isLiveMarket
+    ? (chainState?.series ?? []).reduce((sum, s) => sum + s.juniorDepositedKrw, 0)
+    : null;
+  const defaultSeriesId = String(chainState?.series?.[0]?.seriesId ?? 1);
+
+  const blockedText = rpcBlocked
+    ? sanitizeUiError(chainState?.error) ||
+      "Devnet에 연결하지 못했습니다. 추정치는 보여 드리지 않으며 실행이 잠겨 있습니다."
+    : chainState?.status === "PENDING_DEPLOY"
+      ? "프로그램이 아직 Devnet에 배포되지 않아 실행이 잠겨 있습니다."
+      : chainState?.status === "UNINITIALIZED"
+        ? "콘솔 시장 계정이 아직 초기화되지 않아 실행이 잠겨 있습니다."
+        : null;
+
+  const flow = useMemo<FieldDef[]>(
+    () =>
+      task
+        ? task.signer === "operator"
+          ? [...task.fields, TOKEN_FIELD]
+          : task.fields
+        : [],
+    [task],
+  );
+  const onConfirm = task !== null && step >= flow.length;
+  const field = task && !onConfirm ? flow[step] : null;
 
   const runAction = async (
     action: string,
-    role: string,
+    apiRole: string,
     params: Record<string, unknown>,
-  ) => {
-    if (!isLiveMarket) return;
-    setActionBusy(true);
-    setActionFeedback(null);
+  ): Promise<Outcome | null> => {
+    if (!isLiveMarket) return null;
     try {
       const headers: Record<string, string> = {
         "Content-Type": "application/json",
@@ -181,7 +606,7 @@ export function ConsoleWorkspace() {
       const res = await fetch("/api/console/action", {
         method: "POST",
         headers,
-        body: JSON.stringify({ action, role, params: enrichedParams }),
+        body: JSON.stringify({ action, role: apiRole, params: enrichedParams }),
       });
       const data = (await res.json()) as {
         status?: string;
@@ -192,1400 +617,695 @@ export function ConsoleWorkspace() {
       };
 
       if (!res.ok) {
-        setActionFeedback({
-          kind: res.status === 503 ? "warn" : "err",
-          text: sanitizeUiError(
-            data.error || "온체인 작업 실행에 실패했습니다.",
-          ),
+        return {
+          ok: false,
+          text: sanitizeUiError(data.error || "온체인 작업 실행에 실패했습니다."),
           signature: data.signature,
-        });
-        return;
+        };
       }
 
+      let result: Outcome;
       if (data.txBase64) {
         const sig = await signAndSendBase64Tx(data.txBase64);
-        setActionFeedback({
-          kind: "ok",
-          text: "연결된 브라우저 지갑으로 서명 및 Devnet 전송이 완료되었습니다.",
+        result = {
+          ok: true,
+          text: "지갑 서명과 Devnet 전송이 끝났습니다.",
           signature: sig,
-        });
+        };
       } else {
-        setActionFeedback({
-          kind: "ok",
+        result = {
+          ok: true,
           text: data.message || "Devnet 트랜잭션이 확정되었습니다.",
           signature: data.signature,
-        });
+        };
       }
 
       await loadChainState();
       await refreshBalances();
+      return result;
     } catch (err) {
-      setActionFeedback({
-        kind: "err",
+      return {
+        ok: false,
         text: sanitizeUiError(
           err instanceof Error
             ? err.message
             : "실행 중 예기치 않은 오류가 발생했습니다.",
         ),
-      });
-    } finally {
-      setActionBusy(false);
+      };
     }
   };
 
-  const handleFaucet = async () => {
-    if (!isLiveMarket || !chainState?.dkrwMint) return;
-    if (!publicKey) {
-      setModalOpen(true);
-      return;
-    }
-    setActionBusy(true);
-    setActionFeedback(null);
+  const runFaucet = async (amount: number): Promise<Outcome | null> => {
+    if (!isLiveMarket || !chainState?.dkrwMint || !publicKey) return null;
     try {
       const res = await fetch("/api/faucet", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           wallet: publicKey,
-          amount: Number(faucetAmount) || 50_000_000,
+          amount: amount || 50_000_000,
         }),
       });
       const data = (await res.json()) as {
         signature?: string;
         amountDkrw?: number;
         error?: string;
+        sol?: { status?: string; amountSol?: number };
       };
       if (!res.ok) {
-        setActionFeedback({
-          kind: res.status === 503 ? "warn" : "err",
-          text: sanitizeUiError(
-            data.error || "시험용 dKRW 수령에 실패했습니다.",
-          ),
+        return {
+          ok: false,
+          text: sanitizeUiError(data.error || "시험용 dKRW 수령에 실패했습니다."),
           signature: data.signature,
-        });
-        return;
+        };
       }
-      setActionFeedback({
-        kind: "ok",
-        text: `시험용 원화 토큰(실제 원화 아님) ${formatDkrw(data.amountDkrw)} 수령이 확정되었습니다.`,
-        signature: data.signature,
-      });
       await refreshBalances();
+      return {
+        ok: true,
+        text: `시험용 원화 토큰 ${formatDkrw(data.amountDkrw)}을 받았습니다${
+          data.sol?.status === "CONFIRMED"
+            ? ` (수수료용 ${data.sol.amountSol ?? 0.02} Devnet SOL 포함)`
+            : ""
+        }. 실제 원화가 아닙니다.`,
+        signature: data.signature,
+      };
     } catch (err) {
-      setActionFeedback({
-        kind: "err",
+      return {
+        ok: false,
         text: sanitizeUiError(
           err instanceof Error ? err.message : "토큰 수령 요청에 실패했습니다.",
         ),
-      });
-    } finally {
-      setActionBusy(false);
+      };
     }
   };
 
-  const market = isLiveMarket ? chainState?.market ?? null : null;
-  const marketUtilizationPct =
-    market && market.totalLimitKrw > 0
-      ? Math.min(
-          100,
-          Math.round((market.totalExposureKrw / market.totalLimitKrw) * 100),
-        )
-      : 0;
-  const totalJuniorDeposited = isLiveMarket
-    ? (chainState?.series ?? []).reduce((sum, s) => sum + s.juniorDepositedKrw, 0)
-    : null;
-  const totalJuniorLoss = isLiveMarket
-    ? (chainState?.series ?? []).reduce((sum, s) => sum + s.juniorLossKrw, 0)
-    : null;
+  const needsWallet = task !== null && task.signer !== "operator" && !publicKey;
+
+  const execute = async () => {
+    if (!task || busy) return;
+    if (needsWallet) {
+      setModalOpen(true);
+      return;
+    }
+    setBusy(true);
+    const params = task.params(values);
+    const result =
+      task.signer === "faucet"
+        ? await runFaucet(Number(params.amount))
+        : await runAction(
+            task.action,
+            task.apiRole(values),
+            task.signer === "wallet" ? { ...params, wallet: publicKey } : params,
+          );
+    setBusy(false);
+    if (result) setOutcome(result);
+  };
+
+  const pickRole = (id: RoleId) => {
+    setRole(id);
+    setTask(null);
+    setLedger(null);
+    setOutcome(null);
+  };
+
+  const pickTask = (t: TaskDef) => {
+    setTask(t);
+    setValues(t.defaults(defaultSeriesId));
+    setStep(0);
+    setOutcome(null);
+  };
+
+  const reset = () => {
+    setRole(null);
+    setTask(null);
+    setLedger(null);
+    setOutcome(null);
+    setStep(0);
+  };
+
+  const back = () => {
+    if (outcome) {
+      setOutcome(null);
+      return;
+    }
+    if (ledger) {
+      setLedger(null);
+      return;
+    }
+    if (task) {
+      if (step > 0) setStep((s) => s - 1);
+      else setTask(null);
+      return;
+    }
+    setRole(null);
+  };
+
+  const fieldValue = field
+    ? field.key === "__token"
+      ? operatorToken
+      : values[field.key] ?? ""
+    : "";
+  const setFieldValue = (v: string) => {
+    if (!field) return;
+    if (field.key === "__token") setOperatorToken(v);
+    else setValues((prev) => ({ ...prev, [field.key]: v }));
+  };
+  const fieldValid = field
+    ? field.optional ||
+      (field.kind === "text" || field.kind === "choice" || field.kind === "secret"
+        ? fieldValue.trim().length > 0
+        : Number.isFinite(Number(fieldValue)) && Number(fieldValue) > 0)
+    : false;
+
+  const canGoBack = role !== null && !busy;
+  const screenKey = outcome
+    ? "done"
+    : ledger
+      ? `ledger-${ledger}`
+      : task
+        ? `${task.id}-${step}`
+        : role ?? "roles";
 
   return (
-    <div className="mx-auto max-w-7xl space-y-10 px-5 pb-28 pt-28 sm:px-10 sm:pt-36">
-      {/* Header & Live Telemetry Strip */}
-      <section className="space-y-6 border-b border-[#181520] pb-10">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <div className="noomo-micro text-[#494B5C]">
-              부산공동어시장 · 4억 / 88억 표준 15일 운영 콘솔
-            </div>
-            <h1 className="font-display mt-2 text-[clamp(2.3rem,5vw,4.5rem)] font-medium leading-[1.04] tracking-[-0.03em] text-[#181520]">
-              새벽 실무 콘솔
-            </h1>
-            <p className="mt-2 text-sm text-[#231B35]">
-              가상 수치 없이 Solana Devnet 실시간 계정 상태와 서명만 처리합니다.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-mono-tech rounded-full border border-[#181520] px-4 py-1.5 text-xs font-medium text-[#181520]">
-              {chainState?.rpcConnected
-                ? `DEVNET SLOT #${chainState.slot?.toLocaleString("ko-KR") ?? "—"}`
-                : "DEVNET DISCONNECTED"}
+    <div className="mx-auto flex min-h-[100svh] w-full max-w-xl flex-col px-5 pb-8 pt-28 sm:pt-36">
+      {/* One-line live status: text only */}
+      <div className="border-b border-[#181520]/25 pb-4 text-sm text-[#181520]">
+        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1.5">
+          <span>
+            총 노출{" "}
+            <span className="font-medium">
+              {market ? formatEok(market.totalExposureKrw, 2) : "—"} /{" "}
+              {market ? formatEok(market.totalLimitKrw, 0) : "88억"}
             </span>
-            <button
-              type="button"
-              onClick={loadChainState}
-              disabled={loading}
-              className="noomo-micro inline-flex h-[36px] items-center gap-1.5 rounded-full bg-[#181520] px-4 text-xs font-medium text-white transition-opacity hover:opacity-85 disabled:opacity-45"
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-              />
-              <span>새로고침</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Sharp 0px Frosted Telemetry Header Strip */}
-        <div className="noomo-slab grid grid-cols-2 border border-[#181520]/20 sm:grid-cols-4">
-          <div className="border-b border-r border-[#181520]/15 p-4 sm:border-b-0">
-            <div className="noomo-micro text-[10px] text-[#494B5C]">
-              CONSOLE MARKET
-            </div>
-            <div className="font-mono-tech mt-1 text-sm font-semibold text-[#181520]">
-              {market ? shortenPubkey(market.address, 5, 5) : "미연결/미초기화"}
-            </div>
-          </div>
-          <div className="border-b border-[#181520]/15 p-4 sm:border-b-0 sm:border-r">
-            <div className="noomo-micro text-[10px] text-[#494B5C]">
-              MARKET EXPOSURE
-            </div>
-            <div className="font-mono-tech mt-1 text-lg font-medium text-[#181520]">
-              {market ? formatEok(market.totalExposureKrw, 2) : "—"}
-            </div>
-          </div>
-          <div className="border-r border-[#181520]/15 p-4">
-            <div className="noomo-micro text-[10px] text-[#494B5C]">
-              MARKET CEILING
-            </div>
-            <div className="font-mono-tech mt-1 text-lg font-medium text-[#181520]">
-              {market
-                ? `${formatEok(market.totalLimitKrw, 2)} (${marketUtilizationPct}%)`
-                : "—"}
-            </div>
-          </div>
-          <div className="p-4">
-            <div className="noomo-micro text-[10px] text-[#494B5C]">
-              JUNIOR DEPOSITED
-            </div>
-            <div className="font-mono-tech mt-1 text-lg font-medium text-[#181520]">
-              {totalJuniorDeposited !== null
-                ? formatKrw(totalJuniorDeposited)
-                : "—"}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* STRICT RPC FAILURE / UNINITIALIZED BANNERS */}
-      {rpcBlocked && (
-        <div
-          role="alert"
-          className="border-l-4 border-[#ED544D] bg-white/75 p-5 text-xs text-[#181520]"
-        >
-          <div className="font-mono-tech text-sm font-semibold text-[#9B1C1C]">
-            BLOCKED · Devnet RPC 연결 확인 필요
-          </div>
-          <p className="mt-1.5 leading-relaxed text-[#231B35]">
-            {sanitizeUiError(chainState?.error) ||
-              "Solana Devnet RPC 노드로부터 실시간 계정 상태를 가져오지 못했습니다. 임의 추정치나 캐시된 모의 데이터를 표시하지 않으며, 모든 실거래 실행 버튼이 잠겼습니다."}
-          </p>
-          <p className="font-mono-tech mt-1 text-[11px] text-[#494B5C]">
-            RPC: {chainState?.rpcUrl || "https://api.devnet.solana.com"}
-          </p>
-        </div>
-      )}
-
-      {!rpcBlocked && chainState?.status === "PENDING_DEPLOY" && (
-        <div className="border-l-4 border-[#ED544D] bg-white/70 p-5 text-xs text-[#181520]">
-          <div className="font-mono-tech text-sm font-semibold text-[#9B1C1C]">
-            PENDING_DEPLOY · 프로그램 배포 대기 (슬롯 #
-            {chainState.slot?.toLocaleString("ko-KR")})
-          </div>
-          <p className="mt-1.5 text-[#231B35]">
-            Solana Devnet RPC는 정상 연결되어 있으나, 배포
-            매니페스트(data/deployment.json)가 아직 생성되지 않았습니다.
-          </p>
-        </div>
-      )}
-
-      {!rpcBlocked && chainState?.status === "UNINITIALIZED" && (
-        <div className="border-l-4 border-[#ED544D] bg-white/70 p-5 text-xs text-[#181520]">
-          <div className="font-mono-tech text-sm font-semibold text-[#9B1C1C]">
-            UNINITIALIZED · console 시드 시장 계정 미초기화
-          </div>
-          <p className="mt-1.5 text-[#231B35]">
-            프로그램({shortenPubkey(chainState.programId, 5, 5)})은 확인되었으나
-            seed_tag=&quot;console&quot; 시장 계정이 아직 초기화되지 않았습니다.
-          </p>
-        </div>
-      )}
-
-      {/* Action Feedback Banner */}
-      {actionFeedback && (
-        <div
-          className={`flex flex-col gap-2 border-l-4 p-4 text-xs sm:flex-row sm:items-center sm:justify-between ${
-            actionFeedback.kind === "ok"
-              ? "border-[#181520] bg-white/75 text-[#181520]"
-              : "border-[#ED544D] bg-white/80 text-[#9B1C1C]"
-          }`}
-        >
-          <span className="font-medium">{actionFeedback.text}</span>
-          {actionFeedback.signature && (
-            <a
-              href={explorerTxUrl(actionFeedback.signature, "devnet")}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex shrink-0 items-center gap-1 font-mono-tech text-[11px] text-[#181520] underline underline-offset-4"
-            >
-              <span>{shortenPubkey(actionFeedback.signature, 6, 6)}</span>
-              <ExternalLink className="h-3 w-3" />
-            </a>
-          )}
-        </div>
-      )}
-
-      {/* Signing Authority Disclosure & Optional Operator Token */}
-      <section className="noomo-slab p-5 text-xs text-[#181520]">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <div className="font-semibold">
-              서명 권한 안내 · 투자자(지갑 직접 서명) / 운영·경매·청산(역할
-              지갑 또는 권한 인증 토큰)
-            </div>
-            <p className="text-[#231B35]">
-              선순위 투자자 청약·상환은 연결된 Phantom/Solflare 지갑으로 직접
-              서명합니다. 운영·경매·청산 서버 서명은 인증 토큰이 필요하며,
-              전체 자동 흐름은 격리된 /guide 페이지에서 원클릭으로 실행할 수
-              있습니다.
-            </p>
-          </div>
+          </span>
+          <span>
+            후순위{" "}
+            <span className="font-medium">
+              {totalJunior !== null ? formatEok(totalJunior, 0) : "—"}
+            </span>
+          </span>
+          <span className="font-mono-tech text-xs text-[#494B5C]">
+            {chainState?.rpcConnected
+              ? `슬롯 #${chainState.slot?.toLocaleString("ko-KR") ?? "—"}`
+              : loading
+                ? "Devnet 연결 중"
+                : "Devnet 연결 끊김"}
+          </span>
           <button
             type="button"
-            onClick={() => setAuthPanelOpen((v) => !v)}
-            className="noomo-micro inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#181520] px-4 py-1.5 text-[11px] font-medium text-[#181520] hover:bg-[#181520] hover:text-white"
+            onClick={loadChainState}
+            disabled={loading}
+            className="text-action text-xs"
           >
-            <span>운영자 인증 토큰</span>
-            {authPanelOpen ? (
-              <ChevronUp className="h-3.5 w-3.5" />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" />
-            )}
+            새로고침
+          </button>
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="text-action ml-auto text-sm"
+          >
+            {connected && publicKey
+              ? `${isDemoWallet ? "데모 지갑 " : ""}${shortenPubkey(publicKey, 4, 4)}`
+              : "지갑 연결"}
           </button>
         </div>
-
-        {authPanelOpen && (
-          <div className="mt-4 flex flex-col gap-3 border-t border-[#181520]/20 pt-4 sm:flex-row sm:items-center">
-            <input
-              id="console-operator-token"
-              name="operatorToken"
-              type="password"
-              value={operatorToken}
-              onChange={(e) => setOperatorToken(e.target.value)}
-              placeholder="운영자 인증 토큰 입력 (브라우저 메모리에만 임시 유지)"
-              className="font-mono-tech flex-1 border-0 border-b border-[#181520] bg-transparent pb-2 text-xs text-[#181520] placeholder:text-[#494B5C] focus:outline-none"
-            />
-            <span className="font-mono-tech text-[11px] text-[#494B5C]">
-              {operatorToken.trim() ? "TOKEN SET" : "NO TOKEN"}
-            </span>
-          </div>
+        {blockedText && (
+          <p role="alert" className="mt-2 text-sm font-medium text-[#9B1C1C]">
+            {blockedText}
+          </p>
         )}
-      </section>
-
-      {/* Noomo Bare Uppercase Role Tabs */}
-      <div className="telemetry-scroll flex items-center gap-6 overflow-x-auto border-b border-[#181520]/25 sm:gap-10">
-        {(
-          [
-            { id: "operator", label: "01 운영자" },
-            { id: "broker", label: "02 중도매인" },
-            { id: "investor", label: "03 투자자" },
-            { id: "audit", label: "04 감사 원장" },
-          ] as const
-        ).map((tab) => {
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`shrink-0 border-b-2 pb-3.5 text-sm font-medium tracking-[0.02em] transition-colors sm:text-base ${
-                active
-                  ? "border-[#181520] text-[#181520]"
-                  : "border-transparent text-[#494B5C] hover:text-[#181520]"
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
       </div>
 
-      {/* TAB 1: OPERATOR */}
-      {activeTab === "operator" && (
-        <section className="space-y-10">
-          <div className="noomo-slab p-6 sm:p-8">
-            <div className="flex flex-col gap-2 border-b border-[#181520] pb-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <div className="noomo-micro text-[#494B5C]">
-                  ROLE 01 // MARKET OPERATOR & LIQUIDATOR
-                </div>
-                <h2 className="mt-1 text-xl font-medium text-[#181520]">
-                  {rpcBlocked
-                    ? "Devnet RPC 연결 차단 — 시장 실시간 계측 중단"
-                    : isLiveMarket
-                      ? "시장 총노출액 vs 총한도 실시간 계측"
-                      : "시장 총노출액 및 한도 계측 (초기화 대기)"}
-                </h2>
-              </div>
-              <div className="font-mono-tech text-xs text-[#494B5C]">
-                {totalJuniorLoss !== null
-                  ? `누적 후순위 손실: ${formatKrw(totalJuniorLoss)}`
-                  : "실계정 조회 대기"}
-              </div>
-            </div>
+      <div className="mt-5 h-6">
+        {canGoBack && !(outcome && outcome.ok) && (
+          <button type="button" onClick={back} className="text-action text-sm">
+            뒤로
+          </button>
+        )}
+      </div>
 
-            <div className="mt-5">
-              <div className="flex items-center justify-between text-xs text-[#231B35]">
-                <span>시장 총한도 점유율</span>
-                <span className="font-mono-tech font-semibold text-[#181520]">
-                  {market ? `${marketUtilizationPct}%` : "N/A"}
-                </span>
-              </div>
-              <div className="mt-2 h-2 w-full bg-[#181520]/12">
-                <div
-                  style={{ width: `${marketUtilizationPct}%` }}
-                  className="h-full bg-[#181520] transition-all"
-                />
-              </div>
-            </div>
-
-            {/* Bottom-Border-Only Forms */}
-            <div className="mt-10 grid gap-10 lg:grid-cols-3">
-              {/* 1. 후순위 예치 */}
-              <div className="space-y-5 border-t border-[#181520]/25 pt-5">
-                <div className="text-base font-medium text-[#181520]">
-                  어시장 후순위 예치 (operator)
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {AMOUNT_PRESETS.map((p) => (
-                    <button
-                      key={`jr-${p.value}`}
-                      type="button"
-                      onClick={() => setJuniorAmount(p.value)}
-                      className={`rounded-full border border-[#181520] px-3 py-1 text-[11px] font-medium transition-colors ${
-                        juniorAmount === p.value
-                          ? "bg-[#181520] text-white"
-                          : "text-[#181520]"
-                      }`}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <label className="block" htmlFor="jr-series-id">
-                    <span className="noomo-micro text-[10px] text-[#494B5C]">
-                      SERIES ID
-                    </span>
-                    <input
-                      id="jr-series-id"
-                      name="juniorSeriesId"
-                      type="number"
-                      value={seriesIdInput}
-                      onChange={(e) => setSeriesIdInput(e.target.value)}
-                      className="font-mono-tech mt-1 w-full border-0 border-b border-[#181520] bg-transparent pb-2 text-sm text-[#181520] focus:outline-none"
-                    />
-                  </label>
-                  <label className="block" htmlFor="jr-amount">
-                    <span className="noomo-micro text-[10px] text-[#494B5C]">
-                      AMOUNT (dKRW)
-                    </span>
-                    <input
-                      id="jr-amount"
-                      name="juniorAmount"
-                      type="number"
-                      value={juniorAmount}
-                      onChange={(e) => setJuniorAmount(e.target.value)}
-                      className="font-mono-tech mt-1 w-full border-0 border-b border-[#181520] bg-transparent pb-2 text-sm text-[#181520] focus:outline-none"
-                    />
-                  </label>
-                </div>
-                <NoomoButton
-                  disabled={actionBusy || !isLiveMarket}
-                  onClick={() =>
-                    runAction("deposit_junior", "operator", {
-                      seriesId: Number(seriesIdInput),
-                      amount: Number(juniorAmount),
-                    })
-                  }
-                  className="w-full"
-                >
-                  후순위 예치 실행 →
-                </NoomoButton>
-              </div>
-
-              {/* 2. 새벽 회차 개설 / 활성화 */}
-              <div className="space-y-5 border-t border-[#181520]/25 pt-5">
-                <div className="text-base font-medium text-[#181520]">
-                  새벽 회차 개설·활성화 (operator)
-                </div>
-                <div className="space-y-4">
-                  <label className="block" htmlFor="op-series-id">
-                    <span className="noomo-micro text-[10px] text-[#494B5C]">
-                      SERIES ID (u32)
-                    </span>
-                    <input
-                      id="op-series-id"
-                      name="openSeriesId"
-                      type="number"
-                      value={seriesIdInput}
-                      onChange={(e) => setSeriesIdInput(e.target.value)}
-                      className="font-mono-tech mt-1 w-full border-0 border-b border-[#181520] bg-transparent pb-2 text-sm text-[#181520] focus:outline-none"
-                    />
-                  </label>
-                  <label className="block" htmlFor="op-tenor-secs">
-                    <span className="noomo-micro text-[10px] text-[#494B5C]">
-                      TENOR SECONDS (MIN 10s)
-                    </span>
-                    <input
-                      id="op-tenor-secs"
-                      name="tenorSecs"
-                      type="number"
-                      value={tenorSecsInput}
-                      onChange={(e) => setTenorSecsInput(e.target.value)}
-                      className="font-mono-tech mt-1 w-full border-0 border-b border-[#181520] bg-transparent pb-2 text-sm text-[#181520] focus:outline-none"
-                    />
-                  </label>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <NoomoButton
-                    variant="outline"
-                    disabled={actionBusy || !isLiveMarket}
-                    onClick={() =>
-                      runAction("open_series", "operator", {
-                        seriesId: Number(seriesIdInput),
-                        tenorSecs: Number(tenorSecsInput),
-                      })
-                    }
-                  >
-                    회차 개설
-                  </NoomoButton>
-                  <NoomoButton
-                    disabled={actionBusy || !isLiveMarket}
-                    onClick={() =>
-                      runAction("activate_series", "operator", {
-                        seriesId: Number(seriesIdInput),
-                      })
-                    }
-                  >
-                    활성화 →
-                  </NoomoButton>
-                </div>
-              </div>
-
-              {/* 3. 한도 재량 조정 */}
-              <div className="space-y-5 border-t border-[#181520]/25 pt-5">
-                <div className="text-base font-medium text-[#181520]">
-                  한도 재량 조정 (감사 사유 기록)
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {(["buyerA", "buyerB"] as const).map((r) => (
-                    <button
-                      key={`ov-${r}`}
-                      type="button"
-                      onClick={() => setOverrideBuyerRole(r)}
-                      className={`rounded-full border border-[#181520] px-3.5 py-1 font-mono-tech text-[11px] font-medium ${
-                        overrideBuyerRole === r
-                          ? "bg-[#181520] text-white"
-                          : "text-[#181520]"
-                      }`}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                </div>
-                <div className="space-y-4">
-                  <label className="block" htmlFor="ov-new-cap">
-                    <span className="noomo-micro text-[10px] text-[#494B5C]">
-                      NEW LIMIT (KRW)
-                    </span>
-                    <input
-                      id="ov-new-cap"
-                      name="overrideNewCap"
-                      type="number"
-                      value={overrideNewCap}
-                      onChange={(e) => setOverrideNewCap(e.target.value)}
-                      className="font-mono-tech mt-1 w-full border-0 border-b border-[#181520] bg-transparent pb-2 text-sm text-[#181520] focus:outline-none"
-                    />
-                  </label>
-                  <label className="block" htmlFor="ov-reason">
-                    <span className="noomo-micro text-[10px] text-[#494B5C]">
-                      AUDIT REASON (REQUIRED)
-                    </span>
-                    <input
-                      id="ov-reason"
-                      name="overrideReason"
-                      type="text"
-                      value={overrideReason}
-                      onChange={(e) => setOverrideReason(e.target.value)}
-                      placeholder="조정 사유 입력"
-                      className="mt-1 w-full border-0 border-b border-[#181520] bg-transparent pb-2 text-sm text-[#181520] placeholder:text-[#494B5C] focus:outline-none"
-                    />
-                  </label>
-                </div>
-                <NoomoButton
-                  disabled={
-                    actionBusy || !isLiveMarket || !overrideReason.trim()
-                  }
-                  onClick={() =>
-                    runAction("override_limit", "operator", {
-                      buyerRole: overrideBuyerRole,
-                      newLimitKrw: Number(overrideNewCap),
-                      reason: overrideReason.trim(),
-                    })
-                  }
-                  className="w-full"
-                >
-                  재량 조정 및 감사 기록 →
-                </NoomoButton>
-              </div>
-            </div>
-
-            {/* 4. 만기 부도 처리 및 워터폴 정산 */}
-            <div className="mt-10 flex flex-col gap-5 border-t border-[#181520] pt-6 lg:flex-row lg:items-end lg:justify-between">
-              <div>
-                <div className="text-base font-medium text-[#181520]">
-                  만기 부도 처리 및 워터폴 정산 (liquidator)
-                </div>
-                <p className="mt-1 text-xs text-[#231B35]">
-                  만기·유예가 경과한 미상환 채권 부도 처리 또는 회차 워터폴
-                  정산을 실행합니다.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-end gap-4">
-                <label className="flex flex-col gap-2" htmlFor="liq-default-lot">
-                  <span className="noomo-micro text-[10px] text-[#494B5C]">
-                    LOT ID
-                  </span>
-                  <input
-                    id="liq-default-lot"
-                    name="defaultLotId"
-                    type="number"
-                    value={defaultLotId}
-                    onChange={(e) => setDefaultLotId(e.target.value)}
-                    className="font-mono-tech w-24 border-0 border-b border-[#181520] bg-transparent pb-2 text-sm text-[#181520] focus:outline-none"
-                  />
-                </label>
-                <NoomoButton
-                  variant="outline"
-                  disabled={actionBusy || !isLiveMarket}
-                  onClick={() =>
-                    runAction("mark_default", "liquidator", {
-                      seriesId: Number(seriesIdInput),
-                      lotId: Number(defaultLotId),
-                    })
-                  }
-                >
-                  부도 처리
-                </NoomoButton>
-                <NoomoButton
-                  disabled={actionBusy || !isLiveMarket}
-                  onClick={() =>
-                    runAction("settle_series", "liquidator", {
-                      seriesId: Number(seriesIdInput),
-                    })
-                  }
-                >
-                  회차 정산 →
-                </NoomoButton>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* TAB 2: BROKER */}
-      {activeTab === "broker" && (
-        <section className="space-y-10">
-          <div className="noomo-slab space-y-8 p-6 sm:p-8">
-            <div className="border-b border-[#181520] pb-4">
-              <div className="noomo-micro text-[#494B5C]">
-                ROLE 02 // BROKER LINES & LINKED GROUPS
-              </div>
-              <h2 className="mt-1 text-xl font-medium text-[#181520]">
-                중도매인 개인 한도 및 연계 한도(동일 자금주) 합산 현황
-              </h2>
-            </div>
-
-            {isLiveMarket &&
-            (chainState!.lines.length > 0 || chainState!.groups.length > 0) ? (
-              <div className="grid gap-6 md:grid-cols-2">
-                {chainState!.groups.map((grp) => {
-                  const pct =
-                    grp.limitKrw > 0
-                      ? Math.min(
-                          100,
-                          Math.round((grp.exposureKrw / grp.limitKrw) * 100),
-                        )
-                      : 0;
-                  return (
-                    <div
-                      key={grp.address}
-                      className="border border-[#181520] bg-white/45 p-5"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="noomo-micro text-[#181520]">
-                          연계 한도(동일 자금주)
-                        </span>
-                        <span className="font-mono-tech text-xs text-[#494B5C]">
-                          GROUP #{grp.groupId}
-                        </span>
-                      </div>
-                      <div className="font-mono-tech mt-2 flex items-center justify-between text-xs">
-                        <span>합산 노출 {formatKrw(grp.exposureKrw)}</span>
-                        <span className="font-semibold">
-                          상한 {formatKrw(grp.limitKrw)}
-                        </span>
-                      </div>
-                      <div className="mt-2 h-1.5 w-full bg-[#181520]/15">
-                        <div
-                          style={{ width: `${pct}%` }}
-                          className="h-full bg-[#181520]"
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {chainState!.lines.map((line) => {
-                  const nowSec =
-                    chainState?.chainNowTs ?? Math.floor(Date.now() / 1000);
-                  const isOverrideExpired =
-                    line.overrideExpiry > 0 &&
-                    nowSec > line.overrideExpiry &&
-                    line.baseLimitKrw > 0;
-                  const effectiveLimitKrw = isOverrideExpired
-                    ? line.baseLimitKrw
-                    : line.limitKrw;
-                  const pct =
-                    effectiveLimitKrw > 0
-                      ? Math.min(
-                          100,
-                          Math.round(
-                            (line.exposureKrw / effectiveLimitKrw) * 100,
-                          ),
-                        )
-                      : 0;
-                  return (
-                    <div
-                      key={line.address}
-                      className="border border-[#181520] bg-white/45 p-5"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono-tech text-sm font-semibold text-[#181520]">
-                          {shortenPubkey(line.buyer, 5, 5)}
-                        </span>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {isOverrideExpired && (
-                            <span className="rounded-full border border-[#181520] px-2.5 py-0.5 text-[10px] font-medium text-[#181520]">
-                              한시 증액 만료 → 기본 한도 적용
-                            </span>
-                          )}
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 font-mono-tech text-[10px] ${
-                              line.state === "Frozen"
-                                ? "border border-[#ED544D] text-[#9B1C1C]"
-                                : "bg-[#181520] text-white"
-                            }`}
-                          >
-                            {line.state === "Frozen"
-                              ? "동결됨"
-                              : "정상 거래 가능"}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="font-mono-tech mt-2 flex items-center justify-between text-xs">
-                        <span>현재 외상 {formatKrw(line.exposureKrw)}</span>
-                        <span className="font-semibold">
-                          실효 한도 {formatKrw(effectiveLimitKrw)}
-                        </span>
-                      </div>
-                      <div className="mt-2 h-1.5 w-full bg-[#181520]/15">
-                        <div
-                          style={{ width: `${pct}%` }}
-                          className="h-full bg-[#181520]"
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="border-l-2 border-[#181520] bg-white/35 p-4 text-xs text-[#231B35]">
-                {rpcBlocked
-                  ? "Devnet RPC 연결 차단으로 중도매인 한도 계정을 조회할 수 없습니다."
-                  : "현재 Devnet에서 조회된 중도매인 외상 한도 계정이 없습니다."}
-              </div>
-            )}
-
-            {/* Auction Record & Repay Forms */}
-            <div className="grid gap-10 border-t border-[#181520] pt-8 md:grid-cols-2">
-              <div className="space-y-5">
-                <div className="text-base font-medium text-[#181520]">
-                  위판 낙찰 외상 채권 기록 (auctioneer)
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {(["buyerA", "buyerB"] as const).map((r) => (
-                    <button
-                      key={`sale-${r}`}
-                      type="button"
-                      onClick={() => setSaleBuyerRole(r)}
-                      className={`rounded-full border border-[#181520] px-3.5 py-1 font-mono-tech text-xs font-medium ${
-                        saleBuyerRole === r
-                          ? "bg-[#181520] text-white"
-                          : "text-[#181520]"
-                      }`}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                  {SPECIES_PRESETS.map((sp) => (
-                    <button
-                      key={sp.code}
-                      type="button"
-                      onClick={() => setSaleSpeciesCode(sp.code)}
-                      className={`rounded-full border border-[#181520] px-3 py-1 text-xs font-medium ${
-                        saleSpeciesCode === sp.code
-                          ? "bg-[#181520] text-white"
-                          : "text-[#181520]"
-                      }`}
-                    >
-                      {sp.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-3 gap-4">
-                  <label className="block" htmlFor="sale-lot-id">
-                    <span className="noomo-micro text-[10px] text-[#494B5C]">
-                      LOT ID
-                    </span>
-                    <input
-                      id="sale-lot-id"
-                      name="saleLotId"
-                      type="number"
-                      value={saleLotId}
-                      onChange={(e) => setSaleLotId(e.target.value)}
-                      className="font-mono-tech mt-1 w-full border-0 border-b border-[#181520] bg-transparent pb-2 text-sm text-[#181520] focus:outline-none"
-                    />
-                  </label>
-                  <label className="block" htmlFor="sale-weight-kg">
-                    <span className="noomo-micro text-[10px] text-[#494B5C]">
-                      WEIGHT (KG)
-                    </span>
-                    <input
-                      id="sale-weight-kg"
-                      name="saleWeightKg"
-                      type="number"
-                      value={saleWeightKg}
-                      onChange={(e) => setSaleWeightKg(e.target.value)}
-                      className="font-mono-tech mt-1 w-full border-0 border-b border-[#181520] bg-transparent pb-2 text-sm text-[#181520] focus:outline-none"
-                    />
-                  </label>
-                  <label className="block" htmlFor="sale-unit-price">
-                    <span className="noomo-micro text-[10px] text-[#494B5C]">
-                      UNIT PRICE (KRW)
-                    </span>
-                    <input
-                      id="sale-unit-price"
-                      name="saleUnitPrice"
-                      type="number"
-                      value={saleUnitPrice}
-                      onChange={(e) => setSaleUnitPrice(e.target.value)}
-                      className="font-mono-tech mt-1 w-full border-0 border-b border-[#181520] bg-transparent pb-2 text-sm text-[#181520] focus:outline-none"
-                    />
-                  </label>
-                </div>
-
-                <div className="flex items-center justify-between border-b border-[#181520]/25 pb-2 text-xs">
-                  <span className="text-[#494B5C]">
-                    자동 산출 위판액 (중량 × 단가)
-                  </span>
-                  <span className="font-mono-tech text-sm font-semibold text-[#181520]">
-                    {formatKrw(
-                      (Number(saleWeightKg) || 0) *
-                        (Number(saleUnitPrice) || 0),
-                    )}
-                  </span>
-                </div>
-
-                <NoomoButton
-                  disabled={actionBusy || !isLiveMarket}
-                  onClick={() =>
-                    runAction("record_sale", "auctioneer", {
-                      seriesId: Number(seriesIdInput),
-                      buyerRole: saleBuyerRole,
-                      lotId: Number(saleLotId),
-                      speciesCode: Number(saleSpeciesCode),
-                      weightKg: Number(saleWeightKg),
-                      unitPrice: Number(saleUnitPrice),
-                    })
-                  }
-                  className="w-full"
-                >
-                  낙찰 채권 온체인 기록 →
-                </NoomoButton>
-              </div>
-
-              <div className="space-y-5">
-                <div className="text-base font-medium text-[#181520]">
-                  시험용 dKRW 외상 상환 (buyer)
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {(["buyerA", "buyerB"] as const).map((r) => (
-                    <button
-                      key={`rep-${r}`}
-                      type="button"
-                      onClick={() => setRepayBuyerRole(r)}
-                      className={`rounded-full border border-[#181520] px-3.5 py-1 font-mono-tech text-xs font-medium ${
-                        repayBuyerRole === r
-                          ? "bg-[#181520] text-white"
-                          : "text-[#181520]"
-                      }`}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                  {AMOUNT_PRESETS.slice(0, 3).map((p) => (
-                    <button
-                      key={`repa-${p.value}`}
-                      type="button"
-                      onClick={() => setRepayAmount(p.value)}
-                      className={`rounded-full border border-[#181520] px-3 py-1 text-xs font-medium ${
-                        repayAmount === p.value
-                          ? "bg-[#181520] text-white"
-                          : "text-[#181520]"
-                      }`}
-                    >
-                      {p.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <label className="block" htmlFor="repay-lot-id">
-                    <span className="noomo-micro text-[10px] text-[#494B5C]">
-                      LOT ID
-                    </span>
-                    <input
-                      id="repay-lot-id"
-                      name="repayLotId"
-                      type="number"
-                      value={repayLotId}
-                      onChange={(e) => setRepayLotId(e.target.value)}
-                      className="font-mono-tech mt-1 w-full border-0 border-b border-[#181520] bg-transparent pb-2 text-sm text-[#181520] focus:outline-none"
-                    />
-                  </label>
-                  <label className="block" htmlFor="repay-amount">
-                    <span className="noomo-micro text-[10px] text-[#494B5C]">
-                      REPAY AMOUNT (dKRW)
-                    </span>
-                    <input
-                      id="repay-amount"
-                      name="repayAmount"
-                      type="number"
-                      value={repayAmount}
-                      onChange={(e) => setRepayAmount(e.target.value)}
-                      className="font-mono-tech mt-1 w-full border-0 border-b border-[#181520] bg-transparent pb-2 text-sm text-[#181520] focus:outline-none"
-                    />
-                  </label>
-                </div>
-
-                <NoomoButton
-                  disabled={actionBusy || !isLiveMarket}
-                  onClick={() =>
-                    runAction("repay", repayBuyerRole, {
-                      seriesId: Number(seriesIdInput),
-                      lotId: Number(repayLotId),
-                      amountKrw: Number(repayAmount),
-                    })
-                  }
-                  className="w-full"
-                >
-                  dKRW 상환 실행 →
-                </NoomoButton>
-              </div>
-            </div>
-
-            {/* Receivables List */}
-            {isLiveMarket && chainState!.receivables.length > 0 && (
-              <div className="telemetry-scroll overflow-x-auto border-t border-[#181520] pt-6">
-                <table className="w-full min-w-[560px] text-left text-xs">
-                  <thead className="border-b border-[#181520] text-[11px] uppercase text-[#494B5C]">
-                    <tr>
-                      <th className="py-2.5 pr-3">Lot</th>
-                      <th className="px-3 py-2.5">매수 중도매인</th>
-                      <th className="px-3 py-2.5">액면 금액</th>
-                      <th className="px-3 py-2.5">상환액</th>
-                      <th className="py-2.5 pl-3">상태</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#181520]/15">
-                    {chainState!.receivables.map((rec) => (
-                      <tr key={rec.address}>
-                        <td className="font-mono-tech py-2.5 pr-3 font-medium text-[#181520]">
-                          #{rec.lotId}
-                        </td>
-                        <td className="font-mono-tech px-3 py-2.5 text-[#231B35]">
-                          {shortenPubkey(rec.buyer, 5, 5)}
-                        </td>
-                        <td className="font-mono-tech px-3 py-2.5 text-[#181520]">
-                          {formatKrw(rec.faceAmountKrw)}
-                        </td>
-                        <td className="font-mono-tech px-3 py-2.5 text-[#181520]">
-                          {formatKrw(rec.paidKrw)}
-                        </td>
-                        <td className="py-2.5 pl-3 font-medium text-[#181520]">
-                          {rec.statusKo}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* TAB 3: INVESTOR */}
-      {activeTab === "investor" && (
-        <section className="noomo-slab space-y-8 p-6 sm:p-8">
-          <div className="flex flex-col gap-3 border-b border-[#181520] pb-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="noomo-micro text-[#494B5C]">
-                ROLE 03 // INSTITUTIONAL SENIOR INVESTOR
-              </div>
-              <h2 className="mt-1 text-xl font-medium text-[#181520]">
-                브라우저 지갑 직접 서명 선순위 청약 및 상환
-              </h2>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="noomo-micro inline-flex h-[38px] items-center rounded-full border border-[#181520] px-4 font-medium text-[#181520] hover:bg-[#181520] hover:text-white"
-            >
-              {connected && publicKey
-                ? `${walletName}: ${shortenPubkey(publicKey, 5, 5)}`
-                : "Phantom / Solflare 연결"}
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 border-b border-[#181520]/20 pb-6 sm:grid-cols-3">
-            <div className="border-b border-[#181520]/15 pb-4 sm:border-b-0 sm:border-r sm:pr-5">
-              <div className="noomo-micro text-[10px] text-[#494B5C]">
-                WALLET
-              </div>
-              <div className="font-mono-tech mt-1 text-sm font-semibold text-[#181520]">
-                {connected && publicKey
-                  ? shortenPubkey(publicKey, 6, 6)
-                  : "지갑 미연결"}
-              </div>
-            </div>
-            <div className="border-b border-[#181520]/15 py-4 sm:border-b-0 sm:border-r sm:px-5 sm:py-0">
-              <div className="noomo-micro text-[10px] text-[#494B5C]">
-                DEVNET SOL
-              </div>
-              <div className="font-mono-tech mt-1 text-xl font-medium text-[#181520]">
-                {solBalance !== null ? `${solBalance.toFixed(4)} SOL` : "—"}
-              </div>
-            </div>
-            <div className="pt-4 sm:pl-5 sm:pt-0">
-              <div className="noomo-micro text-[10px] text-[#494B5C]">
-                TEST dKRW (실제 원화 아님)
-              </div>
-              <div className="font-mono-tech mt-1 text-xl font-medium text-[#181520]">
-                {dkrwBalance !== null ? formatDkrw(dkrwBalance) : "—"}
-              </div>
-            </div>
-          </div>
-
-          <div className="grid gap-10 md:grid-cols-2">
-            {/* Faucet */}
-            <div className="space-y-5">
-              <div className="text-base font-medium text-[#181520]">
-                시험용 원화 토큰(dKRW) 수령
-              </div>
-              <p className="text-xs leading-relaxed text-[#231B35]">
-                시험용 원화 토큰(실제 원화 아님)을 격리된 faucet 키 서명으로
-                연결된 Devnet 지갑에 발행합니다.
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {FAUCET_PRESETS.map((p) => (
-                  <button
-                    key={`fau-${p.value}`}
-                    type="button"
-                    onClick={() => setFaucetAmount(p.value)}
-                    className={`rounded-full border border-[#181520] px-3 py-1 text-xs font-medium ${
-                      faucetAmount === p.value
-                        ? "bg-[#181520] text-white"
-                        : "text-[#181520]"
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-              <label className="block" htmlFor="faucet-amount">
-                <span className="noomo-micro text-[10px] text-[#494B5C]">
-                  FAUCET AMOUNT (MAX 100M)
-                </span>
-                <input
-                  id="faucet-amount"
-                  name="faucetAmount"
-                  type="number"
-                  value={faucetAmount}
-                  onChange={(e) => setFaucetAmount(e.target.value)}
-                  className="font-mono-tech mt-1 w-full border-0 border-b border-[#181520] bg-transparent pb-2 text-sm text-[#181520] focus:outline-none"
-                />
-              </label>
-              <NoomoButton
-                variant="outline"
-                disabled={actionBusy || !isLiveMarket}
-                onClick={handleFaucet}
-                className="w-full"
+      <div key={screenKey} className="stage-in flex flex-1 flex-col">
+        {/* 4. Result */}
+        {outcome ? (
+          <>
+            <div className="flex flex-1 flex-col justify-center py-10">
+              <h1
+                className={`font-display text-[clamp(2.25rem,7vw,3.75rem)] font-medium leading-[1.08] tracking-[-0.04em] ${
+                  outcome.ok ? "text-[#181520]" : "text-[#9B1C1C]"
+                }`}
               >
-                {connected ? "시험용 dKRW 수령 →" : "지갑 연결 후 수령"}
-              </NoomoButton>
-            </div>
-
-            {/* Subscribe / Redeem */}
-            <div className="space-y-5">
-              <div className="text-base font-medium text-[#181520]">
-                선순위 새벽 회차 청약 및 만기 상환
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {AMOUNT_PRESETS.map((p) => (
-                  <button
-                    key={`sub-${p.value}`}
-                    type="button"
-                    onClick={() => setSubscribeAmount(p.value)}
-                    className={`rounded-full border border-[#181520] px-3 py-1 text-xs font-medium ${
-                      subscribeAmount === p.value
-                        ? "bg-[#181520] text-white"
-                        : "text-[#181520]"
-                    }`}
+                {outcome.ok ? `${task?.title ?? "작업"} 완료` : "실행되지 않았습니다"}
+              </h1>
+              <p className="mt-5 text-base leading-relaxed text-[#231B35]">
+                {outcome.text}
+              </p>
+              {outcome.signature && (
+                <p className="mt-6 text-sm">
+                  <a
+                    href={explorerTxUrl(outcome.signature, "devnet")}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-action"
                   >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <label className="block" htmlFor="sub-series-id">
-                  <span className="noomo-micro text-[10px] text-[#494B5C]">
-                    SERIES ID
-                  </span>
-                  <input
-                    id="sub-series-id"
-                    name="subscribeSeriesId"
-                    type="number"
-                    value={subscribeSeriesId}
-                    onChange={(e) => setSubscribeSeriesId(e.target.value)}
-                    className="font-mono-tech mt-1 w-full border-0 border-b border-[#181520] bg-transparent pb-2 text-sm text-[#181520] focus:outline-none"
-                  />
-                </label>
-                <label className="block" htmlFor="sub-amount">
-                  <span className="noomo-micro text-[10px] text-[#494B5C]">
-                    AMOUNT (dKRW)
-                  </span>
-                  <input
-                    id="sub-amount"
-                    name="subscribeAmount"
-                    type="number"
-                    value={subscribeAmount}
-                    onChange={(e) => setSubscribeAmount(e.target.value)}
-                    className="font-mono-tech mt-1 w-full border-0 border-b border-[#181520] bg-transparent pb-2 text-sm text-[#181520] focus:outline-none"
-                  />
-                </label>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <NoomoButton
-                  disabled={actionBusy || !isLiveMarket || !connected}
-                  onClick={() =>
-                    runAction("subscribe_senior", "investor", {
-                      wallet: publicKey,
-                      seriesId: Number(subscribeSeriesId),
-                      amount: Number(subscribeAmount),
-                    })
-                  }
-                >
-                  선순위 청약 →
-                </NoomoButton>
-                <NoomoButton
-                  variant="outline"
-                  disabled={actionBusy || !isLiveMarket || !connected}
-                  onClick={() =>
-                    runAction("redeem_senior", "investor", {
-                      wallet: publicKey,
-                      seriesId: Number(subscribeSeriesId),
-                      amount: Number(subscribeAmount),
-                    })
-                  }
-                >
-                  만기 상환 청구
-                </NoomoButton>
-              </div>
+                    <span className="font-mono-tech">
+                      {shortenPubkey(outcome.signature, 8, 8)}
+                    </span>{" "}
+                    Solana Explorer에서 확인 ↗
+                  </a>
+                </p>
+              )}
+            </div>
+            <div className="action-bar">
+              <button type="button" onClick={reset} className="btn-primary">
+                다른 작업 하기
+              </button>
+            </div>
+          </>
+        ) : role === null ? (
+          /* 1. What do you want to do? */
+          <div className="py-6">
+            <h1 className="font-display text-[clamp(2.1rem,6.4vw,3.4rem)] font-medium leading-[1.1] tracking-[-0.04em] text-[#181520]">
+              무엇을 하시겠습니까?
+            </h1>
+            <div className="mt-8 border-t border-[#181520]">
+              {ROLES.map((r) => (
+                <PickRow
+                  key={r.id}
+                  title={r.title}
+                  note={r.note}
+                  onClick={() => pickRole(r.id)}
+                />
+              ))}
             </div>
           </div>
-
-          {isLiveMarket && chainState!.series.length > 0 && (
-            <div className="telemetry-scroll overflow-x-auto border-t border-[#181520] pt-6">
-              <table className="w-full min-w-[600px] text-left text-xs">
-                <thead className="border-b border-[#181520] text-[11px] uppercase text-[#494B5C]">
-                  <tr>
-                    <th className="py-2.5 pr-3">회차</th>
-                    <th className="px-3 py-2.5">상태</th>
-                    <th className="px-3 py-2.5">선순위 / 후순위</th>
-                    <th className="px-3 py-2.5">약정 금리</th>
-                    <th className="py-2.5 pl-3">만기 시각 (KST)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#181520]/15">
-                  {chainState!.series.map((s) => (
-                    <tr key={s.address}>
-                      <td className="font-mono-tech py-2.5 pr-3 font-semibold text-[#181520]">
-                        #{s.seriesId}
-                      </td>
-                      <td className="px-3 py-2.5 font-medium text-[#181520]">
-                        {s.stateKo}
-                      </td>
-                      <td className="font-mono-tech px-3 py-2.5 text-[#231B35]">
-                        {formatKrw(s.seniorSubscribedKrw)} /{" "}
-                        {formatKrw(s.juniorDepositedKrw)}
-                      </td>
-                      <td className="font-mono-tech px-3 py-2.5 text-[#181520]">
-                        {(s.couponBps / 100).toFixed(2)}%
-                      </td>
-                      <td className="font-mono-tech py-2.5 pl-3 text-[#494B5C]">
-                        {s.dueTs > 0
-                          ? formatTimestampKst(s.dueTs)
-                          : "활성화 대기"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* TAB 4: AUDIT LEDGER */}
-      {activeTab === "audit" && (
-        <section className="space-y-10">
-          {/* 8 Separated Role Keys Hairline Directory */}
-          <div className="noomo-slab p-6 sm:p-8">
-            <div className="border-b border-[#181520] pb-4">
-              <div className="noomo-micro text-[#494B5C]">
-                ROLE 04 // 6 RUNTIME KEYS + 2 INFRA KEYS
-              </div>
-              <h2 className="mt-1 text-xl font-medium text-[#181520]">
-                분리 역할 키 디렉터리
-              </h2>
-            </div>
-
-            {chainState && chainState.roles.length > 0 ? (
-              <div className="noomo-dim-group mt-4 border-t border-[#181520]/20">
-                {chainState.roles.map((r) => (
-                  <div
-                    key={r.role}
-                    className="noomo-dim-row flex flex-col gap-2 border-b border-[#181520]/20 py-3.5 text-xs sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div>
-                      <div className="font-medium text-[#181520]">
-                        {r.labelKo}
-                      </div>
-                      {r.description && (
-                        <div className="mt-0.5 text-[11px] text-[#494B5C]">
-                          {r.description}
-                        </div>
-                      )}
-                    </div>
-                    <a
-                      href={explorerAddressUrl(r.pubkey, "devnet")}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-mono-tech shrink-0 text-[#181520] underline underline-offset-4 hover:opacity-70"
-                    >
-                      {shortenPubkey(r.pubkey, 6, 6)} ↗
-                    </a>
-                  </div>
+        ) : role === "audit" ? (
+          ledger ? (
+            <LedgerView
+              id={ledger}
+              chain={isLiveMarket ? chainState : null}
+              roles={chainState?.roles ?? []}
+              proofs={canonicalProofs}
+            />
+          ) : (
+            <div className="py-6">
+              <h1 className="font-display text-[clamp(2.1rem,6.4vw,3.4rem)] font-medium leading-[1.1] tracking-[-0.04em] text-[#181520]">
+                어떤 원장을 볼까요?
+              </h1>
+              <div className="mt-8 border-t border-[#181520]">
+                {LEDGERS.map((l) => (
+                  <PickRow
+                    key={l.id}
+                    title={l.title}
+                    note={l.note}
+                    onClick={() => setLedger(l.id)}
+                  />
                 ))}
               </div>
-            ) : (
-              <div className="mt-4 text-xs text-[#494B5C]">
-                역할 키 디렉터리(data/roles.public.json)가 아직 생성되지
-                않았습니다.
-              </div>
-            )}
-          </div>
-
-          {/* Live Console Market Signatures + Isolated Gate 1 Proofs */}
-          <div className="noomo-slab space-y-6 p-6 sm:p-8">
-            <div className="border-b border-[#181520] pb-3">
-              <div className="noomo-micro text-[#494B5C]">
-                ISOLATED CONSOLE MARKET SIGNATURES
-              </div>
-              <h3 className="mt-1 text-lg font-medium text-[#181520]">
-                실시간 console 시장 계정 트랜잭션 기록
-              </h3>
             </div>
-
-            {rpcBlocked ? (
-              <div className="border-l-2 border-[#ED544D] p-3 text-xs text-[#9B1C1C]">
-                Devnet RPC 연결이 차단되어 console 시장 계정의 실시간 서명을
-                조회할 수 없습니다.
-              </div>
-            ) : isLiveMarket && chainState!.recentSignatures.length > 0 ? (
-              <div className="telemetry-scroll overflow-x-auto">
-                <table className="w-full min-w-[560px] text-left text-xs">
-                  <thead className="border-b border-[#181520] text-[11px] uppercase text-[#494B5C]">
-                    <tr>
-                      <th className="py-2 pr-3">슬롯</th>
-                      <th className="px-3 py-2">블록 시각 (KST)</th>
-                      <th className="px-3 py-2">결과</th>
-                      <th className="py-2 pl-3">서명</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#181520]/15">
-                    {chainState!.recentSignatures.map((sig) => (
-                      <tr key={sig.signature}>
-                        <td className="font-mono-tech py-2.5 pr-3 text-[#231B35]">
-                          {sig.slot.toLocaleString("ko-KR")}
-                        </td>
-                        <td className="font-mono-tech px-3 py-2.5 text-[#231B35]">
-                          {formatTimestampKst(sig.blockTime)}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 font-mono-tech text-[10px] ${
-                              sig.err
-                                ? "border border-[#ED544D] text-[#9B1C1C]"
-                                : "bg-[#181520] text-white"
-                            }`}
-                          >
-                            {sig.err ? "REVERTED" : "CONFIRMED"}
-                          </span>
-                        </td>
-                        <td className="py-2.5 pl-3">
-                          <a
-                            href={explorerTxUrl(sig.signature, "devnet")}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="font-mono-tech text-[#181520] underline underline-offset-4"
-                          >
-                            {shortenPubkey(sig.signature, 8, 6)} ↗
-                          </a>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="text-xs text-[#494B5C]">
-                격리된 console 시장 계정의 실시간 Devnet 트랜잭션이 아직
-                없습니다.
-              </div>
+          )
+        ) : task === null ? (
+          /* 2. Which task? */
+          <div className="py-6">
+            <h1 className="font-display text-[clamp(2.1rem,6.4vw,3.4rem)] font-medium leading-[1.1] tracking-[-0.04em] text-[#181520]">
+              {ROLES.find((r) => r.id === role)?.title}, 어떤 작업인가요?
+            </h1>
+            {role === "investor" && (
+              <p className="mt-4 text-sm text-[#494B5C]">
+                {connected && publicKey
+                  ? `${walletName ?? "지갑"} ${shortenPubkey(publicKey, 4, 4)}   SOL ${
+                      solBalance !== null ? solBalance.toFixed(4) : "—"
+                    }   ${dkrwBalance !== null ? formatDkrw(dkrwBalance) : "dKRW —"}`
+                  : "청약과 회수는 Phantom·Solflare 또는 확장 없이 쓰는 데모 지갑으로 직접 서명합니다."}
+              </p>
             )}
+            <div className="mt-8 border-t border-[#181520]">
+              {TASKS[role].map((t) => (
+                <PickRow
+                  key={t.id}
+                  title={t.title}
+                  note={t.note}
+                  onClick={() => pickTask(t)}
+                />
+              ))}
+            </div>
+          </div>
+        ) : field ? (
+          /* 3. Exactly one input */
+          <form
+            className="flex flex-1 flex-col"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (fieldValid) setStep((s) => s + 1);
+            }}
+          >
+            <div className="flex flex-1 flex-col justify-center py-10">
+              <p className="text-sm text-[#494B5C]">
+                {task.title}{" "}
+                <span className="font-mono-tech">
+                  {step + 1} / {flow.length}
+                </span>
+              </p>
+              <h1 className="font-display mt-3 text-[clamp(1.9rem,5.6vw,3rem)] font-medium leading-[1.12] tracking-[-0.04em] text-[#181520]">
+                <label htmlFor="console-field">{field.question}</label>
+              </h1>
+              {field.hint && (
+                <p className="mt-3 text-sm leading-relaxed text-[#494B5C]">
+                  {field.hint}
+                </p>
+              )}
 
-            <div className="space-y-3 border-t border-[#181520] pt-5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-[#181520]">
-                  Gate 1 검증 증명 내역 ({canonicalProofs.length}건)
-                </span>
-                <span className="font-mono-tech text-[11px] text-[#494B5C]">
-                  PROOF STATUS: {proofStatus}
-                </span>
-              </div>
-              {canonicalProofs.length > 0 ? (
-                <div className="noomo-dim-group border-t border-[#181520]/20">
-                  {canonicalProofs.map((p) => (
-                    <div
-                      key={p.id}
-                      className="noomo-dim-row flex flex-col gap-1 border-b border-[#181520]/15 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono-tech font-semibold text-[#181520]">
-                          {p.id}
-                        </span>
-                        <span className="text-[#231B35]">{p.labelKo}</span>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono-tech text-[10px] text-[#494B5C]">
-                          {p.rpcVerified ? "VERIFIED" : p.rpcStatus}
-                        </span>
-                        <a
-                          href={explorerTxUrl(p.signature, "devnet")}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="font-mono-tech text-[#181520] underline underline-offset-4"
-                        >
-                          {shortenPubkey(p.signature, 6, 5)} ↗
-                        </a>
-                      </div>
-                    </div>
+              {field.kind === "choice" ? (
+                <div className="mt-8 border-t border-[#181520]">
+                  {(field.options?.(chainState) ?? []).map((o) => (
+                    <PickRow
+                      key={o.value}
+                      title={o.label}
+                      note={o.note}
+                      current={fieldValue === o.value}
+                      onClick={() => {
+                        setFieldValue(o.value);
+                        setStep((s) => s + 1);
+                      }}
+                    />
                   ))}
                 </div>
               ) : (
-                <div className="text-xs text-[#494B5C]">
-                  Gate 1 검증 증명(data/devnet-proofs.json)이 아직 생성되지
-                  않았습니다.
-                </div>
+                <>
+                  <div className="mt-10 flex items-baseline gap-3 border-b border-[#181520] pb-3">
+                    <input
+                      id="console-field"
+                      name={field.key}
+                      autoFocus
+                      autoComplete="off"
+                      type={
+                        field.kind === "secret"
+                          ? "password"
+                          : field.kind === "text"
+                            ? "text"
+                            : "number"
+                      }
+                      inputMode={
+                        field.kind === "amount" || field.kind === "number"
+                          ? "numeric"
+                          : undefined
+                      }
+                      value={fieldValue}
+                      onChange={(e) => setFieldValue(e.target.value)}
+                      className="font-display w-full min-w-0 bg-transparent text-[clamp(1.75rem,6vw,2.75rem)] font-medium tracking-[-0.03em] text-[#181520] placeholder:text-[#7E7F8F] focus:outline-none"
+                      placeholder={field.kind === "secret" ? "비워 둘 수 있습니다" : ""}
+                    />
+                    {field.unit && (
+                      <span className="shrink-0 text-base text-[#494B5C]">
+                        {field.unit}
+                      </span>
+                    )}
+                  </div>
+                  {field.kind === "amount" && (
+                    <p className="mt-3 text-sm text-[#494B5C]">
+                      {formatEok(Number(fieldValue) || 0, 2)}
+                    </p>
+                  )}
+                  {field.options && (
+                    <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-base">
+                      {field.options(chainState).map((o) => (
+                        <button
+                          key={o.value}
+                          type="button"
+                          onClick={() => setFieldValue(o.value)}
+                          className={
+                            fieldValue === o.value
+                              ? "font-semibold text-[#181520] underline decoration-[#181520] underline-offset-[5px]"
+                              : "text-action font-normal"
+                          }
+                        >
+                          {o.label}
+                          {o.note ? (
+                            <span className="ml-1.5 text-xs text-[#494B5C]">
+                              {o.note}
+                            </span>
+                          ) : null}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </div>
-          </div>
-        </section>
-      )}
-
-      {/* Fixed Bottom Section / Role Switch Bar (Desktop only — avoids mobile tab duplication) */}
-      <nav
-        aria-label="콘솔 역할 빠른 전환"
-        className="noomo-anchor-bar fixed bottom-0 left-0 z-30 hidden w-full px-10 py-3 md:block"
-      >
-        <div className="telemetry-scroll mx-auto flex max-w-7xl items-center justify-between gap-4 overflow-x-auto whitespace-nowrap text-xs font-medium text-[#181520]">
-          <div className="flex items-center gap-6">
-            {(
-              [
-                { id: "operator", label: "01 운영자" },
-                { id: "broker", label: "02 중도매인" },
-                { id: "investor", label: "03 투자자" },
-                { id: "audit", label: "04 감사 원장" },
-              ] as const
-            ).map((t) => (
+            {field.kind !== "choice" && (
+              <div className="action-bar">
+                <button type="submit" disabled={!fieldValid} className="btn-primary">
+                  다음
+                </button>
+              </div>
+            )}
+          </form>
+        ) : (
+          /* 3b. Confirm + the single run button */
+          <>
+            <div className="flex flex-1 flex-col justify-center py-10">
+              <p className="text-sm text-[#494B5C]">{task.title}</p>
+              <h1 className="font-display mt-3 text-[clamp(1.9rem,5.6vw,3rem)] font-medium leading-[1.14] tracking-[-0.04em] text-[#181520]">
+                {task.confirm(values)}
+              </h1>
+              <p className="mt-5 text-sm leading-relaxed text-[#494B5C]">
+                {task.signer === "operator"
+                  ? operatorToken.trim()
+                    ? "운영자 인증 토큰으로 서버 역할 키가 서명합니다."
+                    : "연결한 지갑이 해당 역할의 지갑일 때만 실행됩니다."
+                  : needsWallet
+                    ? "먼저 지갑을 연결해 주세요."
+                    : task.signer === "wallet"
+                      ? "연결한 지갑에서 서명 요청을 승인해 주세요."
+                      : "연결한 지갑으로 시험용 토큰이 발행됩니다."}
+              </p>
+            </div>
+            <div className="action-bar">
               <button
-                key={`btm-${t.id}`}
                 type="button"
-                onClick={() => setActiveTab(t.id)}
-                className={`noomo-nav-link font-mono-tech text-[11px] ${
-                  activeTab === t.id
-                    ? "noomo-nav-link-active font-semibold"
-                    : "opacity-75"
-                }`}
+                onClick={execute}
+                disabled={busy || !isLiveMarket}
+                className="btn-primary"
               >
-                {t.label}
+                {busy
+                  ? "Devnet에서 실행 중"
+                  : needsWallet
+                    ? "지갑 연결하기"
+                    : task.runLabel}
               </button>
-            ))}
-          </div>
-          <span className="font-mono-tech text-[11px] text-[#494B5C]">
-            {chainState?.rpcConnected
-              ? `SLOT #${chainState.slot?.toLocaleString("ko-KR") ?? "—"}`
-              : "RPC OFFLINE"}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Pieces                                                              */
+/* ------------------------------------------------------------------ */
+
+function PickRow({
+  title,
+  note,
+  current = false,
+  onClick,
+}: {
+  title: string;
+  note?: string;
+  current?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" onClick={onClick} className="pick-row group">
+      <span className="min-w-0">
+        <span
+          className={`font-display block text-[1.6rem] leading-tight tracking-[-0.03em] ${
+            current ? "font-semibold" : "font-medium"
+          }`}
+        >
+          {title}
+        </span>
+        {note && (
+          <span className="mt-1.5 block text-sm leading-snug text-[#494B5C]">
+            {note}
           </span>
-        </div>
-      </nav>
+        )}
+      </span>
+      <span
+        aria-hidden="true"
+        className="font-display shrink-0 text-xl transition-transform duration-300 group-hover:translate-x-1"
+      >
+        →
+      </span>
+    </button>
+  );
+}
+
+function LedgerRow({
+  head,
+  sub,
+  value,
+  alert = false,
+  href,
+}: {
+  head: React.ReactNode;
+  sub?: React.ReactNode;
+  value?: React.ReactNode;
+  alert?: boolean;
+  href?: string;
+}) {
+  return (
+    <li className="flex items-baseline justify-between gap-4 border-b border-[#181520]/25 py-4">
+      <span className="min-w-0">
+        <span className="block text-base font-medium text-[#181520]">{head}</span>
+        {sub && (
+          <span
+            className={`mt-1 block text-sm ${alert ? "font-medium text-[#9B1C1C]" : "text-[#494B5C]"}`}
+          >
+            {sub}
+          </span>
+        )}
+      </span>
+      {href ? (
+        <a
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+          className="text-action shrink-0 text-sm"
+        >
+          {value} ↗
+        </a>
+      ) : (
+        value && (
+          <span className="shrink-0 text-right text-sm font-medium text-[#181520]">
+            {value}
+          </span>
+        )
+      )}
+    </li>
+  );
+}
+
+function LedgerView({
+  id,
+  chain,
+  roles,
+  proofs,
+}: {
+  id: LedgerId;
+  chain: ChainStateResponse | null;
+  roles: ChainStateResponse["roles"];
+  proofs: ProofTxRecord[];
+}) {
+  const meta = LEDGERS.find((l) => l.id === id);
+  const nowSec = chain?.chainNowTs ?? Math.floor(Date.now() / 1000);
+  let rows: React.ReactNode[] = [];
+
+  if (id === "series") {
+    rows = (chain?.series ?? []).map((s) => (
+      <LedgerRow
+        key={s.address}
+        head={`${s.seriesId}회차  ${s.stateKo}`}
+        sub={`선순위 ${formatKrw(s.seniorSubscribedKrw)}  후순위 ${formatKrw(s.juniorDepositedKrw)}  금리 ${(s.couponBps / 100).toFixed(2)}%`}
+        value={s.dueTs > 0 ? `만기 ${formatTimestampKst(s.dueTs)}` : "활성화 대기"}
+      />
+    ));
+  } else if (id === "lines") {
+    rows = [
+      ...(chain?.groups ?? []).map((g) => (
+        <LedgerRow
+          key={g.address}
+          head={`자금주 합산 한도 ${g.groupId}번`}
+          sub={`합산 노출 ${formatKrw(g.exposureKrw)}`}
+          value={`상한 ${formatKrw(g.limitKrw)}`}
+        />
+      )),
+      ...(chain?.lines ?? []).map((line) => {
+        const expired =
+          line.overrideExpiry > 0 &&
+          nowSec > line.overrideExpiry &&
+          line.baseLimitKrw > 0;
+        const limit = expired ? line.baseLimitKrw : line.limitKrw;
+        const frozen = line.state === "Frozen";
+        const label =
+          roles.find((r) => r.pubkey === line.buyer)?.labelKo ??
+          shortenPubkey(line.buyer, 5, 5);
+        return (
+          <LedgerRow
+            key={line.address}
+            head={label}
+            alert={frozen}
+            sub={`${frozen ? "동결됨" : "정상 거래 가능"}  현재 외상 ${formatKrw(line.exposureKrw)}${
+              expired ? "  한시 증액 만료, 기본 한도 적용" : ""
+            }`}
+            value={`한도 ${formatKrw(limit)}`}
+          />
+        );
+      }),
+    ];
+  } else if (id === "receivables") {
+    rows = (chain?.receivables ?? []).map((r) => (
+      <LedgerRow
+        key={r.address}
+        head={`${r.lotId}번  ${r.statusKo}`}
+        alert={r.status === "Defaulted" || r.status === "WrittenOff"}
+        sub={`중도매인 ${shortenPubkey(r.buyer, 5, 5)}  상환 ${formatKrw(r.paidKrw)}`}
+        value={`액면 ${formatKrw(r.faceAmountKrw)}`}
+      />
+    ));
+  } else if (id === "signatures") {
+    rows = (chain?.recentSignatures ?? []).map((sig) => (
+      <LedgerRow
+        key={sig.signature}
+        head={sig.err ? "거절됨" : "확정"}
+        alert={Boolean(sig.err)}
+        sub={`슬롯 ${sig.slot.toLocaleString("ko-KR")}  ${formatTimestampKst(sig.blockTime)}`}
+        value={<span className="font-mono-tech">{shortenPubkey(sig.signature, 6, 4)}</span>}
+        href={explorerTxUrl(sig.signature, "devnet")}
+      />
+    ));
+  } else if (id === "roles") {
+    rows = roles.map((r) => (
+      <LedgerRow
+        key={r.role}
+        head={r.labelKo}
+        sub={r.description}
+        value={<span className="font-mono-tech">{shortenPubkey(r.pubkey, 5, 4)}</span>}
+        href={explorerAddressUrl(r.pubkey, "devnet")}
+      />
+    ));
+  } else {
+    rows = proofs.map((p) => (
+      <LedgerRow
+        key={p.id}
+        head={`${p.id}  ${p.labelKo}`}
+        alert={p.category === "REVERT"}
+        sub={
+          p.category === "REVERT"
+            ? `차단 ${p.actualError || p.expectedError || ""}`
+            : p.rpcVerified
+              ? "Devnet 확인됨"
+              : "Devnet 확정 기록"
+        }
+        value={<span className="font-mono-tech">{shortenPubkey(p.signature, 6, 4)}</span>}
+        href={explorerTxUrl(p.signature, "devnet")}
+      />
+    ));
+  }
+
+  return (
+    <div className="py-6">
+      <h1 className="font-display text-[clamp(2.1rem,6.4vw,3.4rem)] font-medium leading-[1.1] tracking-[-0.04em] text-[#181520]">
+        {meta?.title}
+      </h1>
+      <p className="mt-3 text-sm text-[#494B5C]">{meta?.note}</p>
+      {rows.length > 0 ? (
+        <ul className="mt-8 border-t border-[#181520]">{rows}</ul>
+      ) : (
+        <p className="mt-8 text-base text-[#231B35]">
+          지금 Devnet에서 조회된 기록이 없습니다.
+        </p>
+      )}
     </div>
   );
 }

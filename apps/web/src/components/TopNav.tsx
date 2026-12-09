@@ -9,14 +9,14 @@ import { shortenPubkey } from "@/lib/format";
 
 const NAV_ITEMS = [
   { href: "/", label: "OVERVIEW", labelKo: "개요" },
-  { href: "/guide", label: "WORKFLOW", labelKo: "검증 흐름" },
+  { href: "/guide", label: "WORKFLOW", labelKo: "체험" },
   { href: "/console", label: "CONSOLE", labelKo: "실무 콘솔" },
   { href: "/mobile", label: "MOBILE", labelKo: "모바일 단말" },
 ];
 
 export function TopNav() {
   const pathname = usePathname();
-  const { connected, publicKey, setModalOpen } = useWallet();
+  const { connected, publicKey, setModalOpen, isDemoWallet } = useWallet();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -42,8 +42,6 @@ export function TopNav() {
   if (pathname === "/mobile") {
     return null;
   }
-
-  const isConsole = pathname.startsWith("/console");
 
   return (
     <>
@@ -85,41 +83,20 @@ export function TopNav() {
             );
           })}
 
-          {isConsole ? (
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="noomo-micro inline-flex h-[34px] items-center rounded-full border border-[#181520] px-4 font-medium text-[#181520] transition-colors hover:bg-[#181520] hover:text-white"
-            >
-              {connected && publicKey
-                ? shortenPubkey(publicKey, 4, 4)
-                : "WALLET"}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="noomo-nav-link noomo-micro font-medium text-[#181520] opacity-80 hover:opacity-100"
-            >
-              {connected && publicKey
-                ? shortenPubkey(publicKey, 4, 4)
-                : "WALLET"}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className={`noomo-nav-link noomo-micro font-medium text-[#181520] ${
+              connected ? "" : "opacity-80 hover:opacity-100"
+            }`}
+          >
+            {connected && publicKey
+              ? `${isDemoWallet ? "DEMO " : ""}${shortenPubkey(publicKey, 4, 4)}`
+              : "WALLET"}
+          </button>
         </nav>
 
         <div className="flex items-center gap-3 md:hidden">
-          {isConsole && (
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="noomo-micro rounded-full border border-[#181520] px-3 py-1 text-[11px] font-medium text-[#181520]"
-            >
-              {connected && publicKey
-                ? shortenPubkey(publicKey, 4, 4)
-                : "WALLET"}
-            </button>
-          )}
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
@@ -152,7 +129,7 @@ export function TopNav() {
           </div>
 
           <nav className="space-y-5">
-            {NAV_ITEMS.map((item, idx) => {
+            {NAV_ITEMS.map((item) => {
               const active =
                 item.href === "/"
                   ? pathname === "/"
@@ -166,9 +143,7 @@ export function TopNav() {
                     active ? "opacity-100" : "opacity-75"
                   }`}
                 >
-                  <div className="noomo-micro text-[#494B5C]">
-                    0{idx + 1} · {item.labelKo}
-                  </div>
+                  <div className="text-xs text-[#494B5C]">{item.labelKo}</div>
                   <div className="font-display mt-1 text-3xl font-medium tracking-tight text-[#181520]">
                     {item.label}
                   </div>
@@ -185,10 +160,10 @@ export function TopNav() {
                 setMobileOpen(false);
                 setModalOpen(true);
               }}
-              className="rounded-full border border-[#181520] px-4 py-1.5 font-medium text-[#181520]"
+              className="text-action"
             >
               {connected && publicKey
-                ? shortenPubkey(publicKey, 4, 4)
+                ? `${isDemoWallet ? "데모 지갑 " : ""}${shortenPubkey(publicKey, 4, 4)}`
                 : "지갑 연결"}
             </button>
           </div>

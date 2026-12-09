@@ -1,423 +1,177 @@
-"use client";
-
-import React, { useMemo, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import React from "react";
 import type { BcfmDataset } from "@/lib/types";
-import { formatEok, formatKrw, formatWeightTon } from "@/lib/format";
+import { formatEok } from "@/lib/format";
+import { Reveal } from "./Reveal";
 
-type ViewMode = "monthly" | "june2024" | "species";
+const ACCIDENT_MONTH = "2024-06";
+const EOK = 100_000_000;
 
-export function BcfmChart({ data }: { data: BcfmDataset }) {
-  const [mode, setMode] = useState<ViewMode>("monthly");
-  const [selectedIdx, setSelectedIdx] = useState<number>(() => {
-    const juneIdx = data.monthly.findIndex((m) => m.month === "2024-06");
-    return juneIdx >= 0 ? juneIdx : 0;
+const eok = (krw: number, digits = 2) =>
+  (krw / EOK).toLocaleString("ko-KR", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
   });
 
-  const maxMonthly = useMemo(
-    () => Math.max(...data.monthly.map((m) => m.totalKrw), 1),
-    [data.monthly],
-  );
-
-  const maxJune = useMemo(
-    () => Math.max(...data.june2024Daily.map((d) => d.totalKrw), 1),
-    [data.june2024Daily],
-  );
-
-  const maxSpecies = useMemo(
-    () => Math.max(...data.speciesSummary.map((s) => s.totalKrw), 1),
-    [data.speciesSummary],
-  );
-
-  const activeMonthly =
-    data.monthly[Math.min(selectedIdx, data.monthly.length - 1)] ??
-    data.monthly[0];
-  const activeJune =
-    data.june2024Daily[Math.min(selectedIdx, data.june2024Daily.length - 1)] ??
-    data.june2024Daily[0];
-
-  const handleModeChange = (next: ViewMode) => {
-    setMode(next);
-    if (next === "monthly") {
-      const juneIdx = data.monthly.findIndex((m) => m.month === "2024-06");
-      setSelectedIdx(juneIdx >= 0 ? juneIdx : 0);
-    } else {
-      setSelectedIdx(0);
-    }
-  };
+/**
+ * Static editorial bar chart of the public monthly auction totals.
+ * No tabs, no selection: bars fill once on scroll and the accident month
+ * is the only coloured column.
+ */
+export function BcfmChart({ data }: { data: BcfmDataset }) {
+  const months = data.monthly;
+  const sorted = months.map((m) => m.totalKrw).sort((a, b) => b - a);
+  // One month dwarfs the rest; clip the axis just above the second highest.
+  const clipped = sorted.length > 1 && sorted[0] > sorted[1] * 2;
+  const axisMax = Math.max(1, clipped ? sorted[1] * 1.08 : sorted[0]);
+  const outlier = clipped
+    ? months.find((m) => m.totalKrw === sorted[0]) ?? null
+    : null;
+  const accident = months.find((m) => m.month === ACCIDENT_MONTH) ?? null;
 
   return (
-    <section className="relative">
-      <div className="relative">
-        <div className="flex flex-col gap-6 pb-8 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0">
-            <h2 className="font-display text-[clamp(1.9rem,3.8vw,3.25rem)] font-medium leading-[1.12] tracking-[-0.03em] text-[#181520]">
-              공공데이터로 본
-              <br />
-              부산공동어시장 21개월
-            </h2>
-            <p className="mt-3 text-sm text-[#494B5C]">
-              data.go.kr 15130234 ·{" "}
-              {data.source.cleanRowCount.toLocaleString("ko-KR")}건 실측
-            </p>
-          </div>
+    <section className="px-5 py-28 sm:px-10 sm:py-40">
+      <Reveal>
+        <h2 className="display-giant text-[clamp(2.6rem,9vw,9rem)] text-[#181520]">
+          공공데이터
+          <br />
+          {months.length}개월 실측
+        </h2>
+      </Reveal>
 
-          <div className="flex flex-wrap gap-2">
-            {(
+      <div className="mt-14 grid gap-12 lg:grid-cols-12 lg:gap-10">
+        <Reveal className="lg:col-span-4" delay={80}>
+          {accident && (
+            <div>
+              <div className="text-sm text-[#494B5C]">
+                2024년 6월, 미수 사고가 보도된 달
+              </div>
+              <div className="font-display mt-2 text-[clamp(3.2rem,7vw,6rem)] font-medium leading-none tracking-[-0.05em] text-[#ED544D]">
+                {eok(accident.totalKrw)}억
+              </div>
+              <p className="mt-5 max-w-sm text-base leading-relaxed text-[#231B35]">
+                한 달 위판액이 {eok(accident.totalKrw)}억 원이던 달에 약 20억
+                원의 외상이 회수되지 못했습니다.
+              </p>
+            </div>
+          )}
+
+          <dl className="mt-10 border-t border-[#181520]/25">
+            {[
+              ["2024년 위판액", formatEok(data.source.total2024Krw, 0)],
+              ["2025년 1–9월 위판액", formatEok(data.source.total2025JanSepKrw, 0)],
               [
-                { id: "monthly", label: "월별 추이 (21개월)" },
-                { id: "june2024", label: "2024년 6월 일별" },
-                {
-                  id: "species",
-                  label: `어종별 합산 (${data.speciesSummary.length}종)`,
-                },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => handleModeChange(tab.id)}
-                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-                  mode === tab.id
-                    ? "bg-[#181520] text-white"
-                    : "bg-white/40 text-[#181520] hover:bg-white/70"
-                }`}
+                "검산한 위판 기록",
+                `${data.source.cleanRowCount.toLocaleString("ko-KR")}건`,
+              ],
+            ].map(([label, value]) => (
+              <div
+                key={label}
+                className="flex items-baseline justify-between border-b border-[#181520]/25 py-3.5"
               >
-                {tab.label}
-              </button>
+                <dt className="text-sm text-[#494B5C]">{label}</dt>
+                <dd className="font-display text-xl font-medium tracking-[-0.02em] text-[#181520]">
+                  {value}
+                </dd>
+              </div>
             ))}
-          </div>
-        </div>
+          </dl>
 
-        {/* Minimalist KPI Strip */}
-        <div className="grid grid-cols-2 gap-y-6 border-t border-[#181520]/12 pt-6 sm:grid-cols-4">
-          <div className="pr-4">
-            <div className="text-xs text-[#494B5C]">
-              2024년 추적 어종
-            </div>
-            <div className="font-mono-tech mt-1 text-2xl font-medium text-[#181520] sm:text-3xl">
-              {formatEok(data.source.total2024Krw, 2)}
-            </div>
-            <div className="font-mono-tech mt-0.5 text-[11px] text-[#494B5C]">
-              {formatKrw(data.source.total2024Krw)}
-            </div>
-          </div>
+          <p className="mt-5 text-xs leading-relaxed text-[#494B5C]">
+            출처{" "}
+            <a
+              href={data.source.portalUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-action"
+            >
+              공공데이터포털 부산공동어시장 위판정보 ↗
+            </a>
+            {" · "}
+            <a
+              href="https://www.newsis.com/view/NISX20260220_0003520521"
+              target="_blank"
+              rel="noreferrer"
+              className="text-action"
+            >
+              미수 사고 보도 ↗
+            </a>
+          </p>
+        </Reveal>
 
-          <div className="pr-4">
-            <div className="text-xs text-[#494B5C]">
-              2025년 1–9월
-            </div>
-            <div className="font-mono-tech mt-1 text-2xl font-medium text-[#181520] sm:text-3xl">
-              {formatEok(data.source.total2025JanSepKrw, 2)}
-            </div>
-            <div className="font-mono-tech mt-0.5 text-[11px] text-[#494B5C]">
-              {formatKrw(data.source.total2025JanSepKrw)}
-            </div>
-          </div>
-
-          <div className="pr-4">
-            <div className="text-xs text-[#494B5C]">
-              연간 위판
-            </div>
-            <div className="font-mono-tech mt-1 text-2xl font-medium text-[#181520] sm:text-3xl">
-              3,800억
-            </div>
-            <div className="mt-0.5 text-[11px] text-[#494B5C]">
-              연간 시장 규모 · 85명
-            </div>
-          </div>
-
-          <div>
-            <div className="text-xs text-[#494B5C]">
-              외상 한도
-            </div>
-            <div className="font-mono-tech mt-1 text-2xl font-medium text-[#181520] sm:text-3xl">
-              4억 / 88억
-            </div>
-            <div className="mt-0.5 text-[11px] text-[#494B5C]">
-              1인 한도 4억 · 총한도 88억
-            </div>
-          </div>
-        </div>
-
-        {/* Monochrome Chart Views (min-w-0 prevents desktop 1440px clipping AND enables 390px horizontal swipe) */}
-        {mode === "monthly" && (
-          <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-12">
-            <div className="min-w-0 lg:col-span-8">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="text-xs text-[#494B5C]">
-                  월별 위판액
-                </span>
-                <span className="inline-flex items-center gap-2 text-xs text-[#181520]">
-                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#ED544D]" />
-                  24.06 미수 사고 보도 월
-                </span>
-              </div>
-              <div className="telemetry-scroll w-full min-w-0 overflow-x-auto pb-2">
-                <div className="flex h-56 min-w-[600px] items-end gap-1 border-b border-[#181520]/20 pb-2 lg:min-w-0 lg:gap-1.5">
-                  {data.monthly.map((m, idx) => {
-                    const pct = Math.max(
-                      4,
-                      Math.round((m.totalKrw / maxMonthly) * 100),
-                    );
-                    const isJune2024 = m.month === "2024-06";
-                    const isSelected = idx === selectedIdx;
-                    return (
-                      <button
-                        key={m.month}
-                        type="button"
-                        onClick={() => setSelectedIdx(idx)}
-                        onMouseEnter={() => setSelectedIdx(idx)}
-                        className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end focus:outline-none"
-                        title={`${m.month}: ${formatEok(m.totalKrw, 2)}`}
-                      >
-                        <div className="relative flex w-full flex-1 items-end justify-center">
-                          <div
-                            style={{ height: `${pct}%` }}
-                            className={`w-full rounded-t-[3px] transition-all duration-200 ${
-                              isJune2024
-                                ? "bg-[#ED544D]"
-                                : isSelected
-                                  ? "bg-[#181520]"
-                                  : "bg-[#181520]/20 group-hover:bg-[#181520]/55"
-                            }`}
-                          />
-                        </div>
-                        <span
-                          className={`font-mono-tech mt-2 text-[8px] xl:text-[9px] ${
-                            isJune2024
-                              ? "font-semibold text-[#181520]"
-                              : isSelected
-                                ? "font-semibold text-[#181520]"
-                                : "text-[#494B5C]"
-                          }`}
-                        >
-                          {m.month.slice(2).replace("-", ".")}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div className="min-w-0 lg:col-span-4">
-              <div className="flex h-full flex-col justify-between lg:border-l lg:border-[#181520]/12 lg:pl-8">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-[#494B5C]">
-                      선택한 달
-                    </span>
-                    {activeMonthly.month === "2024-06" && (
-                      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#9B1C1C]">
-                        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#ED544D]" />
-                        사고 보도 월
-                      </span>
-                    )}
-                  </div>
-                  <div className="font-mono-tech mt-2 text-3xl font-medium text-[#181520]">
-                    {activeMonthly.month}
-                  </div>
-
-                  <dl className="mt-5 space-y-2.5 border-t border-[#181520]/20 pt-3 text-xs">
-                    <div className="flex items-center justify-between">
-                      <dt className="text-[#494B5C]">월간 위판액</dt>
-                      <dd className="font-mono-tech font-semibold text-[#181520]">
-                        {formatEok(activeMonthly.totalKrw, 2)}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <dt className="text-[#494B5C]">정밀 합계</dt>
-                      <dd className="font-mono-tech text-[#231B35]">
-                        {formatKrw(activeMonthly.totalKrw)}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <dt className="text-[#494B5C]">위판 중량</dt>
-                      <dd className="font-mono-tech text-[#231B35]">
-                        {formatWeightTon(activeMonthly.weightKg)}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <dt className="text-[#494B5C]">집계 건수</dt>
-                      <dd className="font-mono-tech text-[#231B35]">
-                        {activeMonthly.lots.toLocaleString("ko-KR")}건
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-
-                <p className="mt-5 border-t border-[#181520]/20 pt-3 text-xs leading-relaxed text-[#231B35]">
-                  {activeMonthly.month === "2024-06"
-                    ? "2024년 6월 추적 품목 위판액은 28.25억 원입니다."
-                    : "표본 CSV 어종별 위판 중량과 kg당 단가를 곱해 산출한 실측 총액입니다."}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {mode === "june2024" && (
-          <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-12">
-            <div className="min-w-0 lg:col-span-7">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="text-xs text-[#494B5C]">
-                  2024년 6월 일별 ({data.june2024Daily.length}일)
-                </span>
-                <span className="font-mono-tech font-medium text-[#181520]">
-                  합계 28.25억 원
-                </span>
-              </div>
-              <div className="telemetry-scroll w-full min-w-0 overflow-x-auto pb-2">
-                <div className="flex h-52 min-w-[500px] items-end gap-1 border-b border-[#181520]/20 pb-2 lg:min-w-0">
-                  {data.june2024Daily.map((d, idx) => {
-                    const pct = Math.max(
-                      4,
-                      Math.round((d.totalKrw / maxJune) * 100),
-                    );
-                    const isSelected = idx === selectedIdx;
-                    return (
-                      <button
-                        key={d.date}
-                        type="button"
-                        onClick={() => setSelectedIdx(idx)}
-                        className="group flex h-full min-w-0 flex-1 flex-col items-center justify-end"
-                        title={`${d.date}: ${formatKrw(d.totalKrw)}`}
-                      >
-                        <div className="flex w-full flex-1 items-end">
-                          <div
-                            style={{ height: `${pct}%` }}
-                            className={`w-full rounded-t-[3px] transition-all ${
-                              isSelected
-                                ? "bg-[#181520]"
-                                : "bg-[#181520]/20 group-hover:bg-[#181520]/55"
-                            }`}
-                          />
-                        </div>
-                        <span
-                          className={`font-mono-tech mt-2 text-[9px] ${
-                            isSelected
-                              ? "font-bold text-[#181520]"
-                              : "text-[#494B5C]"
-                          }`}
-                        >
-                          {d.date.slice(8)}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            <div className="min-w-0 lg:col-span-5">
-              <div className="lg:border-l lg:border-[#181520]/12 lg:pl-8">
-                <div className="flex items-center justify-between border-b border-[#181520]/20 pb-3">
-                  <div>
-                    <span className="text-xs text-[#494B5C]">
-                      일별 위판
-                    </span>
-                    <div className="font-mono-tech text-xl font-medium text-[#181520]">
-                      {activeJune.date}
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="font-mono-tech text-sm font-semibold text-[#181520]">
-                      {formatKrw(activeJune.totalKrw)}
-                    </div>
-                    <div className="font-mono-tech text-[11px] text-[#494B5C]">
-                      {formatWeightTon(activeJune.weightKg)}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="telemetry-scroll mt-3 max-h-44 space-y-2 overflow-y-auto pr-1">
-                  {activeJune.lots.map((lot, i) => (
-                    <div
-                      key={`${lot.species}-${i}`}
-                      className="flex items-center justify-between border-b border-[#181520]/15 pb-1.5 text-xs"
-                    >
-                      <div>
-                        <span className="font-medium text-[#181520]">
-                          {lot.species}
-                        </span>
-                        <span className="font-mono-tech ml-2 text-[11px] text-[#494B5C]">
-                          {lot.weightKg.toLocaleString("ko-KR")}kg ×{" "}
-                          {lot.unitPriceKrw.toLocaleString("ko-KR")}원
-                        </span>
-                      </div>
-                      <span className="font-mono-tech font-medium text-[#181520]">
-                        {formatKrw(lot.totalKrw)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {mode === "species" && (
-          <div className="mt-8">
-            <div className="mb-4 flex items-center justify-between text-xs">
-              <span className="text-xs text-[#494B5C]">
-                어종별 위판액
-              </span>
-              <span className="font-mono-tech text-[#181520]">
-                {data.speciesSummary.length}개 표본 어종
-              </span>
-            </div>
-            <div className="space-y-3">
-              {data.speciesSummary.map((sp) => {
-                const pct = Math.max(
-                  2,
-                  Math.round((sp.totalKrw / maxSpecies) * 100),
-                );
-                return (
-                  <div key={sp.species} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-[#181520]">
-                          {sp.species}
-                        </span>
-                        <span className="font-mono-tech text-[11px] text-[#494B5C]">
-                          {formatWeightTon(sp.weightKg)} ·{" "}
-                          {sp.lots.toLocaleString("ko-KR")}건
-                        </span>
-                      </div>
-                      <span className="font-mono-tech font-semibold text-[#181520]">
-                        {formatEok(sp.totalKrw, 2)}
-                      </span>
-                    </div>
-                    <div className="h-1 w-full overflow-hidden rounded-full bg-[#181520]/10">
-                      <div
-                        style={{ width: `${pct}%` }}
-                        className="h-full bg-[#181520]"
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Source & Formula Disclosure */}
-        <div className="mt-10 flex flex-col gap-2 text-xs text-[#494B5C] sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <span className="font-medium text-[#181520]">계산 방식 </span>
-            <span>{data.source.formulaNote}</span>
-          </div>
-          <a
-            href={data.source.portalUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex shrink-0 items-center gap-1 font-medium text-[#181520] underline underline-offset-4 hover:opacity-70"
+        <Reveal bare className="lg:col-span-8">
+          <div
+            role="img"
+            aria-label={`부산공동어시장 월별 위판액 ${months.length}개월 막대 차트. 2024년 6월 ${accident ? eok(accident.totalKrw) : ""}억 원.`}
+            className="flex h-[46vh] min-h-[300px] items-end gap-[3px] border-b border-[#181520] sm:gap-2"
           >
-            <span>공공데이터포털 원문</span>
-            <ExternalLink className="h-3.5 w-3.5" />
-          </a>
-        </div>
+            {months.map((m, i) => {
+              const isAccident = m.month === ACCIDENT_MONTH;
+              const isOutlier = outlier?.month === m.month;
+              const pct = Math.max(
+                0.8,
+                Math.min(1, m.totalKrw / axisMax) * 88,
+              );
+              return (
+                <div
+                  key={m.month}
+                  className="flex h-full min-w-0 flex-1 flex-col items-center justify-end"
+                >
+                  <span
+                    className={`mb-1.5 whitespace-nowrap text-[10px] leading-none ${
+                      isAccident
+                        ? "font-semibold text-[#ED544D]"
+                        : isOutlier
+                          ? "font-medium text-[#181520]"
+                          : "hidden text-[#494B5C] lg:block"
+                    }`}
+                  >
+                    {isAccident || isOutlier
+                      ? eok(m.totalKrw, isOutlier ? 0 : 2)
+                      : eok(m.totalKrw, 0)}
+                  </span>
+                  <div
+                    className={`bar-fill w-full ${
+                      isAccident ? "bg-[#ED544D]" : "bg-[#181520]"
+                    }`}
+                    style={
+                      {
+                        height: `${pct}%`,
+                        "--bar-delay": `${i * 45}ms`,
+                      } as React.CSSProperties
+                    }
+                  />
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="mt-2 flex gap-[3px] sm:gap-2">
+            {months.map((m) => {
+              const [year, month] = m.month.split("-");
+              const isAccident = m.month === ACCIDENT_MONTH;
+              return (
+                <div
+                  key={m.month}
+                  className={`min-w-0 flex-1 text-center text-[10px] leading-tight ${
+                    isAccident ? "font-semibold text-[#ED544D]" : "text-[#494B5C]"
+                  }`}
+                >
+                  <div>{Number(month)}</div>
+                  <div className="h-3">
+                    {month === "01" || isAccident ? `'${year.slice(2)}` : ""}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <p className="mt-4 text-xs leading-relaxed text-[#494B5C]">
+            단위 억 원, 월별 위판액
+            {outlier
+              ? `. ${Number(outlier.month.split("-")[0])}년 ${Number(outlier.month.split("-")[1])}월은 ${eok(outlier.totalKrw)}억 원으로 축을 넘어 상단에서 잘라 표시했습니다.`
+              : "."}
+          </p>
+        </Reveal>
       </div>
     </section>
   );

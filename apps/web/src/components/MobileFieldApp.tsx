@@ -22,7 +22,7 @@ import {
   shortenPubkey,
 } from "@/lib/format";
 import { REVERT_LABEL_KO } from "@/lib/walkthrough";
-import { useWalkthroughData, type WalkProofSeed } from "./LandingLiveWorkbench";
+import { useWalkthroughData, type WalkProofSeed } from "./useWalkthroughData";
 import { useTwoPhaseGuideRun } from "./useTwoPhaseGuideRun";
 
 type MobileTab = "status" | "walk" | "proofs" | "wallet";
@@ -38,17 +38,6 @@ const FAUCET_AMOUNT = 100_000_000;
 const REVERT_IDS = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"];
 
 /* ---------- small shared bits ---------- */
-
-function Dot({ alert }: { alert?: boolean }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${
-        alert ? "bg-[#ED544D]" : "bg-[#181520]"
-      }`}
-    />
-  );
-}
 
 function ExplorerLink({ sig, label = "Solana Explorer" }: { sig: string; label?: string }) {
   return (
@@ -69,9 +58,7 @@ function ExplorerLink({ sig, label = "Solana Explorer" }: { sig: string; label?:
 
 function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div
-      className={`rounded-[18px] border border-white/70 bg-white/55 shadow-[inset_1px_1px_0_rgba(255,255,255,0.9),0_16px_36px_-20px_rgba(24,21,32,0.18)] backdrop-blur-md ${className}`}
-    >
+    <div className={`slab ${className}`}>
       {children}
     </div>
   );
@@ -93,6 +80,11 @@ export function MobileFieldApp({
     setDkrwMint,
     setModalOpen,
     refreshBalances,
+    isDemoWallet,
+    connectDemoWallet,
+    disconnect,
+    connecting,
+    demoFundingNote,
   } = useWallet();
 
   const { steps, revertProofs, verified, chain, chainLoading, refreshChain } =
@@ -112,7 +104,7 @@ export function MobileFieldApp({
   const isLive = chain?.status === "LIVE" && chain.market !== null;
 
   const shell = (
-    <div className="flex h-[100dvh] w-full flex-col justify-between overflow-hidden md:h-[min(760px,90dvh)] md:w-[390px] md:shrink-0 md:rounded-[34px] md:border md:border-[#181520]/15 md:bg-[#CDD5EA]/80 md:shadow-2xl md:backdrop-blur-xl">
+    <div className="flex h-[100dvh] w-full flex-col justify-between overflow-hidden md:h-[min(760px,90dvh)] md:w-[390px] md:shrink-0 md:rounded-[4px] md:border md:border-[#181520]/15 md:bg-[#CDD5EA]/80 md:shadow-2xl md:backdrop-blur-xl">
       {/* Top bar */}
       <header className="flex h-[48px] shrink-0 items-center justify-between px-3.5">
         <div className="flex items-baseline gap-2">
@@ -122,21 +114,22 @@ export function MobileFieldApp({
           <span className="text-[11px] text-[#494B5C]">새벽</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/50 px-2.5 py-1 text-[10px] text-[#181520]">
-            <Dot alert={!chain?.rpcConnected} />
-            <span className="font-mono-tech">
-              {chain?.rpcConnected && chain.slot
-                ? `Devnet ${chain.slot.toLocaleString("ko-KR")}`
-                : chainLoading
-                  ? "연결 중"
-                  : "오프라인"}
-            </span>
+          <span
+            className={`font-mono-tech text-[11px] ${
+              chain?.rpcConnected || chainLoading ? "text-[#494B5C]" : "font-medium text-[#9B1C1C]"
+            }`}
+          >
+            {chain?.rpcConnected && chain.slot
+              ? `Devnet ${chain.slot.toLocaleString("ko-KR")}`
+              : chainLoading
+                ? "연결 중"
+                : "오프라인"}
           </span>
           <button
             type="button"
             onClick={refreshChain}
             disabled={chainLoading}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181520]"
+            className="inline-flex h-8 w-8 items-center justify-center text-[#181520]"
             aria-label="새로고침"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${chainLoading ? "animate-spin" : ""}`} />
@@ -162,6 +155,11 @@ export function MobileFieldApp({
             chain={chain}
             openModal={() => setModalOpen(true)}
             refreshBalances={refreshBalances}
+            isDemoWallet={isDemoWallet}
+            connectDemoWallet={connectDemoWallet}
+            disconnect={disconnect}
+            connecting={connecting}
+            demoFundingNote={demoFundingNote}
           />
         )}
       </main>
@@ -169,7 +167,7 @@ export function MobileFieldApp({
       {/* Thumb-zone tab bar */}
       <nav
         aria-label="모바일 메뉴"
-        className="grid shrink-0 grid-cols-4 gap-1 border-t border-[#181520]/10 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+        className="grid shrink-0 grid-cols-4 gap-1 border-t border-[#181520]/15 px-2 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
       >
         {TABS.map((item) => {
           const Icon = item.icon;
@@ -180,8 +178,10 @@ export function MobileFieldApp({
               type="button"
               onClick={() => setTab(item.id)}
               aria-current={active ? "page" : undefined}
-              className={`flex h-[50px] flex-col items-center justify-center gap-0.5 rounded-[14px] text-[11px] font-medium transition-colors ${
-                active ? "bg-[#181520] text-white" : "text-[#181520]/70"
+              className={`flex h-[50px] flex-col items-center justify-center gap-0.5 border-t-2 text-[11px] transition-colors ${
+                active
+                  ? "border-[#181520] font-semibold text-[#181520]"
+                  : "border-transparent font-medium text-[#181520]/55"
               }`}
             >
               <Icon className="h-[18px] w-[18px]" />
@@ -209,7 +209,7 @@ export function MobileFieldApp({
         </p>
 
         <div className="mt-10 flex items-center gap-5">
-          <div className="rounded-[14px] bg-white p-2.5 shadow-[0_16px_36px_-18px_rgba(24,21,32,0.28)]">
+          <div className="rounded-[2px] bg-white p-2.5">
             <QRCodeSVG value={mobileUrl} size={120} bgColor="#FFFFFF" fgColor="#181520" level="M" />
           </div>
           <div className="space-y-1.5 text-sm">
@@ -300,8 +300,7 @@ function StatusTab({
       <div>
         <div className="flex items-center justify-between text-[11px] text-[#494B5C]">
           <span>어시장 외상 사용</span>
-          <span className="inline-flex items-center gap-1.5">
-            <Dot alert={!isLive} />
+          <span className={isLive ? "font-medium text-[#181520]" : ""}>
             {isLive ? "실시간" : "대기"}
           </span>
         </div>
@@ -341,17 +340,14 @@ function StatusTab({
                 <span className="inline-flex items-center gap-2 font-mono-tech text-[11px] text-[#494B5C]">
                   {line ? `${formatEok(line.exposureKrw, 1)} / ${formatEok(eff, 1)}` : "—"}
                   {frozen && (
-                    <span className="inline-flex items-center gap-1 font-sans text-[#9B1C1C]">
-                      <Dot alert />
-                      동결
-                    </span>
+                    <span className="font-sans font-semibold text-[#9B1C1C]">동결</span>
                   )}
                 </span>
               </div>
-              <div className="mt-1 h-[3px] w-full overflow-hidden rounded-full bg-[#181520]/10">
+              <div className="mt-1 h-[3px] w-full overflow-hidden bg-[#181520]/10">
                 <div
                   style={{ width: `${p}%` }}
-                  className={`h-full rounded-full ${frozen ? "bg-[#ED544D]" : "bg-[#181520]"}`}
+                  className={`h-full ${frozen ? "bg-[#ED544D]" : "bg-[#181520]"}`}
                 />
               </div>
             </div>
@@ -365,18 +361,17 @@ function StatusTab({
           <span>한도 게이트 시뮬레이터</span>
           <span className="font-mono-tech">{simIdx + 1}/4</span>
         </div>
-        <div key={simIdx} className="noomo-stage-in mt-2">
+        <div key={simIdx} className="stage-in mt-2">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-[17px] font-medium text-[#181520]">
               {sim.name}
               {sim.tag && <span className="font-mono-tech ml-1.5 text-[12px] text-[#7E7F8F]">{sim.tag}</span>}
             </span>
             <span
-              className={`inline-flex items-center gap-1.5 text-[13px] font-medium ${
+              className={`text-[15px] font-semibold ${
                 sim.pass ? "text-[#181520]" : "text-[#9B1C1C]"
               }`}
             >
-              <Dot alert={!sim.pass} />
               {sim.pass ? "통과" : "차단"}
             </span>
           </div>
@@ -389,9 +384,9 @@ function StatusTab({
         <button
           type="button"
           onClick={() => setSimIdx((i) => (i + 1) % sims.length)}
-          className="mt-3 h-[42px] w-full rounded-full bg-[#181520] text-[13px] font-medium text-white active:scale-[0.99]"
+          className="mt-3 h-[44px] w-full rounded-[3px] bg-[#181520] text-[13px] font-medium text-white active:scale-[0.99]"
         >
-          다음: {sims[(simIdx + 1) % sims.length].name} →
+          다음: {sims[(simIdx + 1) % sims.length].name}
         </button>
       </Panel>
     </div>
@@ -414,39 +409,27 @@ function WalkTab({ steps }: { steps: Steps }) {
           <span className="font-mono-tech text-[12px] text-[#181520]">
             {String(step.no).padStart(2, "0")}/04
           </span>
-          <div className="flex gap-1">
-            {steps.map((s, idx) => (
-              <button
-                key={s.no}
-                type="button"
-                onClick={() => setI(idx)}
-                aria-label={`${s.no}단계로 이동`}
-                className="flex h-6 items-center"
-              >
-                <span
-                  className={`block h-[3px] w-9 rounded-full transition-colors ${
-                    idx <= i ? "bg-[#181520]" : "bg-[#181520]/15"
-                  }`}
-                />
-              </button>
-            ))}
+          <div className="ml-4 h-px flex-1 bg-[#181520]/15">
+            <div
+              className="h-px origin-left bg-[#181520] transition-transform duration-300"
+              style={{ transform: `scaleX(${(i + 1) / steps.length})` }}
+            />
           </div>
         </div>
 
-        <div key={step.no} className="noomo-stage-in mt-3">
+        <div key={step.no} className="stage-in mt-3">
           <h2 className="font-display text-[clamp(1.5rem,7vw,1.85rem)] font-medium leading-[1.15] tracking-[-0.025em] text-[#181520]">
             {step.title}
           </h2>
           <p className="mt-2 line-clamp-2 text-[14px] leading-snug text-[#231B35]">{step.situation}</p>
 
-          <div
-            className={`mt-3 inline-flex max-w-full items-center gap-2 rounded-[18px] border bg-white/55 px-3.5 py-1.5 text-[13px] font-medium leading-snug ${
-              block ? "border-[#ED544D]/70 text-[#9B1C1C]" : "border-[#181520]/15 text-[#181520]"
+          <p
+            className={`mt-3 text-[16px] font-semibold leading-snug ${
+              block ? "text-[#9B1C1C]" : "text-[#181520]"
             }`}
           >
-            <Dot alert={block} />
-            <span>{step.result}</span>
-          </div>
+            {step.result}
+          </p>
         </div>
       </div>
 
@@ -472,7 +455,7 @@ function WalkTab({ steps }: { steps: Steps }) {
             type="button"
             onClick={twoPhase.run}
             disabled={twoPhase.running}
-            className="mx-auto flex h-[30px] items-center gap-1.5 rounded-full px-3 text-[12px] font-medium text-[#181520] underline decoration-[#181520]/30 underline-offset-4 disabled:no-underline"
+            className="mx-auto flex h-[30px] items-center gap-1.5 px-3 text-[12px] font-medium text-[#181520] underline decoration-[#181520]/30 underline-offset-4 disabled:no-underline"
           >
             {twoPhase.running && <Loader2 className="h-3 w-3 animate-spin" />}
             {twoPhase.running
@@ -489,7 +472,7 @@ function WalkTab({ steps }: { steps: Steps }) {
         <button
           type="button"
           onClick={() => setI((v) => (v + 1) % steps.length)}
-          className="h-[52px] w-full rounded-full bg-[#181520] text-[14px] font-medium text-white active:scale-[0.99]"
+          className="h-[54px] w-full rounded-[3px] bg-[#181520] text-[15px] font-medium text-white active:scale-[0.99]"
         >
           {step.cta}
         </button>
@@ -505,16 +488,15 @@ function ProofsTab({ revertProofs, verified }: { revertProofs: Reverts; verified
   const rv = revertProofs.find((r) => r.id === sel);
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 pt-1">
+    <div className="flex h-full min-h-0 flex-col gap-3 pt-0.5">
       <div className="flex items-center justify-between">
         <h2 className="text-[17px] font-medium text-[#181520]">차단 증빙 8건</h2>
-        <span className="inline-flex items-center gap-1.5 text-[11px] text-[#494B5C]">
-          <Dot alert={!verified} />
+        <span className="text-[11px] text-[#494B5C]">
           {verified ? "Devnet 확인됨" : "Devnet 확정 기록"}
         </span>
       </div>
 
-      <div className="grid grid-cols-4 gap-2" role="tablist" aria-label="차단 시나리오">
+      <div className="grid grid-cols-4 gap-1.5" role="tablist" aria-label="차단 시나리오">
         {REVERT_IDS.map((id) => {
           const on = id === sel;
           return (
@@ -524,8 +506,10 @@ function ProofsTab({ revertProofs, verified }: { revertProofs: Reverts; verified
               role="tab"
               aria-selected={on}
               onClick={() => setSel(id)}
-              className={`h-[38px] rounded-full font-mono-tech text-[13px] font-medium transition-colors ${
-                on ? "bg-[#181520] text-white" : "bg-white/50 text-[#181520]"
+              className={`h-[34px] border-b-2 font-mono-tech text-[14px] transition-colors ${
+                on
+                  ? "border-[#181520] font-semibold text-[#181520]"
+                  : "border-transparent font-medium text-[#181520]/50"
               }`}
             >
               {id}
@@ -534,8 +518,8 @@ function ProofsTab({ revertProofs, verified }: { revertProofs: Reverts; verified
         })}
       </div>
 
-      <Panel className="noomo-stage-in flex min-h-0 flex-1 flex-col justify-between p-3.5" key={sel}>
-        <dl className="space-y-2.5">
+      <Panel className="flex min-h-0 flex-1 flex-col justify-between p-3" key={sel}>
+        <dl className="stage-in space-y-2">
           <div>
             <dt className="text-[11px] text-[#494B5C]">시나리오</dt>
             <dd className="mt-0.5 text-[17px] font-medium leading-snug text-[#181520]">
@@ -543,10 +527,9 @@ function ProofsTab({ revertProofs, verified }: { revertProofs: Reverts; verified
             </dd>
           </div>
           <div>
-            <dt className="text-[11px] text-[#494B5C]">Custom 에러코드</dt>
-            <dd className="mt-0.5 inline-flex items-center gap-1.5 font-mono-tech text-[13px] text-[#9B1C1C]">
-              <Dot alert />
-              {rv ? `${rv.actualCode ?? rv.expectedCode} · ${rv.actualError || rv.expectedError}` : "—"}
+            <dt className="text-[11px] text-[#494B5C]">거절 코드</dt>
+            <dd className="mt-0.5 font-mono-tech text-[13px] font-medium text-[#9B1C1C]">
+              {rv ? `${rv.actualCode ?? rv.expectedCode} ${rv.actualError || rv.expectedError}` : "—"}
             </dd>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -567,7 +550,7 @@ function ProofsTab({ revertProofs, verified }: { revertProofs: Reverts; verified
             href={explorerTxUrl(rv.signature, "devnet")}
             target="_blank"
             rel="noreferrer"
-            className="mt-3 inline-flex h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#181520] text-[13px] font-medium text-white"
+            className="mt-2 inline-flex h-[44px] w-full items-center justify-center gap-1.5 rounded-[3px] bg-[#181520] text-[14px] font-medium text-white"
           >
             Solana Explorer <ArrowUpRight className="h-3.5 w-3.5" />
           </a>
@@ -591,6 +574,11 @@ function WalletTab({
   chain,
   openModal,
   refreshBalances,
+  isDemoWallet,
+  connectDemoWallet,
+  disconnect,
+  connecting,
+  demoFundingNote,
 }: {
   connected: boolean;
   publicKey: string | null;
@@ -601,6 +589,11 @@ function WalletTab({
   chain: Chain;
   openModal: () => void;
   refreshBalances: () => Promise<void> | void;
+  isDemoWallet: boolean;
+  connectDemoWallet: () => Promise<void>;
+  disconnect: () => Promise<void>;
+  connecting: boolean;
+  demoFundingNote: string | null;
 }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; sig?: string } | null>(null);
@@ -620,11 +613,18 @@ function WalletTab({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ wallet: publicKey, amount: FAUCET_AMOUNT }),
       });
-      const data = (await res.json()) as { signature?: string; amountDkrw?: number; error?: string };
+      const data = (await res.json()) as {
+        signature?: string;
+        amountDkrw?: number;
+        error?: string;
+        sol?: { status?: string; amountSol?: number };
+      };
       if (!res.ok) {
         setMsg({ ok: false, text: sanitizeUiError(data.error || "발행 실패") });
       } else {
-        setMsg({ ok: true, text: `${formatDkrw(data.amountDkrw)} 받음`, sig: data.signature });
+        const solNote =
+          data.sol?.status === "CONFIRMED" ? ` + ${data.sol.amountSol ?? 0.02} SOL` : "";
+        setMsg({ ok: true, text: `${formatDkrw(data.amountDkrw)}${solNote} 받음`, sig: data.signature });
         await refreshBalances();
       }
     } catch (err) {
@@ -639,17 +639,56 @@ function WalletTab({
       <div>
         <div className="flex items-center justify-between">
           <span className="text-[11px] text-[#494B5C]">내 지갑</span>
-          <button
-            type="button"
-            onClick={openModal}
-            className="h-[30px] rounded-full bg-white/55 px-3.5 text-[12px] font-medium text-[#181520]"
-          >
-            {connected ? "변경" : "지갑 연결"}
-          </button>
+          <div className="flex items-center gap-4">
+            {connected ? (
+              <>
+                <button
+                  type="button"
+                  onClick={openModal}
+                  className="text-action h-[30px] text-[12px]"
+                >
+                  변경
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMsg(null);
+                    void disconnect();
+                  }}
+                  className="text-action h-[30px] text-[12px]"
+                >
+                  연결 해제
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => void connectDemoWallet()}
+                  disabled={connecting}
+                  className="text-action h-[30px] text-[12px]"
+                >
+                  {connecting ? "연결 중" : "데모 지갑 연결"}
+                </button>
+                <button
+                  type="button"
+                  onClick={openModal}
+                  className="text-action h-[30px] text-[12px]"
+                >
+                  다른 지갑
+                </button>
+              </>
+            )}
+          </div>
         </div>
         <div className="mt-1 font-mono-tech text-[14px] font-medium text-[#181520]">
           {connected && publicKey ? `${walletName ?? "지갑"} · ${shortenPubkey(publicKey, 5, 5)}` : "연결 안 됨"}
         </div>
+        {isDemoWallet && (
+          <div className="mt-0.5 truncate text-[11px] text-[#494B5C]">
+            {demoFundingNote ?? "확장 없이 쓰는 Devnet 체험 키 · 이 브라우저에만 저장"}
+          </div>
+        )}
 
         <dl className="mt-4 grid grid-cols-2 gap-4">
           <div>
@@ -672,7 +711,7 @@ function WalletTab({
           type="button"
           onClick={claim}
           disabled={busy || !isLive}
-          className="flex h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#181520] text-[14px] font-medium text-white disabled:opacity-40"
+          className="flex h-[54px] w-full items-center justify-center gap-2 rounded-[3px] bg-[#181520] text-[15px] font-medium text-white disabled:opacity-40"
         >
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}
           {busy ? "받는 중" : connected ? "1억 dKRW 받기" : "지갑 연결 후 1억 dKRW 받기"}
@@ -692,8 +731,7 @@ function WalletTab({
       <Panel className="p-3.5">
         <div className="flex items-center justify-between text-[11px] text-[#494B5C]">
           <span>15일 회차 {series ? `#${series.seriesId}` : "#1"}</span>
-          <span className="inline-flex items-center gap-1.5">
-            <Dot alert={!series} />
+          <span className={series ? "font-medium text-[#181520]" : ""}>
             {series ? series.stateKo : "대기"}
           </span>
         </div>
