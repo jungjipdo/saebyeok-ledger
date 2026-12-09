@@ -7,7 +7,7 @@ import { QRCodeSVG } from "qrcode.react";
 /** Open, frameless QR handoff to the /mobile field terminal. */
 export function HeroMobileQrSlab({ className = "" }: { className?: string }) {
   const [mobileUrl, setMobileUrl] = useState(
-    "https://saebyeok-ledger.local/mobile",
+    "https://saebyeok.web-three.net/mobile",
   );
 
   useEffect(() => {

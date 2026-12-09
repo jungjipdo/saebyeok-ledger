@@ -35,7 +35,7 @@ export default function LandingPage() {
         <div className="relative z-10 grid items-center gap-8 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <p className="text-sm text-[#494B5C]">
-              새벽장부 · 부산공동어시장 외상 한도 원장
+              새벽 · 부산공동어시장 외상 한도 원장
             </p>
             <h1 className="font-display mt-5 text-[clamp(2.4rem,5.4vw,5rem)] font-medium leading-[1.08] tracking-[-0.035em] text-[#181520]">
               어시장 외상,
@@ -95,7 +95,7 @@ export default function LandingPage() {
             새벽 외상을 되찾지 못합니다
           </h2>
           <p className="mt-5 max-w-lg text-base leading-relaxed text-[#231B35]">
-            2024년 6월 약 20억 원 미수가 발생했습니다. 새벽장부는 낙찰 순간에
+            2024년 6월 약 20억 원 미수가 발생했습니다. 새벽은 낙찰 순간에
             한도를 먼저 확인합니다.
           </p>
         </div>

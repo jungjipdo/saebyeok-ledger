@@ -60,7 +60,7 @@ export function TopNav() {
             saebyeok
           </span>
           <span className="text-[11px] font-medium tracking-[0.04em] text-[#494B5C] opacity-80 transition-opacity duration-300 group-hover:opacity-100">
-            새벽장부
+            새벽
           </span>
         </Link>
 
@@ -139,7 +139,7 @@ export function TopNav() {
         <div className="fixed inset-0 z-50 flex flex-col justify-between bg-[#DBE0EF] px-6 py-8 md:hidden">
           <div className="flex items-center justify-between">
             <span className="font-display text-lg font-medium lowercase tracking-[-0.03em] text-[#181520]">
-              saebyeok · 새벽장부
+              saebyeok · 새벽
             </span>
             <button
               type="button"
@@ -178,7 +178,7 @@ export function TopNav() {
           </nav>
 
           <div className="flex items-center justify-between border-t border-[#181520] pt-4 text-xs text-[#231B35]">
-            <span>Solana Devnet · 새벽장부</span>
+            <span>Solana Devnet · 새벽</span>
             <button
               type="button"
               onClick={() => {

@@ -308,7 +308,7 @@ export function ConsoleWorkspace() {
               부산공동어시장 · 4억 / 88억 표준 15일 운영 콘솔
             </div>
             <h1 className="font-display mt-2 text-[clamp(2.3rem,5vw,4.5rem)] font-medium leading-[1.04] tracking-[-0.03em] text-[#181520]">
-              새벽장부 실무 콘솔
+              새벽 실무 콘솔
             </h1>
             <p className="mt-2 text-sm text-[#231B35]">
               가상 수치 없이 Solana Devnet 실시간 계정 상태와 서명만 처리합니다.

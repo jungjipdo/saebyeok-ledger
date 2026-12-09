@@ -32,10 +32,10 @@ export function SiteHeader() {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="font-display text-sm font-bold tracking-tight sm:text-base">
-                  새벽장부
+                  새벽
                 </span>
                 <span className="font-mono-tech hidden text-[11px] text-[#383E4E] sm:inline">
-                  DAWNLEDGER
+                  SAEBYEOK
                 </span>
               </div>
               <div className="micro-coord truncate text-[9px] text-[#383E4E]/80 sm:text-[10px]">

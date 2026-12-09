@@ -146,7 +146,7 @@ export function GuideExperience() {
   } = useTwoPhaseGuideRun(14);
   const [qrMode, setQrMode] = useState<"mobile" | "program">("mobile");
   const [originUrl, setOriginUrl] = useState(
-    "https://saebyeok-ledger.local/mobile",
+    "https://saebyeok.web-three.net/mobile",
   );
 
   useEffect(() => {
@@ -342,7 +342,7 @@ export function GuideExperience() {
               02 // SAME-DAWN REPLAY & 2-PHASE DEVNET EXECUTION
             </div>
             <h2 className="mt-2 text-2xl font-medium tracking-[-0.02em] text-[#181520] sm:text-4xl">
-              같은 새벽, 새벽장부가 있었다면
+              같은 새벽, 온체인 한도가 있었다면
             </h2>
           </div>
 
@@ -434,10 +434,10 @@ export function GuideExperience() {
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs">
                 <span className="noomo-micro font-medium text-[#181520]">
-                  DAWNLEDGER DETERMINISTIC GATE
+                  SAEBYEOK DETERMINISTIC GATE
                 </span>
                 <span className="font-mono-tech text-base font-semibold text-[#181520]">
-                  새벽장부 차단 {currentStage.dawnExposure}억 / 4억 상한
+                  새벽 차단 {currentStage.dawnExposure}억 / 4억 상한
                 </span>
               </div>
               <div className="h-3 w-full bg-[#181520]/10">

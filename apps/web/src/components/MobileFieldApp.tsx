@@ -99,7 +99,7 @@ export function MobileFieldApp({
     useWalkthroughData(initialProofs);
 
   const [tab, setTab] = useState<MobileTab>("status");
-  const [mobileUrl, setMobileUrl] = useState("https://saebyeok-ledger.local/mobile");
+  const [mobileUrl, setMobileUrl] = useState("https://saebyeok.web-three.net/mobile");
 
   useEffect(() => {
     setMobileUrl(`${window.location.origin}/mobile`);
@@ -119,7 +119,7 @@ export function MobileFieldApp({
           <span className="font-display text-[15px] font-medium lowercase tracking-[-0.03em] text-[#181520]">
             saebyeok
           </span>
-          <span className="text-[11px] text-[#494B5C]">새벽장부</span>
+          <span className="text-[11px] text-[#494B5C]">새벽</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/50 px-2.5 py-1 text-[10px] text-[#181520]">

@@ -1,9 +1,9 @@
-# 새벽장부 (Saebyeok Ledger)
+# 새벽 (SAEBYEOK)
 
 > **담보만큼만 열리는 부산 새벽 위판 외상 원장** — 부산공동어시장 15일 어대금(외상 매출채권)을 위한 Solana 온체인 실시간 3중 신용한도 엔진 및 회차별 선·후순위 채권(RWA) 정산 원장
 
 - **트랙:** Busan Blockchain Hackathon 2026 — Track 01 (`Busan RWA`)
-- **라이브 데모:** [https://saebyeok-ledger.vercel.app](https://saebyeok-ledger.vercel.app) (`/` 실시간 위판·정산 보드 · `/mobile` 모바일 현장 단말 · `/guide` 검증 워크플로 · `/console` 실사용 콘솔)
+- **라이브 데모:** [https://saebyeok.web-three.net](https://saebyeok.web-three.net) (`/` 실시간 위판·정산 보드 · `/mobile` 모바일 현장 단말 · `/guide` 검증 워크플로 · `/console` 실사용 콘솔)
 - **Solana Devnet Program ID:** `6JNKQmnecZ7nsG8VM5fJxrpp7AUAq7zzUvhQE9aXGRoG` ([Explorer](https://explorer.solana.com/address/6JNKQmnecZ7nsG8VM5fJxrpp7AUAq7zzUvhQE9aXGRoG?cluster=devnet))
 - **결제 토큰 (`dKRW`):** [`4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy`](https://explorer.solana.com/address/4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy?cluster=devnet) (Token-2022 무확장 82 bytes, decimals 6, Devnet 시험용 원화 토큰)
 - **배포 ELF SHA-256 (511,376 bytes):** `364fa9fe70de92610f4da901533f2dd6f12d09a13d5382bf712e478e6a87bd62` (온체인 ProgramData 바이트 일치 검증 완료)
