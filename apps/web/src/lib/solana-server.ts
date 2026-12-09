@@ -408,6 +408,7 @@ export function loadRoleKeypair(roleName: string): Keypair | null {
   const candidates = [
     path.join(process.cwd(), "keys", `${roleName}.json`),
     path.join(resolveRepoRoot(), "keys", `${roleName}.json`),
+    path.resolve(/*turbopackIgnore: true*/ process.cwd(), "../..", "keys", `${roleName}.json`),
   ];
   for (const keyPath of candidates) {
     const arr = readJsonIfExists<number[]>(keyPath);

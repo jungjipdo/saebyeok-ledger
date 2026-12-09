@@ -1,13 +1,18 @@
-// Glass torus-knot ribbon that flies in beside the info block (seoHomeBlock's 3D part,
-// replacing the glass "M.glb").
+// Solana / dawn emblem that flies into the upper-right beside the info block (seoHomeBlock's 3D
+// part, replacing the glass "M.glb"). Kept in the upper band so it never crosses the copy.
 import * as THREE from "three";
-import { gsap, ScrollTrigger } from "./gsap";
+import { gsap } from "./gsap";
 import { sp } from "./lib";
 import type { Engine } from "./core";
+import { dawnRing, solanaLogo } from "./models";
+
+const FROM = { x: 32, y: 20.4, z: -6 };
+const REST = { x: 25.0, y: 20.9, z: -6.5 };
+const DROP_Y = 19.6;
 
 export function initSeoLetter(E: Engine) {
   let holder: THREE.Group | null = null;
-  let letter: THREE.Mesh | null = null;
+  let letter: THREE.Group | null = null;
 
   const animate = () => {
     if (!holder || !letter) return;
@@ -17,32 +22,25 @@ export function initSeoLetter(E: Engine) {
       const tl = gsap.timeline();
       // The original M.glb sat ~18 units out at z=-16 (behind where our backdrop turns), so the
       // knot now flies into the right-centre of the frame beside .home-info-block instead.
-      tl.fromTo(h.position, { x: 32, y: 18.5, z: -6 }, {
+      tl.fromTo(h.position, { ...FROM }, {
         duration: 1,
-        x: 24.7,
-        y: 19.8,
-        z: -6.5,
+        ...REST,
         ease: "power2.inOut",
         scrollTrigger: { trigger: document.body, start: () => `${sp(900)} top`, end: () => `${sp(1000)} top`, scrub: true, invalidateOnRefresh: true },
       })
-        .fromTo(h.position, { x: 24.7, y: 19.8, z: -6.5 }, {
-          x: 24.7,
-          y: 18.2,
-          z: -6.5,
+        .fromTo(h.position, { ...REST }, {
+          ...REST,
+          y: DROP_Y,
           ease: "none",
           scrollTrigger: { trigger: document.body, start: () => `${sp(1100)} top`, end: () => `${sp(1200)} top`, scrub: true, invalidateOnRefresh: true },
         })
-        .fromTo(h.position, { x: 32, y: 18.5, z: -6 }, { x: 32, y: 18.5, z: -6 });
-      gsap.to(l.position, { duration: 10, x: l.position.x + 0.02, y: l.position.y + 0.5, repeat: -1, yoyo: true, ease: "sine.inOut" });
-      gsap.to(l.rotation, { y: `+=${Math.PI * 2}`, repeat: -1, ease: "none", duration: 10 });
-      ScrollTrigger.create({
-        trigger: document.body,
-        start: () => `${sp(860)} top`,
-        end: () => `${sp(1240)} top`,
-        onEnter: () => { l.visible = true; },
-        onLeave: () => { if (window.innerWidth > 1024) l.visible = false; },
-        onEnterBack: () => { l.visible = true; },
-        onLeaveBack: () => { l.visible = false; },
+        .fromTo(h.position, { ...FROM }, { ...FROM });
+      const idle = gsap.timeline({ paused: true });
+      idle.to(l.position, { duration: 8, x: l.position.x + 0.02, y: l.position.y + 0.25, repeat: -1, yoyo: true, ease: "sine.inOut" }, 0);
+      idle.to(l.rotation, { y: `+=${Math.PI * 2}`, repeat: -1, ease: "none", duration: 16 }, 0);
+      E.onRange(860, 1240, (active) => {
+        h.visible = active;
+        idle.paused(!active);
       });
     });
   };
@@ -50,14 +48,15 @@ export function initSeoLetter(E: Engine) {
   E.store.on(({ name }) => {
     if (name !== "controlCreate" || !E.S.scene) return;
     holder = new THREE.Group();
-    letter = new THREE.Mesh(new THREE.TorusKnotGeometry(1.15, 0.34, 160, 28, 2, 3), E.S.glass ?? undefined);
-    letter.position.set(0, 0, 0);
-    letter.rotation.set(-0.2, 0, 0.1);
-    // a (2,3) knot spans ~1.5 x radius; 0.45 keeps it ~60% of frame height at ~8.6 units
-    letter.scale.setScalar(0.45);
-    letter.visible = false;
+    letter = new THREE.Group();
+    const logo = solanaLogo(E);
+    const ring = dawnRing(E, 1.45);
+    ring.position.z = -0.35;
+    letter.add(logo, ring);
+    letter.rotation.set(-0.12, 0, 0.06);
+    letter.scale.setScalar(0.6);
     holder.add(letter);
-    holder.position.set(32, 18.5, -6);
+    holder.position.set(FROM.x, FROM.y, FROM.z);
     E.S.scene.add(holder);
     animate();
   });

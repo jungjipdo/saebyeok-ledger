@@ -6,12 +6,11 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { useWallet } from "./WalletContext";
 import { shortenPubkey } from "@/lib/format";
+import { isDemoRoute } from "./demo/HideOnDemoRoutes";
 
 const NAV_ITEMS = [
   { href: "/", label: "OVERVIEW", labelKo: "개요" },
-  { href: "/guide", label: "WORKFLOW", labelKo: "체험" },
-  { href: "/console", label: "CONSOLE", labelKo: "실무 콘솔" },
-  { href: "/mobile", label: "MOBILE", labelKo: "모바일 단말" },
+  { href: "/demo", label: "DEMO", labelKo: "직접 해보기" },
 ];
 
 export function TopNav() {
@@ -39,8 +38,9 @@ export function TopNav() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // "/mobile" has its own app chrome; "/" is owned by the Noomo landing shell.
-  if (pathname === "/mobile" || pathname === "/") {
+  // "/" is owned by the Noomo landing shell; /demo, /guide, /console, /mobile
+  // render the unified full-stage demo with its own brand link + WALLET button.
+  if (pathname === "/" || isDemoRoute(pathname)) {
     return null;
   }
 

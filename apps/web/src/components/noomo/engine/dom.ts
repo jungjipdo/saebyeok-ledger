@@ -1,5 +1,5 @@
 // DOM choreography ported from js/dom/*: header hide-on-scroll, preloader wipe, the route
-// curtain, case captions, services hover card + line draw-in, data-section lines and the
+// curtain, case captions, services line draw-in, data-section lines and the
 // mobile proofs slider. Everything is registered on the engine so destroy() can undo it.
 import { gsap, ScrollTrigger, curtainEase } from "./gsap";
 import { at, prefersReducedMotion } from "./lib";
@@ -41,15 +41,15 @@ export function hidePreloader(E: Engine) {
   E.gs(() =>
     gsap.to(el, {
       clipPath: "polygon(0% 0%, 100% 0%, 100% 0%, 0% 0%)",
-      duration: 1.2,
+      duration: prefersReducedMotion() ? 0 : 0.35,
       ease: curtainEase(),
-      onComplete: () => { el.style.pointerEvents = "none"; },
+      onComplete: () => { el.hidden = true; },
     }),
   );
 }
 
 /** Plays the #transition curtain (CustomEase wipe up), then hands off to the router. */
-export function leaveTo(E: Engine, href: string, label: string) {
+export function leaveTo(E: Engine, href: string, label: string, duration = 1.2) {
   const curtain = E.q("#transition");
   const textEl = E.q("#transition .transition-text");
   if (!curtain || prefersReducedMotion()) {
@@ -64,7 +64,7 @@ export function leaveTo(E: Engine, href: string, label: string) {
       curtain,
       { clipPath: "polygon(0% 100%, 100% 100%, 100% 100%, 0% 100%)" },
       {
-        duration: 1.2,
+        duration,
         ease: curtainEase(),
         clipPath: "polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)",
         onComplete: () => {
@@ -79,14 +79,18 @@ export function leaveTo(E: Engine, href: string, label: string) {
       },
     ),
   );
-  let delay = 220;
-  for (const ch of label.split("")) {
+  // type the label inside the curtain's lifetime (fast curtains type faster)
+  const chars = label.split("");
+  const ms = duration * 1000;
+  const step = Math.min(110, (ms * 0.6) / Math.max(1, chars.length));
+  let delay = ms * 0.18;
+  for (const ch of chars) {
     E.timeout(() => {
       const span = document.createElement("span");
       span.textContent = ch;
       textEl?.appendChild(span);
     }, delay);
-    delay += 110;
+    delay += step;
   }
 }
 
@@ -130,49 +134,8 @@ export function fadeOutCasesTexts(E: Engine) {
 
 export function initServices(E: Engine) {
   const section = E.q(".home-services");
-  const list = E.q(".home-services .service-list");
-  const slides = E.q(".home-services .slide-wrapper");
-  if (!section || !list) return;
+  if (!section) return;
   const reduced = prefersReducedMotion();
-  const finePointer = () => window.matchMedia("(min-width: 1025px) and (hover: hover) and (pointer: fine)").matches;
-
-  let moveX: ((v: number) => void) | null = null;
-  let moveY: ((v: number) => void) | null = null;
-  let reveal: gsap.core.Timeline | null = null;
-  let cycle: gsap.core.Timeline | null = null;
-  if (slides) {
-    const imgs = slides.querySelectorAll("img");
-    E.gs(() => {
-      const d = reduced ? 0.001 : 0.3;
-      moveX = gsap.quickTo(slides, "x", { duration: d, ease: "power1.out" });
-      moveY = gsap.quickTo(slides, "y", { duration: d, ease: "power1.out" });
-      reveal = gsap.timeline({ paused: true }).to(slides, { autoAlpha: 1, scale: 1, duration: d, ease: "power1.out" });
-      if (!reduced && imgs.length > 1) {
-        cycle = gsap
-          .timeline({ paused: true, repeat: -1 })
-          .fromTo(imgs, { opacity: 0 }, { opacity: 1, duration: 0.01, stagger: 0.7, ease: "none" })
-          .to({}, { duration: 0.7 });
-      }
-    });
-  }
-  const follow = (e: Event) => {
-    const me = e as MouseEvent;
-    if (!finePointer() || !moveX || !moveY) return;
-    const r = list.getBoundingClientRect();
-    moveX(me.clientX - r.left - 80);
-    moveY(me.clientY - r.top - 85);
-  };
-  E.listen(list, "mouseenter", (e) => {
-    if (!finePointer() || !reveal) return;
-    follow(e);
-    reveal.play();
-    cycle?.play();
-  });
-  E.listen(list, "mouseleave", () => {
-    reveal?.reverse();
-    cycle?.pause();
-  });
-  E.listen(list, "mousemove", follow);
 
   if (!reduced) {
     E.gs(() => {

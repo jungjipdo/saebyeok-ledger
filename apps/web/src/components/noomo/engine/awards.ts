@@ -1,51 +1,36 @@
 // Milestones column ("sceneOldAwards"): four crisp milestone plates rise past the camera; as
-// each one passes, its procedural metallic/glass trophy pops in and the plate goes fully
-// opaque. Miniature glass rings, octahedrons and prisms are scattered around. Transforms are
+// each one passes, its themed mini sculpture (shark, limit gate, Solana logo, bridge) pops in
+// beside it and the plate goes fully opaque. A sparse ring/bar scatter stays clear of the text. Transforms are
 // copied from the original awards column.
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { gsap, ScrollTrigger } from "./gsap";
 import { at, deg } from "./lib";
 import type { Engine } from "./core";
-import { facetedPrism } from "./hero";
 import { makeMilestoneTexture } from "./textures";
+import { bukangi, dawnRing, glassBar, gwanganBridge, limitGate, solanaLogo } from "./models";
 
 type Six = [number, number, number, number, number, number];
 
-const RINGS: Six[] = [
-  [3.091229620715347, -1.0209291303814507, -1.038124093395366, 0.735505412877213, 3.179224151884239, 6.061592806286825],
-  [3.2447212333983337, -3.031783685368125, -2.6543003931540765, 1.1369937481750532, 2.844704592581168, 2.2294912939842613],
-  [-0.2816916138886141, -0.09494995814449458, -2.7960475343192, 4.5781565774960296, 0.3020315400657062, 1.3763661779639689],
-  [3.3845356775836155, -5.767919714903246, -3.82931635268491, 5.865682773087956, 3.271817282400636, 0.9776807814560885],
-  [-3.286642821995872, -0.11302321578883356, -3.5375148819040882, 2.83416755877932, 2.110962799975008, 5.370919890977537],
-  [1.2884398612924812, -4.03134925239821, -3.3999514878524097, 5.28479485887131, 2.0622961217099003, 0.7892762875067695],
-  [1.4, -9.3, -3, 0.2, 0.1, 2.276468073447083],
+/** Sparse scatter: 4 dawn rings + 4 glass bars (was 21 glass meshes). Kept off the text band. */
+const SCATTER_RINGS: Six[] = [
+  [3.3, -1.0, -1.6, 0.74, 3.18, 6.06],
+  [3.4, -5.8, -3.8, 5.87, 3.27, 0.98],
+  [3.0, -3.6, -2.7, 1.14, 2.84, 2.23],
+  [3.2, -8.6, -3.0, 0.2, 0.1, 2.28],
 ];
-const OCTAS: Six[] = [
-  [-0.6387337415474876, -4.806907042871226, -1.1813082688222383, 0.10907394091462097, 0.2659007336603393, 4.786592157566984],
-  [-2.2006938659561817, -3.8241430565136136, -3.0352130000778286, 2.557735218440054, 0.24843836725957258, 5.182764333719566],
-  [3.2770382792116486, -2.2879545884991774, -1.6308673206862965, 1.072486784513705, 1.498317128962352, 3.4720071781910278],
-  [1, -0.6, -2.3244211825055276, 3.05363368560036, 0.3, 5.897647818133204],
-  [-2.1848711577711635, -0.5874246008156117, -1.5636663087101557, 2.2972085302594105, 6.119594209658175, 2.2871421174151183],
-  [-2.1604166986048687, -6.431804503825495, -2.6852430547162616, 2.4966675785836956, 1.3598141495464509, 5.770356149542153],
-  [-3, -9.4, -3.1, 0.5, 0.2, 0.4],
-];
-const PRISMS: Six[] = [
-  [-3.9892735497064873, -1.5288106952262899, -1.6645680808441572, 4.4761778674966815, 2.3612473891115795, 2.0285012294232647],
-  [2.7346338041604916, -2.415841589660915, -2.6878928364639543, 3.533973943606362, 3.7512589906824085, 2.332387289567175],
-  [0.29909084602937863, -2.490451367682847, -3.2624223131761654, 4.443268092113262, 0.5600472581085163, 5.002591784974009],
-  [-2.911260368816083, -4.888065379820794, -2.246182219236697, 4.634330936108726, 1.6106659029359272, 2.156844149407799],
-  [3.165037395608559, -4.122840253231299, -2.499805126954082, 0.3192673228274634, 3.2399554529654475, 1.7104813061414461],
-  [-2.886651618036426, -6.846413586333171, -3.4391701803979506, 2.4365335242703448, 5.862595663810135, 5.665804792732786],
-  [-0.4, -9.246413586333171, -2, 1.1, 1.123, 0.1],
+const SCATTER_BARS: Six[] = [
+  [3.6, -2.3, -1.6, 1.07, 1.5, 3.47],
+  [2.8, -4.6, -2.5, 0.32, 3.24, 1.71],
+  [3.9, -6.9, -2.2, 2.44, 5.86, 5.67],
+  [2.6, -9.2, -2.0, 1.1, 1.12, 0.1],
 ];
 
 const TILT = { x: deg(-2), y: deg(40), z: deg(-5) };
 /** Plates are ~41% of the frame width at the column's 14.2-unit distance. */
 const PLATE_PX_PER_UNIT = 350;
-const PLATE_X = -0.7;
+const PLATE_X = -0.6;
 const PLATE_GAP = 2.5;
-const TROPHY_X = 2.3;
+const TROPHY_X = 2.4;
 const CAMERA_Y = 11.443;
 const RISE = { start: 1680, end: 2060, fromY: 6.5 };
 const RISE_TO_Y = CAMERA_Y + PLATE_GAP * 3; // plate 4 is centred in frame at the end of the rise
@@ -54,59 +39,6 @@ const centred = (i: number) =>
   Math.round(RISE.start + ((CAMERA_Y + PLATE_GAP * i - RISE.fromY) / (RISE_TO_Y - RISE.fromY)) * (RISE.end - RISE.start));
 const FLAT = { x: 0, y: 0, z: 0 };
 const AWAY = { x: deg(2), y: deg(-40), z: deg(5) };
-
-function metal(E: Engine, color: number, roughness = 0.22, intensity = 1.8) {
-  return new THREE.MeshPhysicalMaterial({ color, metalness: 1, roughness, clearcoat: 0.8, clearcoatRoughness: 0.15, envMap: E.S.hdri, envMapIntensity: intensity });
-}
-
-function crownTrophy(E: Engine) {
-  const g = new THREE.Group();
-  const mat = metal(E, 0xd8cbe8, 0.18, 2.2);
-  g.add(new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.12, 32, 120), mat));
-  for (let i = 0; i < 6; i += 1) {
-    const a = (i / 6) * Math.PI * 2;
-    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 16), E.S.glass ?? mat);
-    spike.position.set(Math.cos(a) * 0.55, 0.3, Math.sin(a) * 0.55);
-    g.add(spike);
-  }
-  g.rotation.x = deg(-20);
-  const holder = new THREE.Group();
-  holder.add(g);
-  return holder;
-}
-
-function shieldTrophy(E: Engine) {
-  const g = new THREE.Group();
-  const shell = new THREE.Mesh(new THREE.OctahedronGeometry(1.4, 0), metal(E, 0xed544d, 0.26, 2));
-  shell.scale.set(1, 1.3, 0.45);
-  const core = new THREE.Mesh(new THREE.OctahedronGeometry(1.05, 0), E.S.glass ?? undefined);
-  core.scale.set(1, 1.3, 0.7);
-  core.position.z = 0.35;
-  g.add(shell, core);
-  return g;
-}
-
-function twinCubesTrophy(E: Engine) {
-  const g = new THREE.Group();
-  const a = new THREE.Mesh(new RoundedBoxGeometry(1.2, 1.2, 1.2, 5, 0.16), E.S.glass ?? undefined);
-  a.position.set(-0.55, 0, 0);
-  a.rotation.set(deg(20), deg(30), 0);
-  const b = new THREE.Mesh(new RoundedBoxGeometry(1.0, 1.0, 1.0, 5, 0.14), metal(E, 0x2b2833, 0.3, 2.4));
-  b.position.set(0.7, 0.45, -0.2);
-  b.rotation.set(deg(-15), deg(-25), deg(10));
-  g.add(a, b);
-  return g;
-}
-
-function spireTrophy(E: Engine) {
-  const g = new THREE.Group();
-  const spire = new THREE.Mesh(facetedPrism(), E.S.glass ?? undefined);
-  spire.scale.set(1.1, 1.8, 1.1);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.05, 0.28, 48), metal(E, 0xc9cfe0, 0.2, 2));
-  base.position.y = -2.4;
-  g.add(spire, base);
-  return g;
-}
 
 export function initAwardsScene(E: Engine) {
   const scene = E.S.scene;
@@ -143,41 +75,37 @@ export function initAwardsScene(E: Engine) {
   column.visible = false;
   scene.add(column);
 
-  // scattered miniatures (one shared geometry per kind)
-  const ringGeo = new THREE.TorusGeometry(0.16, 0.055, 20, 64);
-  const octaGeo = new THREE.OctahedronGeometry(0.17, 0);
-  const prismGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.34, 3, 1).toNonIndexed();
-  prismGeo.computeVertexNormals();
-  const scatter = (geo: THREE.BufferGeometry, list: Six[]) => {
-    for (const [x, y, z, rx, ry, rz] of list) {
-      const o = new THREE.Mesh(geo, E.S.glass ?? undefined);
-      o.position.set(x, y + 1, z);
-      o.rotation.set(rx, ry, rz);
-      column.add(o);
-    }
-  };
-  scatter(ringGeo, RINGS);
-  scatter(octaGeo, OCTAS);
-  scatter(prismGeo, PRISMS);
+  // sparse scatter (shared geometries via the model kit)
+  for (const [x, y, z, rx, ry, rz] of SCATTER_RINGS) {
+    const o = dawnRing(E, 0.18);
+    o.position.set(x, y + 1, z);
+    o.rotation.set(rx, ry, rz);
+    column.add(o);
+  }
+  for (const [x, y, z, rx, ry, rz] of SCATTER_BARS) {
+    const o = glassBar(E);
+    o.position.set(x, y + 1, z);
+    o.rotation.set(rx, ry, rz);
+    column.add(o);
+  }
 
-  // trophies
-  const crown = crownTrophy(E);
-  crown.scale.set(0, 0, 0);
-  crown.position.set(TROPHY_X, 0, 1);
-  crown.rotation.set(deg(-4), 0, deg(-10));
-  const shield = shieldTrophy(E);
-  shield.scale.set(0, 0, 0);
-  shield.position.set(TROPHY_X, -PLATE_GAP, 1);
-  shield.rotation.set(deg(-4), 0, deg(-10));
-  const twins = twinCubesTrophy(E);
-  twins.scale.set(0, 0, 0);
-  twins.position.set(TROPHY_X, -PLATE_GAP * 2, 1);
-  twins.rotation.set(deg(-15), deg(170), deg(-7));
-  const spire = spireTrophy(E);
-  spire.scale.set(0, 0, 0);
-  spire.position.set(TROPHY_X, -PLATE_GAP * 3, 1);
-  spire.rotation.set(deg(-8), deg(10), deg(-10));
-  column.add(crown, shield, twins, spire);
+  // themed minis beside each plate: 부캉이, 3-ring gate, Solana logo, bridge arch
+  const holder = (child: THREE.Object3D, i: number, rot: [number, number, number]) => {
+    const h = new THREE.Group();
+    h.add(child);
+    h.scale.set(0, 0, 0);
+    h.position.set(TROPHY_X, -PLATE_GAP * i, 1);
+    h.rotation.set(...rot);
+    column.add(h);
+    return h;
+  };
+  const shark = bukangi(E);
+  const crown = holder(shark.group, 0, [deg(-4), deg(-25), deg(-6)]);
+  const shield = holder(limitGate(E).group, 1, [deg(-4), 0, deg(-10)]);
+  const twins = holder(solanaLogo(E), 2, [deg(-10), deg(-15), deg(-6)]);
+  const bridge = gwanganBridge(E, true);
+  bridge.position.y = -0.8;
+  const spire = holder(bridge, 3, [deg(-6), deg(-30), deg(-4)]);
 
   const [p1, p2, p3, p4] = planes;
   if (!p1 || !p2 || !p3 || !p4) return;
@@ -201,14 +129,21 @@ export function initAwardsScene(E: Engine) {
       });
     // trophies (~1.0-1.3 units tall) pop just before their plate reaches the centre
     const c = [0, 1, 2, 3].map(centred);
-    pop(c[0] - 60, c[0] + 30, crown, 0.85, p1);
-    pop(c[1] - 60, c[1] + 30, shield, 0.36, p2);
+    pop(c[0] - 60, c[0] + 30, crown, 0.4, p1);
+    pop(c[1] - 60, c[1] + 30, shield, 0.45, p2);
     pop(c[2] - 60, c[2] + 30, twins, 0.5, p3);
-    pop(c[3] - 60, c[3] + 50, spire, 0.27, p4);
+    pop(c[3] - 60, c[3] + 50, spire, 0.4, p4);
 
     spin.to([crown.rotation, shield.rotation], { y: `+=${2 * Math.PI}`, ease: "none", repeat: -1, duration: 10 });
     bob.to([twins.position, spire.position], { y: (_i: number, t: THREE.Vector3) => t.y + 0.2, ease: "sine.inOut", repeat: -1, yoyo: true, duration: 5 }, 0);
     bob.to([twins.rotation, spire.rotation], { y: (_i: number, t: THREE.Euler) => t.y + 0.08, ease: "sine.inOut", repeat: -1, yoyo: true, duration: 5 }, 0);
+    bob.fromTo(shark.tail.rotation, { y: -0.35 }, { y: 0.35, ease: "sine.inOut", repeat: -1, yoyo: true, duration: 0.6 }, 0);
+
+    E.onRange(RISE.start, RISE.end + 150, (active) => { column.visible = active; });
+    E.onRange(RISE.start, RISE.end, (active) => {
+      spin.paused(!active);
+      bob.paused(!active);
+    });
 
     // each plate turns to face the camera as it reaches the centre, then turns away
     const turn = (plane: THREE.Mesh, inA: number, inB: number, outA: number, outB: number) => {
@@ -229,10 +164,6 @@ export function initAwardsScene(E: Engine) {
         x: 23.15, y: RISE_TO_Y, z: -10, ease: "none",
         scrollTrigger: {
           trigger: document.body, start: at(RISE.start), end: at(RISE.end), scrub: true,
-          onEnter: () => { column.visible = true; spin.play(); bob.play(); },
-          onLeaveBack: () => { column.visible = false; spin.pause(); bob.pause(); },
-          onEnterBack: () => { column.visible = true; spin.play(); bob.play(); },
-          onLeave: () => { spin.pause(); bob.pause(); },
         },
       })
       .fromTo(column.position, { x: 23.15, y: RISE_TO_Y, z: -10 }, {
@@ -245,5 +176,5 @@ export function initAwardsScene(E: Engine) {
       })
       .fromTo(column.position, { x: 23.15, y: 6.5, z: -10 }, { x: 23.15, y: 6.5, z: -10 });
   });
-  E.timeout(() => ScrollTrigger.refresh(), 100);
+  E.refresh();
 }

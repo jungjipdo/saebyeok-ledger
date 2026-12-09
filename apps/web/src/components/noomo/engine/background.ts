@@ -10,7 +10,7 @@ import { makeBackdropTexture } from "./textures";
 function bowedPlane() {
   const w = 20;
   const h = 12;
-  const geo = new THREE.PlaneGeometry(w, h, 96, 48);
+  const geo = new THREE.PlaneGeometry(w, h, 32, 20);
   const pos = geo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i += 1) {
     const x = pos.getX(i) / (w / 2);
@@ -19,7 +19,6 @@ function bowedPlane() {
     pos.setZ(i, 2.4 * x * x + 0.6 * y * y);
   }
   pos.needsUpdate = true;
-  geo.computeVertexNormals();
   return geo;
 }
 
@@ -49,6 +48,7 @@ export function initBackground(E: Engine) {
     // pure backdrop: drawn first (renderOrder -10) without depth, so its bowed surface can
     // never clip sculptures that sit "behind" it once it has turned (x > ~24 at z ~ -10)
     const material = new THREE.MeshBasicMaterial({ map: texture, color: 0xffffff, toneMapped: false, depthWrite: false, depthTest: false });
+    E.S.backdrop = material;
     model = new THREE.Mesh(bowedPlane(), material);
     model.position.set(4, -25, -20);
     model.scale.set(7, 7, 7);

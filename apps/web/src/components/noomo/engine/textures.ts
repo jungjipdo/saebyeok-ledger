@@ -154,8 +154,8 @@ function radialGlow(g: CanvasRenderingContext2D, x: number, y: number, rx: numbe
  * specular strips. Variant "b" is the cooler second HDRI used by the platform glass.
  */
 export function makeStudioHdri(variant: "a" | "b"): THREE.CanvasTexture {
-  const w = 2048;
-  const h = 1024;
+  const w = 512;
+  const h = 256;
   const { texture } = canvasTexture(w, h, (g) => {
     const sky = g.createLinearGradient(0, 0, 0, h);
     if (variant === "a") {
@@ -204,14 +204,14 @@ export function makeStudioHdri(variant: "a" | "b"): THREE.CanvasTexture {
             [0.88, 0.1, 0.1, 0.2, 0.95, 60],
             [0.36, 0.34, 0.06, 0.05, 0.7, 24],
           ];
-    for (const [x, y, bw, bh, a, glow] of boxes) softbox(g, x * w, y * h, bw * w, bh * h, a, glow);
+    for (const [x, y, bw, bh, a, glow] of boxes) softbox(g, x * w, y * h, bw * w, bh * h, a, glow / 4);
 
     // crisp specular strips
     const strips = variant === "a" ? [0.29, 0.305, 0.69, 0.93] : [0.04, 0.43, 0.445, 0.66];
     for (const sx of strips) {
       g.save();
       g.shadowColor = "rgba(255,255,255,0.9)";
-      g.shadowBlur = 10;
+      g.shadowBlur = 2.5;
       g.fillStyle = "rgba(255,255,255,0.97)";
       g.fillRect(sx * w, h * 0.08, w * 0.006, h * 0.34);
       g.restore();
@@ -231,48 +231,41 @@ export function makeStudioHdri(variant: "a" | "b"): THREE.CanvasTexture {
 
 /* ----------------------------------------------------------- backdrop */
 
-/** High-res periwinkle → lavender → ivory gradient with a soft dawn glow, edges fading into #cad6ec. */
+/**
+ * Neutral multiplier for the curved backdrop: soft lavender / peach / ice modulations around
+ * white, fading to pure white at the edges. The material colour (driven by the dawn→morning
+ * theme) multiplies it, so the card edges always equal scene.background — no seams at any hour.
+ */
 export function makeBackdropTexture(): THREE.CanvasTexture {
-  const w = 2048;
-  const h = 1024;
+  const w = 512;
+  const h = 256;
   const { texture } = canvasTexture(w, h, (g) => {
-    g.fillStyle = ATMOSPHERE;
+    g.fillStyle = "#ffffff";
     g.fillRect(0, 0, w, h);
     const diag = g.createLinearGradient(0, 0, w, h);
-    diag.addColorStop(0, "#b6c3ea");
-    diag.addColorStop(0.35, "#cdd3f0");
-    diag.addColorStop(0.6, "#ddd5ef");
-    diag.addColorStop(0.85, "#f1ece8");
-    diag.addColorStop(1, "#eef0f6");
+    diag.addColorStop(0, "#e3e8ff");
+    diag.addColorStop(0.45, "#efeaff");
+    diag.addColorStop(0.8, "#fff3ec");
+    diag.addColorStop(1, "#ffffff");
     g.fillStyle = diag;
     g.fillRect(0, 0, w, h);
-
-    radialGlow(g, w * 0.58, h * 0.62, w * 0.3, h * 0.3, [
-      [0, "rgba(250,214,198,0.85)"],
-      [0.5, "rgba(244,196,196,0.35)"],
-      [1, "rgba(244,196,196,0)"],
+    radialGlow(g, w * 0.58, h * 0.64, w * 0.3, h * 0.3, [
+      [0, "rgba(255,226,206,0.95)"],
+      [1, "rgba(255,226,206,0)"],
     ]);
     radialGlow(g, w * 0.3, h * 0.35, w * 0.28, h * 0.32, [
-      [0, "rgba(196,186,240,0.6)"],
-      [1, "rgba(196,186,240,0)"],
+      [0, "rgba(214,206,255,0.7)"],
+      [1, "rgba(214,206,255,0)"],
     ]);
-    radialGlow(g, w * 0.78, h * 0.3, w * 0.2, h * 0.22, [
-      [0, "rgba(255,250,240,0.75)"],
-      [1, "rgba(255,250,240,0)"],
-    ]);
-
-    // vignette back into the scene atmosphere so the card edges never show
     g.save();
     g.translate(w / 2, h / 2);
     g.scale(1, h / w);
     const vig = g.createRadialGradient(0, 0, w * 0.28, 0, 0, w * 0.52);
-    vig.addColorStop(0, "rgba(202,214,236,0)");
-    vig.addColorStop(1, "rgba(202,214,236,1)");
+    vig.addColorStop(0, "rgba(255,255,255,0)");
+    vig.addColorStop(1, "rgba(255,255,255,1)");
     g.fillStyle = vig;
     g.fillRect(-w, -w, w * 2, w * 2);
     g.restore();
-
-    // fine dithering against banding
     const img = g.getImageData(0, 0, w, h);
     const d = img.data;
     let seed = 1337;
@@ -481,7 +474,7 @@ export function makeMilestoneTexture(item: MilestoneLike, index: number): Canvas
   });
 }
 
-/* ------------------------------------------------------------ chart */
+/* ------------------------------------------------------------ phone */
 
 const monthLabel = (m: string) => {
   const [y, mm] = m.split("-");
@@ -489,92 +482,91 @@ const monthLabel = (m: string) => {
 };
 
 /**
- * Field monolith face: "04:30 BUSAN" readout + 21-month BCFM volume bars.
- * `highlight` sweeps across the months for the live feel; the accident month stays coral.
+ * Field phone screen (drawn once at mount): Busan 04:30 header, three limit gauges
+ * (illustrative demo state) and the real 21-month BCFM volume bars.
  */
-export function makeChartTexture(monthly: MonthlyVolume[], getHighlight: () => number): CanvasTex {
-  return canvasTexture(1024, 1365, (g, w, h) => {
-    const pad = 72;
-    g.fillStyle = "rgba(244,247,255,0.42)";
-    roundRect(g, 0, 0, w, h, 36);
-    g.fill();
-    g.strokeStyle = "rgba(255,255,255,0.8)";
-    g.lineWidth = 3;
-    roundRect(g, 1.5, 1.5, w - 3, h - 3, 36);
-    g.stroke();
-
+export function makePhoneTexture(monthly: MonthlyVolume[]): CanvasTex {
+  return canvasTexture(600, 1200, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, "#0b1328");
+    bg.addColorStop(1, "#1d2c56");
+    g.fillStyle = bg;
+    g.fillRect(0, 0, w, h);
+    const pad = 44;
     g.textBaseline = "alphabetic";
-    g.font = `500 30px ${fontMono()}`;
-    g.fillStyle = BODY;
-    g.fillText("FIELD TERMINAL · SOLANA DEVNET", pad, pad + 20);
 
-    g.font = `700 150px ${fontDisplay()}`;
-    setSpacing(g, -6);
-    g.fillStyle = INK;
-    g.fillText("04:30", pad, pad + 190);
-    g.font = `700 64px ${fontDisplay()}`;
-    setSpacing(g, -1);
-    g.fillText("BUSAN", pad + 4, pad + 262);
-
-    // limit readout
-    const rows: [string, string, string][] = [
-      ["개인 한도", "4억", INK],
-      ["시장 총한도", "88억", INK],
-      ["판정", "LIMIT GATE", ACCENT],
-    ];
-    g.font = `500 34px ${fontKorean()}`;
+    g.font = `500 22px ${fontMono()}`;
+    g.fillStyle = "#7dd3fc";
+    g.fillText("SAEBYEOK · LIVE LIMIT", pad, 70);
+    g.font = `700 92px ${fontDisplay()}`;
+    setSpacing(g, -3);
+    g.fillStyle = "#f4f7ff";
+    g.fillText("04:30", pad, 176);
+    g.font = `600 34px ${fontKorean()}`;
     setSpacing(g, 0);
-    rows.forEach(([k, v, c], i) => {
-      const y = pad + 350 + i * 58;
-      g.fillStyle = BODY;
-      g.fillText(k, pad, y);
+    g.fillStyle = "#b8c7e8";
+    g.fillText("부산 새벽 경매", pad, 226);
+
+    const gauges: [string, string, number, string][] = [
+      ["상인 한 명", "4억", 0.62, "#14f195"],
+      ["같은 자금주", "10억", 0.97, "#ff5b4a"],
+      ["시장 전체", "88억", 0.41, "#38bdf8"],
+    ];
+    gauges.forEach(([label, cap, used, color], i) => {
+      const y = 300 + i * 118;
+      g.font = `500 28px ${fontKorean()}`;
+      g.fillStyle = "#d6e1f8";
+      g.fillText(label, pad, y);
       g.textAlign = "right";
-      g.fillStyle = c;
-      g.font = `600 36px ${fontMono()}`;
-      g.fillText(v, w - pad, y);
+      g.font = `600 28px ${fontMono()}`;
+      g.fillText(cap, w - pad, y);
       g.textAlign = "left";
-      g.font = `500 34px ${fontKorean()}`;
-      g.fillStyle = "rgba(24,21,32,0.18)";
-      g.fillRect(pad, y + 18, w - pad * 2, 2);
+      g.fillStyle = "rgba(244,247,255,0.14)";
+      roundRect(g, pad, y + 20, w - pad * 2, 22, 11);
+      g.fill();
+      g.fillStyle = color;
+      roundRect(g, pad, y + 20, (w - pad * 2) * used, 22, 11);
+      g.fill();
     });
 
-    // bars
-    const top = pad + 560;
-    const bottom = h - 150;
-    const left = pad;
-    const right = w - pad;
-    g.fillStyle = INK;
-    g.fillRect(left, bottom, right - left, 2);
+    // STOP badge on the over-limit gauge
+    g.fillStyle = "#ff5b4a";
+    roundRect(g, pad, 640, 230, 64, 32);
+    g.fill();
+    g.font = `700 32px ${fontDisplay()}`;
+    g.fillStyle = "#0b1328";
+    g.fillText("STOP · 0원", pad + 26, 684);
+    g.font = `500 20px ${fontKorean()}`;
+    g.fillStyle = "#b8c7e8";
+    g.fillText("데모 화면", w - pad - 86, 684);
+
+    // real monthly volume bars
+    const top = 760;
+    const bottom = h - 120;
+    g.fillStyle = "rgba(244,247,255,0.35)";
+    g.fillRect(pad, bottom, w - pad * 2, 2);
     if (monthly.length > 0) {
       const values = monthly.map((m) => m.weightKg || m.totalKrw);
       const sorted = [...values].sort((a, b) => b - a);
       const max = Math.max(1, sorted.length > 1 && sorted[0] > sorted[1] * 2 ? sorted[1] * 1.08 : sorted[0]);
       const n = monthly.length;
-      const gap = 8;
-      const bw = (right - left - gap * (n - 1)) / n;
-      const hl = getHighlight() % n;
+      const gap = 6;
+      const bw = (w - pad * 2 - gap * (n - 1)) / n;
       monthly.forEach((m, i) => {
         const v = Math.min(values[i] / max, 1);
-        const bh = (bottom - top - 20) * v;
-        const x = left + i * (bw + gap);
-        const isAccident = m.month === "2024-06";
-        g.fillStyle = isAccident ? ACCENT : i === hl ? INK : "rgba(24,21,32,0.38)";
-        g.fillRect(x, bottom - bh, bw, bh);
+        const bh = (bottom - top - 10) * v;
+        g.fillStyle = m.month === "2024-06" ? "#ff5b4a" : "rgba(125,211,252,0.85)";
+        g.fillRect(pad + i * (bw + gap), bottom - bh, bw, bh);
       });
-      g.font = `500 26px ${fontMono()}`;
-      g.fillStyle = BODY;
-      g.fillText(monthLabel(monthly[0].month), left, bottom + 44);
+      g.font = `500 20px ${fontMono()}`;
+      g.fillStyle = "#b8c7e8";
+      g.fillText(monthLabel(monthly[0].month), pad, bottom + 40);
       g.textAlign = "right";
-      g.fillText(monthLabel(monthly[n - 1].month), right, bottom + 44);
+      g.fillText(monthLabel(monthly[n - 1].month), w - pad, bottom + 40);
       g.textAlign = "left";
-      const cur = monthly[hl];
-      g.font = `600 30px ${fontMono()}`;
-      g.fillStyle = INK;
-      g.fillText(`${monthLabel(cur.month)}  ${(cur.weightKg / 1000).toLocaleString("en-US", { maximumFractionDigits: 0 })} TON`, left, bottom + 96);
-    } else {
-      g.font = `500 32px ${fontKorean()}`;
-      g.fillStyle = BODY;
-      g.fillText("공공데이터 원천 파일 대기", left, (top + bottom) / 2);
     }
+    g.font = `500 20px ${fontKorean()}`;
+    g.fillStyle = "#b8c7e8";
+    g.fillText(`월별 경매 물량 · ${monthly.length}개월`, pad, h - 40);
   });
 }

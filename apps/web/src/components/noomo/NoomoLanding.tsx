@@ -8,6 +8,7 @@ import { explorerAddressUrl, explorerTxUrl, shortenPubkey } from "@/lib/format";
 import { BcfmChart } from "@/components/BcfmChart";
 import { MobileQr } from "@/components/MobileQr";
 import { useWallet } from "@/components/WalletContext";
+import { canUseWebGL, detectDevice, DESKTOP_MIN_WIDTH } from "./engine/lib";
 import type { EngineHandle, ProofCardView, RevertRow } from "./types";
 import "./noomo-home.css";
 
@@ -22,10 +23,11 @@ type Mode = "pending" | "desktop" | "mobile";
 
 const NAV = [
   { href: "/", label: "OVERVIEW", ko: "개요" },
-  { href: "/guide", label: "WORKFLOW", ko: "체험" },
-  { href: "/console", label: "CONSOLE", ko: "실무 콘솔" },
-  { href: "/mobile", label: "MOBILE", ko: "모바일 단말" },
+  { href: "/demo", label: "LIVE DEMO", ko: "라이브 데모" },
 ] as const;
+
+/** QR target shown without the protocol, on a single line. */
+const QR_LABEL = NOOMO_CONTENT.launchpad.qrUrl.replace(/^https?:\/\//, "");
 
 const CASE_CLASS: Record<NoomoCaseItem["id"], string> = {
   auction: "orcad-text",
@@ -54,7 +56,7 @@ function PixelArrow() {
   return (
     <svg className="icon" width="12" height="18" viewBox="0 0 12 18" aria-hidden="true" shapeRendering="crispEdges">
       {px.map(([x, y]) => (
-        <rect key={`${x}-${y}`} x={x} y={y} width="1" height={y < 10 ? 2 : 1} fill="#181520" />
+        <rect key={`${x}-${y}`} x={x} y={y} width="1" height={y < 10 ? 2 : 1} fill="currentColor" />
       ))}
     </svg>
   );
@@ -117,32 +119,48 @@ export function NoomoLanding({ bcfm, reverts, proofs, programId }: NoomoLandingP
 
   // decide the branch once on the client, then follow the 1024px boundary
   useEffect(() => {
-    let cancelled = false;
-    let timer = 0;
-    let cleanupResize = () => {};
-    void import("./engine/lib").then(({ canUseWebGL, detectDevice, DESKTOP_MIN_WIDTH }) => {
-      if (cancelled) return;
-      const webgl = canUseWebGL();
-      const device = detectDevice();
-      const decide = (): Mode => (device.isDesktop && webgl && window.innerWidth > DESKTOP_MIN_WIDTH ? "desktop" : "mobile");
-      setMode(decide());
-      const onResize = () => {
-        window.clearTimeout(timer);
-        timer = window.setTimeout(() => setMode((m) => (m === "pending" ? m : decide())), 250);
-      };
-      window.addEventListener("resize", onResize);
-      cleanupResize = () => window.removeEventListener("resize", onResize);
-    });
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      cleanupResize();
+    const device = detectDevice();
+    const wide = window.matchMedia(`(min-width: ${DESKTOP_MIN_WIDTH + 1}px)`);
+    let webgl: boolean | undefined;
+    const decide = () => {
+      if (!device.isDesktop || !wide.matches) {
+        setMode("mobile");
+        return;
+      }
+      webgl ??= canUseWebGL();
+      setMode(webgl ? "desktop" : "mobile");
     };
+    decide();
+    wide.addEventListener("change", decide);
+    return () => wide.removeEventListener("change", decide);
   }, []);
 
   useEffect(() => {
-    for (const r of ["/guide", "/console", "/mobile"]) router.prefetch(r);
+    router.prefetch("/demo");
   }, [router]);
+
+  useEffect(() => {
+    const video = rootRef.current?.querySelector("video");
+    if (mode !== "mobile" || !video) return;
+    let visible = typeof IntersectionObserver === "undefined";
+    const sync = () => {
+      if (visible && !document.hidden) void video.play().catch(() => undefined);
+      else video.pause();
+    };
+    const observer = visible ? null : new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    video.muted = true;
+    observer?.observe(video);
+    if (visible) sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      video.pause();
+    };
+  }, [mode]);
 
   // mount / unmount the scene + choreography for the current branch
   useEffect(() => {
@@ -150,10 +168,6 @@ export function NoomoLanding({ bcfm, reverts, proofs, programId }: NoomoLandingP
     const root = rootRef.current;
     let cancelled = false;
     let handle: EngineHandle | null = null;
-    root.querySelectorAll("video").forEach((v) => {
-      v.muted = true;
-      if (mode === "mobile") v.play().catch(() => undefined);
-    });
     void import("./engine").then(({ mountNoomoScene }) => {
       if (cancelled) return;
       handle = mountNoomoScene(root, {
@@ -364,8 +378,7 @@ export function NoomoLanding({ bcfm, reverts, proofs, programId }: NoomoLandingP
                   muted
                   loop
                   playsInline
-                  autoPlay={mobile}
-                  preload="auto"
+                  preload="metadata"
                   aria-label={C.showreel.caption}
                 />
                 <p className="caption">{C.showreel.caption}</p>
@@ -483,21 +496,18 @@ export function NoomoLanding({ bcfm, reverts, proofs, programId }: NoomoLandingP
                       );
                     })}
                     <span className="service-line" aria-hidden="true" />
-                    {C.servicesSection.hoverImages.length > 0 && (
-                      <div className="slide-wrapper" aria-hidden="true">
-                        {C.servicesSection.hoverImages.map((src) => (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img key={src} src={src} alt="" loading="lazy" decoding="async" />
-                        ))}
-                      </div>
-                    )}
                   </div>
                 </div>
               </section>
 
-              {/* real data + eight on-chain rejections (.home-news architecture) */}
+              {/* real data (.home-news architecture); the R1–R8 table only if the content asks for it */}
               <div className="home-news">
                 <div className="wrapper">
+                  <div className="top">
+                    <h2 className="font-machina-120">{C.insightsSection.title}</h2>
+                    <p className="font-14-dark top-sub">{C.insightsSection.subtitle}</p>
+                    <div className="anim-line anim-line-bottom" />
+                  </div>
                   <div className="bcfm-embed">
                     {bcfm ? (
                       <BcfmChart data={bcfm} />
@@ -505,81 +515,69 @@ export function NoomoLanding({ bcfm, reverts, proofs, programId }: NoomoLandingP
                       <p className="font-neue-roman-16 empty">공공데이터 원천 파일을 불러오지 못했습니다.</p>
                     )}
                   </div>
-                  <div className="top">
-                    <h2 className="font-machina-120">{C.insightsSection.title}</h2>
-                    <p className="font-14-dark top-sub">{C.insightsSection.subtitle}</p>
-                    <div className="anim-line anim-line-bottom" />
-                  </div>
-                  <div className="reverts-head">
-                    <h3 className="font-neue-roman-28">{C.insightsSection.revertsTitle}</h3>
-                    <p className="font-neue-roman-16">{C.insightsSection.revertsDescription}</p>
-                  </div>
-                  {reverts.length > 0 ? (
-                    <ol className="parent">
-                      {reverts.map((r) => (
-                        <li key={r.id}>
-                          <a className="item" href={r.explorerUrl} target="_blank" rel="noreferrer">
-                            <div className="anim-line" />
-                            <div className="rid">{r.id}</div>
-                            <div className="info">
-                              <h3 className="font-neue-roman-28">{r.label}</h3>
-                              <div className="bottom">
-                                <p className="tag font-neue-roman-16">{r.code}</p>
-                                <p className="date font-neue-roman-16">
-                                  {r.slot ? `SLOT ${r.slot.toLocaleString("en-US")}` : "Devnet"} · {r.signature.slice(0, 8)}
-                                </p>
-                              </div>
-                            </div>
-                            <div className="hover-icon">
-                              <span>Explorer</span>
-                              <SmallArrow />
-                            </div>
-                          </a>
-                        </li>
-                      ))}
-                    </ol>
-                  ) : (
-                    <p className="font-neue-roman-16 empty">차단 증빙 기록을 불러오지 못했습니다.</p>
+                  {C.insightsSection.showReverts && (
+                    <>
+                      <div className="reverts-head">
+                        <h3 className="font-neue-roman-28">{C.insightsSection.revertsTitle}</h3>
+                        <p className="font-neue-roman-16">{C.insightsSection.revertsDescription}</p>
+                      </div>
+                      {reverts.length > 0 ? (
+                        <ol className="parent">
+                          {reverts.map((r) => (
+                            <li key={r.id}>
+                              <a className="item" href={r.explorerUrl} target="_blank" rel="noreferrer">
+                                <div className="anim-line" />
+                                <div className="rid">{r.id}</div>
+                                <div className="info">
+                                  <h3 className="font-neue-roman-28">{r.label}</h3>
+                                  <div className="bottom">
+                                    <p className="tag font-neue-roman-16">{r.code}</p>
+                                    <p className="date font-neue-roman-16">
+                                      {r.slot ? `SLOT ${r.slot.toLocaleString("en-US")}` : "Devnet"} · {r.signature.slice(0, 8)}
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="hover-icon">
+                                  <span>Explorer</span>
+                                  <SmallArrow />
+                                </div>
+                              </a>
+                            </li>
+                          ))}
+                        </ol>
+                      ) : (
+                        <p className="font-neue-roman-16 empty">차단 증빙 기록을 불러오지 못했습니다.</p>
+                      )}
+                    </>
                   )}
                 </div>
               </div>
 
-              {/* launchpad (replaces the contact form) */}
-              <div className="home-contact-form">
+              {/* launchpad finale: copy + big CTA on the left, framed QR on the right */}
+              <section className="home-contact-form home-launchpad" aria-labelledby="noomo-launchpad-title">
                 <div className="wrapper">
-                  <div className="top">
-                    <h2 className="font-machina-60">{C.launchpad.title}</h2>
+                  <div className="launch-copy">
+                    <div className="anim-line" />
+                    <p className="launch-eyebrow font-12-dark">LIVE DEMO · SOLANA DEVNET</p>
+                    <h2 id="noomo-launchpad-title" className="font-machina-60">
+                      {C.launchpad.title}
+                    </h2>
+                    <p className="font-neue-roman-18 launch-desc">{C.launchpad.description}</p>
+                    <a href="/demo" className="launch-cta" onClick={go("/demo")}>
+                      모바일 데모 열기 <span aria-hidden="true">→</span>
+                    </a>
                   </div>
-                  <div className="bottom">
-                    <div className="info-text">
-                      <p className="font-14-dark">{C.launchpad.description}</p>
-                      <div className="qr-block">
-                        <MobileQr size={104} />
-                        <p className="font-14-dark">
-                          폰으로 현장 단말 열기
-                          <br />
-                          <span className="whitespace-nowrap">saebyeok.web-three.net/mobile</span>
-                        </p>
-                      </div>
+                  <figure className="launch-qr">
+                    <div className="qr-frame">
+                      <MobileQr value={C.launchpad.qrUrl} size={240} />
                     </div>
-                    <div className="launchpad-list">
-                      {C.launchpad.items.map((item) => (
-                        <div className="launch-row" key={item.id}>
-                          <div className="anim-line" />
-                          <p className="label font-12-dark">{item.label}</p>
-                          <div className="copy">
-                            <h3 className="font-neue-roman-28">{item.title}</h3>
-                            <p className="font-neue-roman-16">{item.description}</p>
-                          </div>
-                          <a href={item.href} className="view-project-link" onClick={go(item.href)}>
-                            <CtaInner label={item.ctaLabel} />
-                          </a>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                    <figcaption>
+                      <span className="qr-caption">폰 카메라로 스캔해 바로 체험</span>
+                      <span className="qr-url">{QR_LABEL}</span>
+                    </figcaption>
+                  </figure>
                 </div>
-              </div>
+              </section>
 
               {/* footer */}
               <footer className="home-footer">
@@ -592,6 +590,9 @@ export function NoomoLanding({ bcfm, reverts, proofs, programId }: NoomoLandingP
                           {n.label}
                         </a>
                       ))}
+                      <button type="button" className="font-neue-roman-16 link wallet-link" onClick={() => setModalOpen(true)}>
+                        {walletLabel}
+                      </button>
                     </div>
                   </div>
                   <div className="col-2">
@@ -634,12 +635,6 @@ export function NoomoLanding({ bcfm, reverts, proofs, programId }: NoomoLandingP
                     <p className="font-neue-roman-18">{C.proofsSection.description}</p>
                   </div>
                 </div>
-              </div>
-              <div className="proxy-parent" aria-hidden="true">
-                <div className="proxy-test" />
-                <div className="proxy-test-2" />
-                <div className="proxy-test-3" />
-                <div className="proxy-test-4" />
               </div>
               <div className="hero-text">
                 <p className="kicker">{C.heroKicker}</p>
@@ -689,10 +684,10 @@ export function NoomoLanding({ bcfm, reverts, proofs, programId }: NoomoLandingP
         <div className="logo-image">
           <div className="parent">
             <svg viewBox="0 0 45 45" width="45" height="45" aria-hidden="true" shapeRendering="crispEdges">
-              <rect x="6" y="30" width="33" height="3" fill="#181520" />
+              <rect x="6" y="30" width="33" height="3" fill="#0B1328" />
               <rect x="15" y="21" width="15" height="3" fill="#ed544d" />
               <rect x="12" y="24" width="21" height="6" fill="#ed544d" />
-              <rect x="10" y="36" width="25" height="2" fill="#181520" />
+              <rect x="10" y="36" width="25" height="2" fill="#0B1328" />
             </svg>
           </div>
         </div>

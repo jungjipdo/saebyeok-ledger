@@ -1,15 +1,6 @@
-// Entry point: wires the store-driven start-up sequence and boots the WebGL scene on desktop.
-//
-// Start-up sequence (same as the original page):
-//  1. ScrollSmoother is created paused at scroll 0.
-//  2. Procedural HDRIs -> glass materials -> "sceneCreate" -> camera ("cameraCreate")
-//     -> controls ("controlCreate") -> render loop starts; every section builds its meshes.
-//  3. First island ready + 100 ms -> "bunnyLoad": preloader wipes up, scene fades in,
-//     700 ms later the smoother unpauses and "preloaderSet(true)" builds the camera
-//     timelines and mounts the showreel plane + milestones column.
 import { gsap, ScrollSmoother, ScrollTrigger, registerGsap } from "./gsap";
 import { detectDevice } from "./lib";
-import { createEngine, createScene, disposeScene, type Engine } from "./core";
+import { createEngine, createScene, disposeScene, startLoop, type Engine } from "./core";
 import { initCameraRig } from "./camera";
 import { initBackground, initLight } from "./background";
 import { initCases } from "./cases";
@@ -29,6 +20,7 @@ import {
   leaveTo,
 } from "./dom";
 import { ensureFonts } from "./textures";
+import { initTheme } from "./theme";
 import type { EngineHandle, EngineOptions } from "../types";
 
 export interface MountOptions extends EngineOptions {
@@ -36,7 +28,12 @@ export interface MountOptions extends EngineOptions {
   onFallback?: () => void;
 }
 
+/** Case fly-away and route curtain both run 450 ms on this page. */
+const EXIT_MS = 450;
+const CURTAIN_S = 0.45;
+
 const LABELS: Record<string, string> = {
+  "/demo": "live demo",
   "/guide": "workflow",
   "/console": "console",
   "/mobile": "mobile",
@@ -60,9 +57,9 @@ export function mountNoomoScene(root: HTMLElement, options: MountOptions): Engin
     smoother = ScrollSmoother.create({
       wrapper,
       content,
-      smooth: window.innerWidth > 1024 ? 1.5 : 0.2,
+      smooth: 0.7,
       smoothTouch: 0,
-      normalizeScroll: true,
+      normalizeScroll: false,
     });
     smoother.scrollTop(0);
     smoother.paused(true);
@@ -71,16 +68,40 @@ export function mountNoomoScene(root: HTMLElement, options: MountOptions): Engin
   const mainScene = E.q("#main-scene");
   const finishPreloader = () => {
     hidePreloader(E);
-    E.timeout(() => {
-      smoother?.paused(false);
-      E.store.act("preloaderSet", true);
-    }, 700);
+    smoother?.paused(false);
+    E.store.act("preloaderSet", true);
   };
 
-  const mountAfterPreloader = () => {
+  // These sections are many viewports below the hero. Prepare one per idle turn
+  // after the first paint. A direct scroll jump prepares them before rendering.
+  const prepareLowerScenes = () => {
     if (E.destroyed || !desktop || !E.S.scene) return;
-    initVideoPlane(E);
-    initAwardsScene(E);
+    const pending = [initVideoPlane, initTestimonials, initAwardsScene];
+    let frame = 0;
+    let idle = 0;
+    const schedule = () => {
+      if (!pending.length || E.destroyed) return;
+      frame = requestAnimationFrame(() => {
+        if ("requestIdleCallback" in window) {
+          idle = window.requestIdleCallback(prepareOne, { timeout: 500 });
+        } else {
+          prepareOne();
+        }
+      });
+    };
+    const prepareOne = () => {
+      if (E.destroyed) return;
+      pending.shift()?.(E);
+      schedule();
+    };
+    E.onRange(900, 2320, (active) => {
+      if (active) while (pending.length) pending.shift()?.(E);
+    });
+    schedule();
+    E.cleanups.push(() => {
+      cancelAnimationFrame(frame);
+      if (idle) window.cancelIdleCallback(idle);
+    });
   };
 
   E.store.on(({ name, args }) => {
@@ -93,11 +114,11 @@ export function mountNoomoScene(root: HTMLElement, options: MountOptions): Engin
         }
       } else {
         finishPreloader();
-        if (mainScene) E.gs(() => gsap.set(mainScene, { opacity: 1, delay: 0.1 }));
+        if (mainScene) E.gs(() => gsap.set(mainScene, { opacity: 1 }));
       }
     }
     if (name === "preloaderSet" && args[0] === true && !E.store.preloaderDone) {
-      queueMicrotask(mountAfterPreloader);
+      queueMicrotask(prepareLowerScenes);
     }
   });
 
@@ -109,7 +130,6 @@ export function mountNoomoScene(root: HTMLElement, options: MountOptions): Engin
     initSeoLetter(E);
     initLight(E);
     initCases(E);
-    initTestimonials(E);
     initBackground(E);
     initHero(E);
     initCameraRig(E);
@@ -120,7 +140,13 @@ export function mountNoomoScene(root: HTMLElement, options: MountOptions): Engin
       failed = true;
       console.warn("[saebyeok] WebGL scene unavailable, using the flat flow.", err);
     }
+    // dawn -> sunrise: scene.background, backdrop tint and the DOM tone follow the scroll
+    if (!failed) {
+      initTheme(E);
+      startLoop(E);
+    }
   } else {
+    initTheme(E);
     // the mobile flow fires bunnyLoad on mount when there is no 3D scene
     E.store.act("bunnyLoad");
     void initReviewsSlider(E);
@@ -138,18 +164,18 @@ export function mountNoomoScene(root: HTMLElement, options: MountOptions): Engin
     }
   }, 2500);
 
-  // repaint every Canvas2D texture once the Google fonts are ready
-  void ensureFonts().then(() => {
-    if (E.destroyed) return;
-    for (const t of E.canvasTextures) t.redraw();
-  });
+  if (desktop && !failed) {
+    void ensureFonts().then(() => {
+      if (E.destroyed) return;
+      for (const t of E.canvasTextures) t.redraw();
+    });
+  }
 
-  let refreshRaf = 0;
   const handle: EngineHandle = {
-    destroy: () => destroy(E, smoother, () => cancelAnimationFrame(refreshRaf)),
+    destroy: () => destroy(E, smoother),
     leaveTo: (href, label) => {
       if (E.destroyed) return;
-      leaveTo(E, href, label || LABELS[href] || href.replace(/^\//, ""));
+      leaveTo(E, href, label || LABELS[href] || href.replace(/^\//, ""), CURTAIN_S);
     },
     triggerCaseExit: (caseId, href) => {
       if (E.destroyed) return;
@@ -158,9 +184,9 @@ export function mountNoomoScene(root: HTMLElement, options: MountOptions): Engin
         E.store.act("triggerGoToWork", caseId);
         smoother?.paused(true);
         fadeOutCasesTexts(E);
-        E.timeout(() => leaveTo(E, href, label), 1620);
+        E.timeout(() => leaveTo(E, href, label, CURTAIN_S), EXIT_MS);
       } else {
-        leaveTo(E, href, label);
+        leaveTo(E, href, label, CURTAIN_S);
       }
     },
     scrollToTop: () => {
@@ -168,12 +194,7 @@ export function mountNoomoScene(root: HTMLElement, options: MountOptions): Engin
       if (smoother) smoother.scrollTo(0, true);
       else window.scrollTo({ top: 0, behavior: "smooth" });
     },
-    refresh: () => {
-      cancelAnimationFrame(refreshRaf);
-      refreshRaf = requestAnimationFrame(() => {
-        if (!E.destroyed) ScrollTrigger.refresh();
-      });
-    },
+    refresh: E.refresh,
   };
 
   if (failed) {
@@ -182,11 +203,9 @@ export function mountNoomoScene(root: HTMLElement, options: MountOptions): Engin
   return handle;
 }
 
-function destroy(E: Engine, smoother: ScrollSmoother | null, extra: () => void) {
+function destroy(E: Engine, smoother: ScrollSmoother | null) {
   if (E.destroyed) return;
   E.destroyed = true;
-  extra();
-  cancelAnimationFrame(E.raf);
   for (const fn of E.cleanups.splice(0).reverse()) {
     try {
       fn();

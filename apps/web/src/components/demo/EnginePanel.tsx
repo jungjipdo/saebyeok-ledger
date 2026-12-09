@@ -1,0 +1,125 @@
+"use client";
+
+import React from "react";
+import { Wallet, X } from "lucide-react";
+import { useWallet } from "@/components/WalletContext";
+import { shortenPubkey } from "@/lib/format";
+import { Odo, TxLink } from "./primitives";
+
+export type LogTone = "rpc" | "pass" | "stop" | "info" | "wallet";
+
+export interface LogEntry {
+  id: number;
+  src: string;
+  text: string;
+  tone: LogTone;
+  right?: string;
+  signature?: string;
+  /** "live" = this browser just did it, "proof" = canonical recorded Devnet tx. */
+  kind?: "live" | "proof";
+}
+
+export function WalletChip({ compact }: { compact?: boolean }) {
+  const { connected, publicKey, isDemoWallet, setModalOpen, connecting } = useWallet();
+  return (
+    <button
+      type="button"
+      className={`tf-wallet-chip ${connected ? "on" : ""} ${compact ? "compact" : ""}`}
+      onClick={() => setModalOpen(true)}
+      aria-label="지갑 연결 및 관리"
+    >
+      <Wallet size={14} strokeWidth={2.4} />
+      <span>
+        {connecting
+          ? "연결 중"
+          : connected && publicKey
+            ? `${isDemoWallet ? "데모 " : ""}${shortenPubkey(publicKey, 4, 4)}`
+            : "WALLET"}
+      </span>
+    </button>
+  );
+}
+
+export function EnginePanel({
+  slot,
+  latencyMs,
+  live,
+  loading,
+  logs,
+  onClose,
+}: {
+  slot: number | null;
+  latencyMs: number | null;
+  live: boolean;
+  loading: boolean;
+  logs: LogEntry[];
+  onClose?: () => void;
+}) {
+  const sec = latencyMs !== null ? (latencyMs / 1000).toFixed(1) : "0.4";
+  return (
+    <aside className="tf-engine" aria-label="솔라나 Devnet 실시간 엔진">
+      <div className="tf-eg-hero">
+        <div className="tf-row between" style={{ gap: 6, flexWrap: "nowrap" }}>
+          <span className={`tf-badge ${live ? "live" : ""}`}>
+            {loading && !live ? "연결 확인 중" : live ? "DEVNET LIVE" : "검증 기록"}
+          </span>
+          <span className="tf-row" style={{ gap: 6 }}>
+            <WalletChip compact />
+            {onClose ? (
+              <button type="button" className="tf-eg-close" onClick={onClose} aria-label="엔진 닫기">
+                <X size={16} strokeWidth={2.6} />
+              </button>
+            ) : null}
+          </span>
+        </div>
+        <div className="tf-eg-big">
+          <Odo value={sec} />
+          <em>s</em>
+        </div>
+        <div className="tf-eg-cap">
+          {latencyMs !== null ? "방금 Devnet 왕복 응답 시간" : "판정까지 걸리는 시간"}
+          <span className="tf-eg-slot">
+            SLOT #<Odo value={slot ? slot.toLocaleString("en-US") : "—"} />
+          </span>
+        </div>
+      </div>
+
+      <div className="tf-eg-log" aria-live="polite">
+        <div className="tf-eg-log-h">
+          <span>실시간 기록</span>
+          <span>{logs.length}건</span>
+        </div>
+        <div className="tf-eg-rows">
+          {logs.length === 0 ? (
+            <p className="tf-eg-empty">폰에서 버튼을 누르면 실제 솔라나 호출이 여기에 쌓입니다.</p>
+          ) : (
+            logs.map((l, i) => (
+              <div key={l.id} className={`tf-eg-row tone-${l.tone} ${i === 0 ? "new" : ""}`}>
+                <span className="tf-eg-src">{l.src}</span>
+                <span className="tf-eg-tx">
+                  {l.text}
+                  {l.signature ? (
+                    <>
+                      {" "}
+                      <TxLink signature={l.signature} />
+                      {l.kind === "proof" ? <small className="tf-eg-kind">검증 기록</small> : null}
+                    </>
+                  ) : null}
+                </span>
+                {l.right ? <span className="tf-eg-ms">{l.right}</span> : <span />}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      <div className="tf-eg-rule">
+        규칙은 사람이 아닌 솔라나 프로그램이 지킵니다. 한도를 1원이라도 넘기면 돈이 나가지 않습니다.
+      </div>
+      <div className="tf-eg-keys">
+        <kbd>1</kbd>~<kbd>6</kbd> 이동 · <kbd>←</kbd> <kbd>→</kbd> 이전/다음 · <kbd>A</kbd> 자동재생 ·{" "}
+        <kbd>R</kbd> 처음
+      </div>
+    </aside>
+  );
+}

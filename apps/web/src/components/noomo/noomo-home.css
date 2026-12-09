@@ -6,15 +6,22 @@
  * by the .is-desktop / .is-mobile class set at mount.
  */
 
+/* Dawn -> sunrise: engine/theme.ts drives --nh-bg every frame and flips the text tone
+ * (data-tone="dark|light") at a scroll point where no DOM copy is on screen. These defaults are
+ * the dark "04:30" tone so the first paint already matches the preloader. */
 .noomo-home {
-  --nh-ink: #181520;
-  --nh-body: #231b35;
+  --nh-bg: #0b1328;
+  --nh-ink: #f4f7ff;
+  --nh-body: #d6e1f8;
+  --nh-muted: #b8c7e8;
+  --nh-accent-live: #7dd3fc;
+  --nh-on-ink: #0b1328;
+  --nh-wipe: #7dd3fc;
   --nh-atmo: #c9d2e7;
   --nh-curtain: #dee7f1;
-  --nh-wipe: #dae2f2;
   --nh-accent: #ed544d;
   --nh-accent-deep: #9b1c1c;
-  --nh-dim: #7e7f8f;
+  --nh-dim: var(--nh-muted);
   --nh-display: var(--font-space-grotesk), var(--font-noto-sans-kr), system-ui, sans-serif;
   --nh-text: var(--font-noto-sans-kr), var(--font-space-grotesk), system-ui, sans-serif;
   --nh-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
@@ -22,6 +29,7 @@
   font-family: var(--nh-text);
   word-break: keep-all;
 }
+.noomo-home :is(h1, h2, h3, p, a, span, button, strong, small, li, figcaption) { transition: color .45s ease, border-color .45s ease; }
 .noomo-home *,
 .noomo-home *::before,
 .noomo-home *::after { box-sizing: border-box; }
@@ -48,20 +56,20 @@ body.cursor-active .noomo-home { cursor: pointer; }
 .noomo-home .font-machina-120 { font-size: 120px; letter-spacing: -0.045em; }
 .noomo-home .font-10-black,
 .noomo-home .font-12-dark { color: var(--nh-ink); font-family: var(--nh-text); line-height: 1; }
-.noomo-home .font-10-black { font-size: 10px; font-weight: 400; }
+.noomo-home .font-10-black { font-size: 13px; font-weight: 400; }
 .noomo-home .font-12-dark { font-size: 12px; font-weight: 500; letter-spacing: .02em; text-transform: uppercase; }
 .noomo-home .font-14-dark { color: var(--nh-ink); font-family: var(--nh-text); font-size: 14px; line-height: 150%; }
 
 /* ---------- pill CTA with a pure-CSS left-to-right wipe (no hover.png) ---------- */
 .noomo-home .view-project-link {
-  align-items: center; background: var(--nh-ink); border: 0; border-radius: 100px; color: #fff; cursor: pointer; display: inline-flex;
+  align-items: center; background: var(--nh-ink); border: 0; border-radius: 100px; color: var(--nh-on-ink); cursor: pointer; display: inline-flex;
   font-family: var(--nh-display); font-size: 12px; font-weight: 500; gap: 12px; height: 43px; justify-content: center; letter-spacing: .02em;
   line-height: 1; min-width: 148px; overflow: hidden; padding: 0 22px; position: relative; text-transform: uppercase; white-space: nowrap;
   transition: background .3s ease-in-out .1s;
 }
 .noomo-home .view-project-link .arrow { flex-shrink: 0; transition: transform .3s ease-in-out; }
 .noomo-home .view-project-link .hover-mask {
-  align-items: center; background: var(--nh-wipe); border-radius: 100px; clip-path: inset(0 100% 0 0 round 100px); color: var(--nh-ink);
+  align-items: center; background: var(--nh-wipe); border-radius: 100px; clip-path: inset(0 100% 0 0 round 100px); color: #0b1328;
   display: flex; font-style: normal; gap: 12px; inset: 0; justify-content: center; padding: 0 22px; position: absolute;
   transition: clip-path .6s cubic-bezier(.65, 0, .35, 1);
 }
@@ -75,13 +83,13 @@ body.cursor-active .noomo-home { cursor: pointer; }
 @keyframes nhHoverLine2 { 0% { transform: translateX(0); } to { transform: translateX(100%); } }
 .noomo-home .noomo-header { height: 96px; left: 0; padding: 0 40px; position: fixed; top: 0; width: 100%; z-index: 10; }
 .noomo-home .noomo-header .back {
-  -webkit-backdrop-filter: blur(15px); backdrop-filter: blur(15px); background: rgba(202, 214, 236, .5);
+  -webkit-backdrop-filter: blur(15px); backdrop-filter: blur(15px); background: color-mix(in srgb, var(--nh-bg) 60%, transparent);
   height: 100%; left: 0; opacity: 0; pointer-events: none; position: absolute; top: 0; transition: .5s ease-in-out; width: 100%;
 }
 .noomo-home .noomo-header .wrapper { align-items: center; display: flex; height: 100%; justify-content: space-between; position: relative; transition: .5s ease-in-out; }
 .noomo-home .noomo-header.unactive .wrapper { transform: translateY(-104%); }
 .noomo-home .noomo-header.unactive:hover .back { opacity: 1; }
-/* frosted #cad6ec backdrop whenever the header is shown over scrolled content */
+/* frosted, theme-tinted backdrop whenever the header is shown over scrolled content */
 .noomo-home .noomo-header.is-scrolled:not(.unactive) .back { opacity: 1; }
 .noomo-home.menu-open .noomo-header .back { opacity: 0; }
 .noomo-home .noomo-header .for-logo { display: block; position: relative; }
@@ -120,7 +128,7 @@ body.cursor-active .noomo-home { cursor: pointer; }
 
 /* ---------- mobile menu ---------- */
 .noomo-home .mobile-menu {
-  background: #dbe0ef; display: none; flex-direction: column; height: 100vh; height: 100dvh; justify-content: space-between; left: 0;
+  background: var(--nh-bg); display: none; flex-direction: column; height: 100vh; height: 100dvh; justify-content: space-between; left: 0;
   opacity: 0; overflow-y: auto; overscroll-behavior-y: contain; padding: clamp(88px, 20vh, 140px) 30px clamp(24px, 8vh, 60px);
   pointer-events: none; position: fixed; top: 0; transition: opacity .4s ease .2s; width: 100%; z-index: 5;
 }
@@ -140,13 +148,14 @@ body.cursor-active .noomo-home { cursor: pointer; }
 /* ---------- preloader ---------- */
 @keyframes nhPreloaderSeq { 0% { transform: translateY(0); } 50% { transform: translateY(-35px); } to { transform: translateY(-70px); } }
 .preloader.noomo-preloader {
-  background-color: var(--nh-curtain, #dee7f1); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); height: 100%; left: 0; position: fixed;
+  background-color: #0b1328; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); height: 100%; left: 0; position: fixed;
   top: 0; width: 100%; z-index: 1000;
 }
+.preloader.noomo-preloader[hidden] { display: none; }
 .preloader.noomo-preloader .logo-wrapper { height: 35px; left: calc(50% - 110px); overflow: hidden; position: absolute; top: calc(50% - 17.5px); width: 220px; }
 .preloader.noomo-preloader .logo-reel { animation: nhPreloaderSeq 3s steps(2) infinite; left: 0; position: absolute; top: 0; width: 100%; }
 .preloader.noomo-preloader .logo-reel span {
-  color: #181520; display: block; font-family: var(--font-space-grotesk), var(--font-noto-sans-kr), sans-serif; font-size: 22px; font-weight: 500;
+  color: #f4f7ff; display: block; font-family: var(--font-space-grotesk), var(--font-noto-sans-kr), sans-serif; font-size: 22px; font-weight: 500;
   height: 35px; letter-spacing: -0.03em; line-height: 35px; text-align: center; text-transform: lowercase;
 }
 
@@ -165,14 +174,13 @@ body.cursor-active .noomo-home { cursor: pointer; }
 #transition.noomo-curtain .transition-text span { animation: nhLetterIn .3s ease both; display: inline-block; }
 
 /* ---------- page shell ---------- */
+/* flat sky behind everything: the scroll-driven --nh-bg (also covers the pending state) */
 .noomo-home .custom-l-back-image {
-  background:
-    radial-gradient(60% 45% at 70% 30%, rgba(250, 214, 198, .55), rgba(250, 214, 198, 0) 70%),
-    radial-gradient(55% 50% at 20% 60%, rgba(196, 186, 240, .45), rgba(196, 186, 240, 0) 70%),
-    linear-gradient(160deg, #b8c4ea 0%, #cdd3f0 40%, #e2dcf0 75%, #f1ece8 100%);
-  display: none; height: 100vh; left: 0; pointer-events: none; position: fixed; top: 0; width: 100%; z-index: -1;
+  background: var(--nh-bg);
+  display: block; height: 100vh; left: 0; pointer-events: none; position: fixed; top: 0; width: 100%; z-index: -1;
 }
 .noomo-home .home-page-wrapper { position: fixed; z-index: 2; }
+.noomo-home.is-desktop #smooth-wrapper { overflow: clip !important; }
 .noomo-home #main-scene { height: 100%; left: 0; opacity: 0; position: fixed; top: 0; width: 100%; z-index: 0; }
 .noomo-home #main-scene canvas { display: block; height: 100% !important; width: 100% !important; }
 .noomo-home .home-page { min-height: 2090vh; position: relative; }
@@ -180,8 +188,6 @@ body.cursor-active .noomo-home { cursor: pointer; }
 @media (max-height: 820px) { .noomo-home .home-page { min-height: 2280vh; } }
 @media (max-height: 680px) { .noomo-home .home-page { min-height: 2330vh; } }
 @media (max-height: 620px) { .noomo-home .home-page { min-height: 2345vh; } }
-.noomo-home .proxy-parent { height: 100%; left: 0; opacity: 0; pointer-events: none; position: fixed; top: 0; width: 100%; z-index: 2; }
-.noomo-home .proxy-parent > div { height: 0; transform: translateX(10px); }
 
 /* ---------- "Scroll" hint ---------- */
 @keyframes nhScrollMove { 0% { transform: translateY(0); } to { transform: translateY(10px); } }
@@ -191,7 +197,7 @@ body.cursor-active .noomo-home { cursor: pointer; }
   color: var(--nh-ink); font-family: var(--nh-display); font-size: 12px; font-weight: 500; letter-spacing: .02em; line-height: 1; margin: 0;
   text-transform: uppercase;
 }
-.noomo-home .bottom-fix .scroll-down .icon { animation: nhScrollMove 1s infinite alternate; bottom: -37px; left: calc(50% - 6px); position: absolute; width: 12px; }
+.noomo-home .bottom-fix .scroll-down .icon { color: var(--nh-ink); animation: nhScrollMove 1s infinite alternate; bottom: -37px; left: calc(50% - 6px); position: absolute; width: 12px; }
 
 /* ---------- hero overlay text (desktop) ---------- */
 .noomo-home .hero-text { height: 100vh; left: 0; opacity: 0; pointer-events: none; position: fixed; top: 0; width: 100%; }
@@ -216,7 +222,7 @@ body.cursor-active .noomo-home { cursor: pointer; }
 .noomo-home .cases-texts .item .left { display: flex; flex: 0 0 400px; }
 .noomo-home .cases-texts .item .left .tags { align-items: flex-start; display: flex; gap: 11px; white-space: nowrap; }
 .noomo-home .cases-texts .item .left .tags .tag { display: inline-block; font-size: 15px; position: relative; }
-.noomo-home .cases-texts .item .left .tags .year { border: .5px solid #000; border-radius: 100px; height: 26px; padding: 4px 10px; position: relative; top: -3px; }
+.noomo-home .cases-texts .item .left .tags .year { border: .5px solid currentColor; border-radius: 100px; height: 26px; padding: 4px 10px; position: relative; top: -3px; }
 .noomo-home .cases-texts .item .center { align-items: flex-end; display: flex; }
 @media (max-height: 700px) { .noomo-home .cases-texts { height: 260px; } }
 
@@ -280,12 +286,6 @@ body.cursor-active .noomo-home { cursor: pointer; }
 .noomo-home .home-services h2 { display: block; max-width: 1000px; }
 .noomo-home .home-services .title-line { display: block; }
 .noomo-home .home-services .service-list { margin-top: 80px; position: relative; }
-.noomo-home .home-services .slide-wrapper {
-  height: 170px; left: 0; opacity: 0; overflow: hidden; pointer-events: none; position: absolute; top: 0; transform: scale(.8);
-  visibility: hidden; width: 160px; z-index: 2;
-}
-.noomo-home .home-services .slide-wrapper img { height: 100%; inset: 0; object-fit: cover; opacity: 0; position: absolute; width: 100%; }
-.noomo-home .home-services .slide-wrapper img:first-child { opacity: 1; }
 .noomo-home .home-services .service-item { transition: color .3s ease; }
 .noomo-home .home-services .service-line { background: currentColor; display: block; height: 1px; transform-origin: center; width: 100%; }
 .noomo-home .home-services h3 { font: inherit; margin: 0; }
@@ -329,7 +329,10 @@ body.cursor-active .noomo-home { cursor: pointer; }
 .noomo-home .home-news .top .anim-line { bottom: 0; top: auto; }
 .noomo-home .home-news .view-line,
 .noomo-home .home-contact-form .view-line { left: 0; opacity: 1; width: 100%; }
-.noomo-home .home-news .bcfm-embed > section { padding: 0 0 180px; }
+.noomo-home .home-news .bcfm-embed > section { padding: 64px 0 180px; }
+/* one heading only: the section title above replaces BcfmChart's own giant h2 */
+.noomo-home .home-news .bcfm-embed > section > :first-child { display: none; }
+.noomo-home .home-news .bcfm-embed > section > :nth-child(2) { margin-top: 0; }
 .noomo-home .home-news .empty { color: var(--nh-dim); padding: 40px 0; }
 .noomo-home .home-news .parent { list-style: none; margin: 0; padding: 0; }
 .noomo-home .home-news .parent .item { align-items: baseline; display: flex; gap: 24px; padding: 30px 0; position: relative; width: 100%; }
@@ -350,31 +353,41 @@ body.cursor-active .noomo-home { cursor: pointer; }
 .noomo-home .home-news .parent .item:hover .info h3 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
 @media (max-width: 1280px) { .noomo-home .home-news .top h2 { font-size: 80px; } }
 
-/* ---------- launchpad (contact form architecture) ---------- */
-.noomo-home .home-contact-form { left: 0; position: relative; top: 0; width: 100%; }
-.noomo-home .home-contact-form .wrapper { padding: 0 40px; }
-.noomo-home .home-contact-form .top { display: flex; justify-content: space-between; }
-.noomo-home .home-contact-form .top h2 { display: block; max-width: 907px; }
-.noomo-home .home-contact-form .bottom { display: flex; gap: 60px; justify-content: space-between; margin-top: 140px; }
-.noomo-home .home-contact-form .info-text { flex: 0 0 280px; }
-.noomo-home .home-contact-form .info-text > p { margin: 0; text-align: left; }
-.noomo-home .home-contact-form .qr-block { align-items: flex-end; display: flex; gap: 16px; margin-top: 48px; }
-.noomo-home .home-contact-form .qr-block p { margin: 0; }
-.noomo-home .home-contact-form .qr-block p span { color: var(--nh-body); font-family: var(--nh-mono); font-size: 12px; white-space: nowrap; }
-.noomo-home .home-contact-form .launchpad-list { flex: 0 1 760px; }
-.noomo-home .home-contact-form .launch-row {
-  align-items: center; display: grid; gap: 24px; grid-template-columns: 110px 1fr auto; padding: 32px 0; position: relative;
+/* ---------- launchpad finale: 2 columns (copy + CTA | framed QR) ---------- */
+.noomo-home .home-launchpad { left: 0; padding: 40px 0 40px; position: relative; top: 0; width: 100%; }
+.noomo-home .home-launchpad .wrapper {
+  align-items: center; display: grid; gap: clamp(40px, 6vw, 120px); grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr); padding: 0 40px;
 }
-.noomo-home .home-contact-form .launch-row:last-child { border-bottom: 1px solid var(--nh-ink); }
-.noomo-home .home-contact-form .launch-row .label { margin: 0; }
-.noomo-home .home-contact-form .launch-row .copy h3 { margin: 0 0 8px; }
-.noomo-home .home-contact-form .launch-row .copy p { color: var(--nh-body); margin: 0; }
+.noomo-home .home-launchpad .launch-copy { padding-top: 48px; position: relative; }
+.noomo-home .home-launchpad .launch-eyebrow { color: var(--nh-muted); font-family: var(--nh-mono); margin: 0 0 28px; }
+.noomo-home .home-launchpad h2 { max-width: 760px; }
+.noomo-home .home-launchpad .launch-desc { color: var(--nh-body); font-size: 18px; line-height: 155%; margin: 28px 0 0; max-width: 520px; }
+.noomo-home .home-launchpad .launch-cta {
+  align-items: center; background: var(--nh-ink); border-radius: 100px; color: var(--nh-on-ink); display: inline-flex; font-family: var(--nh-display);
+  font-size: clamp(18px, 1.6vw, 22px); font-weight: 600; gap: 14px; letter-spacing: -0.01em; margin-top: 44px; min-height: 68px; padding: 0 36px;
+  transition: transform .3s ease, box-shadow .3s ease, background-color .3s ease; white-space: nowrap;
+}
+.noomo-home .home-launchpad .launch-cta span { transition: transform .3s ease; }
+.noomo-home .home-launchpad .launch-cta:hover { box-shadow: 0 16px 40px rgba(24, 21, 32, .18); transform: translateY(-2px); }
+.noomo-home .home-launchpad .launch-cta:hover span { transform: translateX(4px); }
+.noomo-home .home-launchpad .launch-cta:focus-visible { outline: 2px solid var(--nh-ink); outline-offset: 4px; }
+.noomo-home .home-launchpad .launch-qr { justify-self: end; margin: 0; text-align: center; }
+.noomo-home .home-launchpad .qr-frame {
+  background: #fff; border: 1px solid rgba(24, 21, 32, .12); border-radius: 28px; box-shadow: 0 30px 60px rgba(24, 21, 32, .14);
+  display: inline-block; line-height: 0; padding: 26px;
+}
+.noomo-home .home-launchpad .qr-frame svg,
+.noomo-home .home-launchpad .qr-frame canvas,
+.noomo-home .home-launchpad .qr-frame img { display: block; height: 240px; max-width: 100%; width: 240px; }
+.noomo-home .home-launchpad figcaption { display: flex; flex-direction: column; gap: 8px; margin-top: 20px; }
+.noomo-home .home-launchpad .qr-caption { color: var(--nh-ink); font-size: 16px; font-weight: 600; }
+.noomo-home .home-launchpad .qr-url { color: var(--nh-muted); font-family: var(--nh-mono); font-size: 13px; white-space: nowrap; }
 
 /* ---------- footer ---------- */
 @keyframes nhFooterLine { 0% { transform: translate(-100%); } to { transform: translate(0); } }
 @keyframes nhFooterLine2 { 0% { transform: translate(0); } to { transform: translate(100%); } }
 .noomo-home .home-footer { margin-top: 160px; position: relative; width: 100%; z-index: 2; }
-.noomo-home .home-footer .link { display: inline-block; margin-bottom: 6px; overflow: hidden; position: relative; }
+.noomo-home .home-footer .link { display: inline-block; margin-bottom: 6px; overflow: hidden; position: relative; white-space: nowrap; }
 .noomo-home .home-footer .col-1 .link,
 .noomo-home .home-footer .col-3 .link { display: table; }
 .noomo-home .home-footer .link::before {
@@ -398,7 +411,6 @@ body.cursor-active .noomo-home { cursor: pointer; }
 /* ======================================================================
  * Flat flow: touch devices, viewports <= 1024px, or no WebGL (.is-mobile)
  * ==================================================================== */
-.noomo-home.is-mobile .custom-l-back-image { display: block; }
 .noomo-home.is-mobile .home-page-wrapper { height: auto; overflow: visible; position: relative; }
 .noomo-home.is-mobile .home-page { height: auto; min-height: auto; overflow: hidden; }
 .noomo-home.is-mobile .bottom-fix .scroll-down { display: none; }
@@ -407,17 +419,17 @@ body.cursor-active .noomo-home { cursor: pointer; }
 .noomo-home.is-mobile .mobile-hero .wrapper { margin: 0 auto; max-width: 768px; padding-bottom: 80px; position: relative; }
 .noomo-home.is-mobile .mobile-hero .hero-object { pointer-events: none; position: absolute; z-index: 0; }
 .noomo-home.is-mobile .mobile-hero .hero-ring {
-  aspect-ratio: 1; border: clamp(18px, 5vw, 30px) solid rgba(255, 255, 255, .55); border-radius: 50%; box-shadow:
-    inset 0 0 22px rgba(255, 255, 255, .8), 0 18px 40px rgba(35, 27, 53, .12), inset -10px -14px 30px rgba(237, 84, 77, .18);
-  left: -8vw; top: 90px; width: min(52vw, 300px);
+  aspect-ratio: 1; border: clamp(14px, 4vw, 24px) solid rgba(125, 211, 252, .14); border-radius: 50%; box-shadow:
+    inset 0 0 22px rgba(125, 211, 252, .12), 0 18px 40px rgba(6, 10, 22, .35);
+  left: -18vw; top: 120px; width: min(50vw, 280px);
 }
 .noomo-home.is-mobile .mobile-hero .hero-prism {
-  aspect-ratio: .8; background: linear-gradient(155deg, rgba(255, 255, 255, .85), rgba(214, 207, 245, .45) 45%, rgba(250, 196, 180, .5));
-  clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%); filter: drop-shadow(0 12px 24px rgba(35, 27, 53, .12));
-  right: 12%; top: -12px; width: min(30vw, 150px);
+  aspect-ratio: .8; background: linear-gradient(155deg, rgba(125, 211, 252, .16), rgba(147, 130, 220, .09) 50%, rgba(20, 32, 66, .12));
+  clip-path: polygon(50% 0, 100% 28%, 100% 72%, 50% 100%, 0 72%, 0 28%); filter: drop-shadow(0 12px 24px rgba(6, 10, 22, .28));
+  right: -6vw; top: 24px; width: min(28vw, 136px);
 }
 .noomo-home.is-mobile .mobile-hero .kicker {
-  color: var(--nh-body); font-family: var(--nh-mono); font-size: 11px; letter-spacing: .02em; margin: 0; padding: 150px 20px 0; position: relative;
+  color: var(--nh-body); font-family: var(--nh-mono); font-size: 13px; letter-spacing: .02em; margin: 0; padding: 150px 20px 0; position: relative;
   text-transform: uppercase; z-index: 1;
 }
 .noomo-home.is-mobile .mobile-hero h1 {
@@ -443,7 +455,7 @@ body.cursor-active .noomo-home { cursor: pointer; }
   aspect-ratio: 3 / 2; border-radius: 6px; display: block; height: auto; margin: auto; object-fit: cover; position: relative; width: 100%;
 }
 .noomo-home.is-mobile .home-mobile-cases .tagline { color: var(--nh-body); font-size: 13px; margin: 22px 0 0; }
-.noomo-home.is-mobile .home-mobile-cases .tagline span { border: .5px solid #000; border-radius: 100px; margin-right: 8px; padding: 3px 9px; }
+.noomo-home.is-mobile .home-mobile-cases .tagline span { border: .5px solid currentColor; border-radius: 100px; margin-right: 8px; padding: 3px 9px; }
 .noomo-home.is-mobile .home-mobile-cases .name { color: var(--nh-body); font-size: 19px; font-weight: 600; margin: 20px 0 0; padding: 0 20px; }
 .noomo-home.is-mobile .home-mobile-cases .desc { color: var(--nh-body); font-size: 15px; line-height: 150%; margin: 14px auto 0; max-width: 520px; padding: 0 20px; }
 .noomo-home.is-mobile .home-mobile-cases .view-project-link { margin: 30px auto 0; }
@@ -483,6 +495,7 @@ body.cursor-active .noomo-home { cursor: pointer; }
 .noomo-home.is-mobile .mobile-rev .swiper-free-mode > .swiper-wrapper { margin: 0 auto; transition-timing-function: ease-out; }
 .noomo-home.is-mobile .mobile-rev .swiper-horizontal { touch-action: pan-y; }
 .noomo-home.is-mobile .mobile-rev .slide {
+  --nh-ink: #181520; --nh-body: #231b35; --nh-dim: #494b5c; color: var(--nh-ink);
   -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
   background: linear-gradient(183deg, hsla(240, 9%, 98%, .55), hsla(240, 3%, 94%, .45) 26.79%, rgba(233, 237, 245, .45));
   border: 1px solid rgba(255, 255, 255, .7); border-radius: 6px; display: flex; flex-direction: column; gap: 24px; height: auto;
@@ -490,7 +503,7 @@ body.cursor-active .noomo-home { cursor: pointer; }
 }
 .noomo-home.is-mobile .mobile-rev .slide .company { align-items: center; display: flex; justify-content: space-between; margin-bottom: 24px; }
 .noomo-home.is-mobile .mobile-rev .slide .slide-tag { border-bottom: 1px solid var(--nh-ink); font-size: 13px; font-weight: 600; padding-bottom: 3px; }
-.noomo-home.is-mobile .mobile-rev .slide .slide-state { color: var(--nh-body); font-family: var(--nh-mono); font-size: 11px; }
+.noomo-home.is-mobile .mobile-rev .slide .slide-state { color: var(--nh-body); font-family: var(--nh-mono); font-size: 13px; }
 .noomo-home.is-mobile .mobile-rev .slide.is-block .slide-state { color: var(--nh-accent-deep); }
 .noomo-home.is-mobile .mobile-rev .slide .slide-title { font-size: 22px; font-weight: 700; line-height: 1.25; margin: 0 0 12px; }
 .noomo-home.is-mobile .mobile-rev .slide .desc { line-height: 150%; margin: 0; }
@@ -501,7 +514,6 @@ body.cursor-active .noomo-home { cursor: pointer; }
 .noomo-home.is-mobile .mobile-rev .slide a.position { border-bottom: 1px solid currentColor; color: var(--nh-body); }
 
 .noomo-home.is-mobile .home-services { padding-top: 170px; }
-.noomo-home.is-mobile .home-services .slide-wrapper { display: none; }
 .noomo-home.is-mobile .home-services h2 { font-size: 30px; }
 .noomo-home.is-mobile .home-services .title-line { display: inline; }
 
@@ -513,10 +525,10 @@ body.cursor-active .noomo-home { cursor: pointer; }
 .noomo-home.is-mobile .home-news .parent .item .info { padding-right: 0; }
 .noomo-home.is-mobile .home-news .parent .item .hover-icon { display: none; }
 
-.noomo-home.is-mobile .home-contact-form { margin-top: 100px; }
-.noomo-home.is-mobile .home-contact-form .top h2 { font-size: 38px; max-width: 100%; }
-.noomo-home.is-mobile .home-contact-form .bottom { display: block; margin-top: 40px; }
-.noomo-home.is-mobile .home-contact-form .info-text { margin-bottom: 50px; max-width: 360px; }
+.noomo-home.is-mobile .home-launchpad { margin-top: 100px; }
+.noomo-home.is-mobile .home-launchpad .wrapper { grid-template-columns: 1fr; }
+.noomo-home.is-mobile .home-launchpad h2 { font-size: clamp(34px, 8vw, 52px); max-width: 100%; }
+.noomo-home.is-mobile .home-launchpad .launch-qr { justify-self: center; }
 
 .noomo-home.is-mobile .home-footer { margin-top: 80px; }
 .noomo-home.is-mobile .home-footer .wrapper { flex-wrap: wrap; gap: 32px 0; padding: 0 40px 40px; }
@@ -541,9 +553,9 @@ body.cursor-active .noomo-home { cursor: pointer; }
   .noomo-home.is-mobile .home-news .parent .item { flex-direction: column; gap: 10px; padding: 22px 0 30px; }
   .noomo-home.is-mobile .home-news .parent .item .rid { flex: none; font-size: 28px; }
   .noomo-home.is-mobile .home-news .parent .item .info h3 { font-size: 22px; }
-  .noomo-home.is-mobile .home-contact-form .wrapper { padding: 0 20px; }
-  .noomo-home.is-mobile .home-contact-form .launch-row { grid-template-columns: 1fr; gap: 14px; }
-  .noomo-home.is-mobile .home-contact-form .launch-row .view-project-link { justify-self: start; }
+  .noomo-home.is-mobile .home-launchpad .wrapper { padding: 0 20px; }
+  .noomo-home.is-mobile .home-launchpad .launch-cta { justify-content: center; width: 100%; }
+  .noomo-home.is-mobile .home-launchpad .qr-frame { padding: 18px; }
   .noomo-home.is-mobile .home-footer .wrapper { padding: 0 20px 30px; }
   .noomo-home.is-mobile .home-footer .mobile-copy { padding: 30px 20px; }
 }

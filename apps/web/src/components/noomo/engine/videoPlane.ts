@@ -1,7 +1,7 @@
 // Showreel plane: a <video> texture on a tilted plane that straightens up as the camera
 // arrives, with a procedural glass "play / sound-off" badge (raycast hover + click toggles mute).
 import * as THREE from "three";
-import { gsap, ScrollTrigger } from "./gsap";
+import { gsap } from "./gsap";
 import { at, deg, vh } from "./lib";
 import type { Engine } from "./core";
 
@@ -25,7 +25,7 @@ void main() {
 
 function playBadge(glass: THREE.Material) {
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.3, 32, 120), glass));
+  g.add(new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.3, 16, 64), glass));
   const coneGeo = new THREE.ConeGeometry(0.95, 0.5, 3, 1);
   coneGeo.rotateX(Math.PI / 2);
   coneGeo.rotateZ(Math.PI / 2);
@@ -37,7 +37,7 @@ function playBadge(glass: THREE.Material) {
 
 function soundOffBadge(glass: THREE.Material) {
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(new THREE.TorusGeometry(2.7, 0.42, 32, 120), glass));
+  g.add(new THREE.Mesh(new THREE.TorusGeometry(2.7, 0.42, 16, 64), glass));
   [1.6, 2.6, 2.0].forEach((h, i) => {
     const bar = new THREE.Mesh(new THREE.BoxGeometry(0.55, h, 0.55), glass);
     bar.position.x = (i - 1) * 0.95;
@@ -52,7 +52,7 @@ export function initVideoPlane(E: Engine) {
   if (!scene || !video || !E.S.glass) return;
   const glass = E.S.glass;
 
-  let texture = E.texture(new THREE.VideoTexture(video));
+  const texture = E.texture(new THREE.VideoTexture(video));
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearFilter;
   const material = new THREE.ShaderMaterial({
@@ -63,18 +63,7 @@ export function initVideoPlane(E: Engine) {
     vertexShader: VERT,
     fragmentShader: FRAG,
   });
-  const onLoaded = () => {
-    video.play().catch(() => undefined);
-    const next = E.texture(new THREE.VideoTexture(video));
-    next.magFilter = THREE.LinearFilter;
-    next.minFilter = THREE.LinearFilter;
-    material.uniforms.texture1.value = next;
-    texture.dispose();
-    texture = next;
-  };
-  E.listen(video, "loadeddata", onLoaded);
   video.muted = true;
-  video.play().catch(() => undefined);
 
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(16 / 8, 9 / 8, 1), material);
   plane.position.set(23.3, 15, -4);
@@ -87,24 +76,19 @@ export function initVideoPlane(E: Engine) {
   button.visible = false;
   button.add(inner);
   const playMesh = playBadge(glass);
-  playMesh.rotation.set(0, deg(-20), 0);
-  playMesh.scale.set(0.12, 0.12, 0.12);
+  playMesh.rotation.set(0, deg(-12), 0);
+  playMesh.scale.set(0.036, 0.036, 0.036);
   const soundOff = soundOffBadge(glass);
   soundOff.scale.set(0, 0, 0);
-  soundOff.rotation.set(0, deg(-20), 0);
+  soundOff.rotation.set(0, deg(-12), 0);
   inner.add(playMesh, soundOff);
-  button.position.set(23.1, 15, -2);
+  inner.position.set(0.84, -0.43, 0);
+  button.position.set(23.25, 15.15, -2.78);
   scene.add(button);
 
-  const show = (v: boolean) => {
-    plane.visible = v;
-    button.visible = v;
-  };
-
-  let rotationTrigger: ScrollTrigger | undefined;
   E.gs(() => {
     const tl = gsap.timeline();
-    rotationTrigger = tl.fromTo(plane.rotation, { x: deg(-15), y: deg(40), z: 0 }, {
+    tl.fromTo(plane.rotation, { x: deg(-15), y: deg(40), z: 0 }, {
       x: -0.07768455321232068,
       y: 0.010347156116085733,
       z: 0.0008054205432543054,
@@ -115,49 +99,37 @@ export function initVideoPlane(E: Engine) {
         start: at(1080),
         end: at(1260),
         scrub: true,
-        onEnter: () => show(true),
-        onEnterBack: () => show(true),
-        onLeaveBack: () => show(false),
-        onRefresh: (self) => {
-          if (self.progress > 0) show(true);
-        },
       },
-    }).scrollTrigger;
+    });
     tl.fromTo(plane.rotation, { x: deg(-15), y: deg(40), z: 0 }, { x: deg(-15), y: deg(40), z: 0 });
     tl.fromTo(plane.position, { x: 23.25, y: 15.15, z: -3 }, {
       x: 23.27, y: 15.3, z: 0, ease: "power1.inOut",
       scrollTrigger: { trigger: document.body, start: at(1120), end: at(1260), scrub: true },
     }).fromTo(plane.position, { x: 23.25, y: 15.15, z: -3 }, { x: 23.25, y: 15.15, z: -3 });
   });
-  ScrollTrigger.refresh();
-  E.timeout(() => {
-    if (rotationTrigger && (rotationTrigger.isActive || rotationTrigger.progress > 0)) show(true);
-  }, 150);
-
   const mute = () => {
     E.gs(() => {
-      gsap.fromTo(video, { volume: video.muted ? 0 : 1 }, { volume: 0, duration: 1, ease: "power2.inOut", onComplete: () => { video.muted = true; } });
-      gsap.to(playMesh.scale, { x: 0.12, y: 0.12, z: 0.12, ease: "power2.inOut", duration: 1 });
-      gsap.to(soundOff.scale, { x: 0, y: 0, z: 0, ease: "power2.inOut", duration: 1 });
-      gsap.to(inner.position, { x: 0, y: 0, ease: "power2.inOut", duration: 1 });
+      gsap.fromTo(video, { volume: video.muted ? 0 : 1 }, { volume: 0, duration: 0.6, ease: "power2.inOut", onComplete: () => { video.muted = true; } });
+      gsap.to(playMesh.scale, { x: 0.036, y: 0.036, z: 0.036, ease: "power2.inOut", duration: 0.6 });
+      gsap.to(soundOff.scale, { x: 0, y: 0, z: 0, ease: "power2.inOut", duration: 0.6 });
     });
   };
   const unmute = () => {
+    gsap.killTweensOf(video, "volume");
     video.muted = false;
     video.play().catch(() => undefined);
     E.gs(() => {
-      gsap.fromTo(video, { volume: 0 }, { volume: 1, duration: 1, ease: "power1.inOut" });
-      gsap.to(playMesh.scale, { x: 0, y: 0, z: 0, ease: "power1.inOut", duration: 1 });
-      gsap.to(soundOff.scale, { x: 0.08, y: 0.08, z: 0.08, ease: "power1.inOut", duration: 1 });
-      gsap.to(inner.position, { x: -0.7, y: -0.35, ease: "power1.inOut", duration: 1 });
+      gsap.fromTo(video, { volume: 0 }, { volume: 1, duration: 0.6, ease: "power1.inOut" });
+      gsap.to(playMesh.scale, { x: 0, y: 0, z: 0, ease: "power1.inOut", duration: 0.6 });
+      gsap.to(soundOff.scale, { x: 0.026, y: 0.026, z: 0.026, ease: "power1.inOut", duration: 0.6 });
     });
   };
 
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2(-9, -9);
-  const hits = [playMesh, soundOff];
+  const hits = [plane, playMesh, soundOff];
   const hovering = () => {
-    if (!button.visible || !E.S.camera) return false;
+    if (!plane.visible || !E.S.camera) return false;
     raycaster.setFromCamera(pointer, E.S.camera);
     return raycaster.intersectObjects(hits, true).length > 0;
   };
@@ -172,7 +144,7 @@ export function initVideoPlane(E: Engine) {
     if (target?.closest?.("a, button, input, label, [role='button'], header, .cases-texts")) return;
     if (!hovering()) return;
     if (video.muted) {
-      E.gs(() => gsap.to(window, { scrollTo: vh(1270), duration: 1, ease: "power2.inOut" }));
+      E.gs(() => gsap.to(window, { scrollTo: vh(1270), duration: 0.8, ease: "power2.inOut" }));
       unmute();
       return;
     }
@@ -181,28 +153,36 @@ export function initVideoPlane(E: Engine) {
 
   E.gs(() => {
     gsap.timeline()
-      .fromTo(button.position, { x: 23.3, y: 15.25, z: -2 }, {
-        x: 23.3, y: 15.4, z: 1, ease: "power2.inOut",
-        scrollTrigger: { trigger: document.body, start: at(1110), end: at(1270), scrub: true },
+      .fromTo(button.position, { x: 23.25, y: 15.15, z: -2.78 }, {
+        x: 23.27, y: 15.3, z: 0.18, ease: "power1.inOut",
+        scrollTrigger: { trigger: document.body, start: at(1120), end: at(1260), scrub: true },
       })
-      .fromTo(button.position, { x: 23.5, y: 15.15, z: -2 }, { x: 23.5, y: 15.15, z: -2 });
-    gsap.to([playMesh.position, soundOff.position], { x: 0.01, y: 0.05, ease: "sine.inOut", duration: 3, yoyo: true, repeat: -1 });
-    gsap.fromTo([playMesh.rotation, soundOff.rotation], { y: deg(-20), x: deg(-8) }, {
-      y: deg(20), x: deg(8), ease: "sine.inOut", duration: 3, yoyo: true, repeat: -1,
-    });
-    ScrollTrigger.create({
-      trigger: document.body,
-      start: at(1070),
-      end: at(1450),
-      onLeave: () => { if (!video.muted) mute(); },
-      onLeaveBack: () => { if (!video.muted) mute(); },
+      .fromTo(button.position, { x: 23.25, y: 15.15, z: -2.78 }, { x: 23.25, y: 15.15, z: -2.78 });
+    const idle = gsap.timeline({ paused: true });
+    idle.to([playMesh.position, soundOff.position], { y: 0.02, ease: "sine.inOut", duration: 2.6, yoyo: true, repeat: -1 }, 0);
+    idle.fromTo([playMesh.rotation, soundOff.rotation], { y: deg(-14), x: deg(-6) }, {
+      y: deg(14), x: deg(6), ease: "sine.inOut", duration: 2.6, yoyo: true, repeat: -1,
+    }, 0);
+    E.onRange(1040, 1460, (active) => {
+      plane.visible = button.visible = active;
+      idle.paused(!active);
+      if (active) {
+        window.addEventListener("mousemove", onMove, { passive: true });
+        window.addEventListener("click", onClick);
+        void video.play().catch(() => undefined);
+      } else {
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("click", onClick);
+        document.body.classList.remove("cursor-active");
+        video.pause();
+        video.muted = true;
+        gsap.killTweensOf([video, playMesh.scale, soundOff.scale, inner.position]);
+        playMesh.scale.setScalar(0.036);
+        soundOff.scale.setScalar(0);
+        inner.position.set(0.84, -0.43, 0);
+        pointer.set(-9, -9);
+      }
     });
   });
-  E.listen(window, "mousemove", onMove, { passive: true });
-  E.listen(window, "click", onClick);
-  E.cleanups.push(() => {
-    video.pause();
-    video.muted = true;
-  });
-  ScrollTrigger.refresh();
+  E.refresh();
 }

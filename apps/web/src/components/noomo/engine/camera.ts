@@ -40,7 +40,7 @@ export const TARGET_PATH: Segment[] = [
 ];
 
 /** One scrubbed fromTo per segment inside a single timeline; each "from" is the previous "to". */
-function buildPath(E: Engine, target: THREE.Vector3, path: Segment[], onUpdate?: () => void) {
+function buildPath(E: Engine, target: THREE.Vector3, path: Segment[]) {
   let timeline: gsap.core.Timeline | null = null;
   E.gs(() => {
     timeline = gsap.timeline({ paused: false });
@@ -52,7 +52,6 @@ function buildPath(E: Engine, target: THREE.Vector3, path: Segment[], onUpdate?:
         ...seg.to,
         ease: "power2.inOut",
         immediateRender: false,
-        onUpdate,
         scrollTrigger: {
           trigger: document.body,
           start: () => `${sp(seg.range[0])} top`,
@@ -64,14 +63,7 @@ function buildPath(E: Engine, target: THREE.Vector3, path: Segment[], onUpdate?:
       prev = seg.to;
     }
   });
-  const start = path[0].from;
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      if (E.destroyed) return;
-      ScrollTrigger.refresh();
-      if (window.scrollY < 2) target.set(start.x, start.y, start.z);
-    });
-  });
+  E.refresh();
   return timeline as gsap.core.Timeline | null;
 }
 
@@ -82,13 +74,25 @@ export function initCameraRig(E: Engine) {
   let cameraTl: gsap.core.Timeline | null = null;
   let targetTl: gsap.core.Timeline | null = null;
 
-  const onResize = () => {
+  let resizeRaf = 0;
+  const resize = () => {
+    resizeRaf = 0;
     const { camera, renderer } = E.S;
     if (!camera || !renderer) return;
     camera.aspect = window.innerWidth / window.innerHeight;
     renderer.setSize(window.innerWidth, window.innerHeight);
     camera.updateProjectionMatrix();
   };
+
+  const resetAtTop = () => {
+    if (window.scrollY >= 2) return;
+    const eye = CAMERA_PATH[0].from;
+    const target = TARGET_PATH[0].from;
+    E.S.camera?.position.set(eye.x, eye.y, eye.z);
+    E.S.controls?.target.set(target.x, target.y, target.z);
+  };
+  ScrollTrigger.addEventListener("refresh", resetAtTop);
+  E.cleanups.push(() => ScrollTrigger.removeEventListener("refresh", resetAtTop));
 
   const createCamera = () => {
     const rig = new THREE.Group();
@@ -97,7 +101,10 @@ export function initCameraRig(E: Engine) {
     camera.setFocalLength(60);
     rig.add(camera);
     E.S.camera = camera;
-    E.listen(window, "resize", onResize);
+    E.listen(window, "resize", () => {
+      if (!resizeRaf) resizeRaf = requestAnimationFrame(resize);
+    });
+    E.cleanups.push(() => cancelAnimationFrame(resizeRaf));
     E.store.act("cameraCreate");
   };
 
@@ -125,7 +132,7 @@ export function initCameraRig(E: Engine) {
     if (!controls || targetTl) return;
     const t = TARGET_PATH[0].from;
     controls.target.set(t.x, t.y, t.z);
-    targetTl = buildPath(E, controls.target, TARGET_PATH, () => controls.update());
+    targetTl = buildPath(E, controls.target, TARGET_PATH);
   };
 
   E.store.on(({ name }) => {
