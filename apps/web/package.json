@@ -11,17 +11,21 @@
   "dependencies": {
     "@solana/spl-token": "^0.4.15",
     "@solana/web3.js": "^1.98.4",
+    "gsap": "^3.14.2",
     "lucide-react": "^1.8.0",
     "next": "^16.1.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "swiper": "^11.2.10",
+    "three": "^0.156.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.0",
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.156.0",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.7.2"
   }

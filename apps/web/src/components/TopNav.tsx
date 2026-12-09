@@ -39,7 +39,8 @@ export function TopNav() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  if (pathname === "/mobile") {
+  // "/mobile" has its own app chrome; "/" is owned by the Noomo landing shell.
+  if (pathname === "/mobile" || pathname === "/") {
     return null;
   }
 

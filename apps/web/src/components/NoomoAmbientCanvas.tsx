@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 
 /**
  * Persistent full-viewport lightweight 60fps canvas rendering the Noomo
@@ -8,6 +9,13 @@ import React, { useEffect, useRef } from "react";
  * (`rgba(244, 223, 220, 0.55)`) and gentle pointer parallax.
  */
 export function NoomoAmbientCanvas() {
+  // "/" renders its own WebGL scene; mount the ambient canvas fresh on every other route.
+  const pathname = usePathname();
+  if (pathname === "/") return null;
+  return <AmbientCanvas />;
+}
+
+function AmbientCanvas() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
