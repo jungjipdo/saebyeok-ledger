@@ -1,0 +1,913 @@
+{
+  "source": {
+    "title": "해양수산부_수산물유통종합정보_부산공동어시장 위판정보_20250930",
+    "portalUrl": "https://www.data.go.kr/data/15130234/fileData.do",
+    "downloadUrl": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003560462&fileDetailSn=1",
+    "formulaNote": "위판금액 컬럼은 kg당 단가(KRW/kg)이며, 건별 위판액은 위판중량 * 위판금액으로 검산함.",
+    "cleanRowCount": 2369,
+    "total2024Krw": 144620804189,
+    "total2025JanSepKrw": 232625589086
+  },
+  "monthly": [
+    {
+      "month": "2024-01",
+      "totalKrw": 15242682888,
+      "weightKg": 7113969,
+      "lots": 136
+    },
+    {
+      "month": "2024-02",
+      "totalKrw": 8903777168,
+      "weightKg": 6042592,
+      "lots": 105
+    },
+    {
+      "month": "2024-03",
+      "totalKrw": 8948104722,
+      "weightKg": 4411824,
+      "lots": 110
+    },
+    {
+      "month": "2024-04",
+      "totalKrw": 10296552816,
+      "weightKg": 6665494,
+      "lots": 80
+    },
+    {
+      "month": "2024-05",
+      "totalKrw": 1831568364,
+      "weightKg": 605052,
+      "lots": 53
+    },
+    {
+      "month": "2024-06",
+      "totalKrw": 2825441878,
+      "weightKg": 1649494,
+      "lots": 94
+    },
+    {
+      "month": "2024-07",
+      "totalKrw": 6550659760,
+      "weightKg": 4687478,
+      "lots": 90
+    },
+    {
+      "month": "2024-08",
+      "totalKrw": 11444014306,
+      "weightKg": 7534096,
+      "lots": 136
+    },
+    {
+      "month": "2024-09",
+      "totalKrw": 21068417603,
+      "weightKg": 11946997,
+      "lots": 143
+    },
+    {
+      "month": "2024-10",
+      "totalKrw": 23697763894,
+      "weightKg": 11743614,
+      "lots": 178
+    },
+    {
+      "month": "2024-11",
+      "totalKrw": 20119233728,
+      "weightKg": 11180678,
+      "lots": 157
+    },
+    {
+      "month": "2024-12",
+      "totalKrw": 13692587062,
+      "weightKg": 4179595,
+      "lots": 179
+    },
+    {
+      "month": "2025-01",
+      "totalKrw": 19931444690,
+      "weightKg": 11828020,
+      "lots": 145
+    },
+    {
+      "month": "2025-02",
+      "totalKrw": 8824786200,
+      "weightKg": 5744872,
+      "lots": 81
+    },
+    {
+      "month": "2025-03",
+      "totalKrw": 104384342126,
+      "weightKg": 6794082,
+      "lots": 115
+    },
+    {
+      "month": "2025-04",
+      "totalKrw": 9415376916,
+      "weightKg": 5043684,
+      "lots": 61
+    },
+    {
+      "month": "2025-05",
+      "totalKrw": 167339934,
+      "weightKg": 82170,
+      "lots": 17
+    },
+    {
+      "month": "2025-06",
+      "totalKrw": 7058092366,
+      "weightKg": 3384644,
+      "lots": 81
+    },
+    {
+      "month": "2025-07",
+      "totalKrw": 20598920224,
+      "weightKg": 11487664,
+      "lots": 123
+    },
+    {
+      "month": "2025-08",
+      "totalKrw": 29329805052,
+      "weightKg": 11954722,
+      "lots": 121
+    },
+    {
+      "month": "2025-09",
+      "totalKrw": 32915481578,
+      "weightKg": 8772146,
+      "lots": 164
+    }
+  ],
+  "speciesSummary": [
+    {
+      "species": "갈고등어",
+      "totalKrw": 262592407095,
+      "weightKg": 113751372,
+      "lots": 396
+    },
+    {
+      "species": "살오징어",
+      "totalKrw": 37735531610,
+      "weightKg": 3812659,
+      "lots": 348
+    },
+    {
+      "species": "고등어 하",
+      "totalKrw": 34193558088,
+      "weightKg": 8909122,
+      "lots": 335
+    },
+    {
+      "species": "방어류",
+      "totalKrw": 20303786034,
+      "weightKg": 9542220,
+      "lots": 328
+    },
+    {
+      "species": "고등어 중",
+      "totalKrw": 8188312202,
+      "weightKg": 1148446,
+      "lots": 315
+    },
+    {
+      "species": "삼치류 2단",
+      "totalKrw": 4388256936,
+      "weightKg": 1175958,
+      "lots": 114
+    },
+    {
+      "species": "삼치류 3단",
+      "totalKrw": 3066169284,
+      "weightKg": 952650,
+      "lots": 108
+    },
+    {
+      "species": "청어",
+      "totalKrw": 2839327842,
+      "weightKg": 2739390,
+      "lots": 42
+    },
+    {
+      "species": "고등어 상",
+      "totalKrw": 2480977584,
+      "weightKg": 231102,
+      "lots": 271
+    },
+    {
+      "species": "삼치류 4단",
+      "totalKrw": 1141863444,
+      "weightKg": 482238,
+      "lots": 99
+    },
+    {
+      "species": "망치고등어",
+      "totalKrw": 316203156,
+      "weightKg": 107730,
+      "lots": 13
+    }
+  ],
+  "june2024Daily": [
+    {
+      "date": "2024-06-01",
+      "totalKrw": 25198128,
+      "weightKg": 9648,
+      "lots": [
+        {
+          "species": "고등어 중",
+          "weightKg": 72,
+          "unitPriceKrw": 11111,
+          "totalKrw": 799992
+        },
+        {
+          "species": "고등어 하",
+          "weightKg": 2214,
+          "unitPriceKrw": 4784,
+          "totalKrw": 10591776
+        },
+        {
+          "species": "갈고등어",
+          "weightKg": 7308,
+          "unitPriceKrw": 1855,
+          "totalKrw": 13556340
+        },
+        {
+          "species": "방어류",
+          "weightKg": 54,
+          "unitPriceKrw": 4630,
+          "totalKrw": 250020
+        }
+      ]
+    },
+    {
+      "date": "2024-06-03",
+      "totalKrw": 32291082,
+      "weightKg": 8226,
+      "lots": [
+        {
+          "species": "살오징어",
+          "weightKg": 666,
+          "unitPriceKrw": 2266,
+          "totalKrw": 1509156
+        },
+        {
+          "species": "방어류",
+          "weightKg": 54,
+          "unitPriceKrw": 3056,
+          "totalKrw": 165024
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 144,
+          "unitPriceKrw": 11667,
+          "totalKrw": 1680048
+        },
+        {
+          "species": "고등어 하",
+          "weightKg": 1890,
+          "unitPriceKrw": 6619,
+          "totalKrw": 12509910
+        },
+        {
+          "species": "갈고등어",
+          "weightKg": 5472,
+          "unitPriceKrw": 3002,
+          "totalKrw": 16426944
+        }
+      ]
+    },
+    {
+      "date": "2024-06-04",
+      "totalKrw": 105336108,
+      "weightKg": 30222,
+      "lots": [
+        {
+          "species": "갈고등어",
+          "weightKg": 20970,
+          "unitPriceKrw": 2849,
+          "totalKrw": 59743530
+        },
+        {
+          "species": "고등어 하",
+          "weightKg": 8622,
+          "unitPriceKrw": 4559,
+          "totalKrw": 39307698
+        },
+        {
+          "species": "고등어 상",
+          "weightKg": 126,
+          "unitPriceKrw": 13095,
+          "totalKrw": 1649970
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 450,
+          "unitPriceKrw": 9722,
+          "totalKrw": 4374900
+        },
+        {
+          "species": "방어류",
+          "weightKg": 54,
+          "unitPriceKrw": 4815,
+          "totalKrw": 260010
+        }
+      ]
+    },
+    {
+      "date": "2024-06-05",
+      "totalKrw": 75330306,
+      "weightKg": 17514,
+      "lots": [
+        {
+          "species": "방어류",
+          "weightKg": 36,
+          "unitPriceKrw": 3333,
+          "totalKrw": 119988
+        },
+        {
+          "species": "고등어 상",
+          "weightKg": 72,
+          "unitPriceKrw": 12917,
+          "totalKrw": 930024
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 360,
+          "unitPriceKrw": 10611,
+          "totalKrw": 3819960
+        },
+        {
+          "species": "고등어 하",
+          "weightKg": 3564,
+          "unitPriceKrw": 6027,
+          "totalKrw": 21480228
+        },
+        {
+          "species": "갈고등어",
+          "weightKg": 13482,
+          "unitPriceKrw": 3633,
+          "totalKrw": 48980106
+        }
+      ]
+    },
+    {
+      "date": "2024-06-08",
+      "totalKrw": 49009500,
+      "weightKg": 11088,
+      "lots": [
+        {
+          "species": "갈고등어",
+          "weightKg": 9396,
+          "unitPriceKrw": 3805,
+          "totalKrw": 35751780
+        },
+        {
+          "species": "방어류",
+          "weightKg": 18,
+          "unitPriceKrw": 2222,
+          "totalKrw": 39996
+        },
+        {
+          "species": "고등어 하",
+          "weightKg": 1332,
+          "unitPriceKrw": 5306,
+          "totalKrw": 7067592
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 234,
+          "unitPriceKrw": 17650,
+          "totalKrw": 4130100
+        },
+        {
+          "species": "고등어 상",
+          "weightKg": 108,
+          "unitPriceKrw": 18704,
+          "totalKrw": 2020032
+        }
+      ]
+    },
+    {
+      "date": "2024-06-10",
+      "totalKrw": 111996,
+      "weightKg": 36,
+      "lots": [
+        {
+          "species": "살오징어",
+          "weightKg": 36,
+          "unitPriceKrw": 3111,
+          "totalKrw": 111996
+        }
+      ]
+    },
+    {
+      "date": "2024-06-11",
+      "totalKrw": 108246420,
+      "weightKg": 35352,
+      "lots": [
+        {
+          "species": "방어류",
+          "weightKg": 54,
+          "unitPriceKrw": 2333,
+          "totalKrw": 125982
+        },
+        {
+          "species": "갈고등어",
+          "weightKg": 18864,
+          "unitPriceKrw": 2295,
+          "totalKrw": 43292880
+        },
+        {
+          "species": "고등어 하",
+          "weightKg": 15804,
+          "unitPriceKrw": 3697,
+          "totalKrw": 58427388
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 630,
+          "unitPriceKrw": 10159,
+          "totalKrw": 6400170
+        }
+      ]
+    },
+    {
+      "date": "2024-06-12",
+      "totalKrw": 82154322,
+      "weightKg": 38088,
+      "lots": [
+        {
+          "species": "고등어 상",
+          "weightKg": 216,
+          "unitPriceKrw": 7083,
+          "totalKrw": 1529928
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 594,
+          "unitPriceKrw": 6884,
+          "totalKrw": 4089096
+        },
+        {
+          "species": "고등어 하",
+          "weightKg": 18630,
+          "unitPriceKrw": 2215,
+          "totalKrw": 41265450
+        },
+        {
+          "species": "갈고등어",
+          "weightKg": 18288,
+          "unitPriceKrw": 1881,
+          "totalKrw": 34399728
+        },
+        {
+          "species": "방어류",
+          "weightKg": 360,
+          "unitPriceKrw": 2417,
+          "totalKrw": 870120
+        }
+      ]
+    },
+    {
+      "date": "2024-06-13",
+      "totalKrw": 182465730,
+      "weightKg": 124650,
+      "lots": [
+        {
+          "species": "방어류",
+          "weightKg": 144,
+          "unitPriceKrw": 3056,
+          "totalKrw": 440064
+        },
+        {
+          "species": "갈고등어",
+          "weightKg": 9234,
+          "unitPriceKrw": 1274,
+          "totalKrw": 11764116
+        },
+        {
+          "species": "고등어 하",
+          "weightKg": 90936,
+          "unitPriceKrw": 1225,
+          "totalKrw": 111396600
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 13680,
+          "unitPriceKrw": 2071,
+          "totalKrw": 28331280
+        },
+        {
+          "species": "고등어 상",
+          "weightKg": 1206,
+          "unitPriceKrw": 4420,
+          "totalKrw": 5330520
+        },
+        {
+          "species": "살오징어",
+          "weightKg": 9450,
+          "unitPriceKrw": 2667,
+          "totalKrw": 25203150
+        }
+      ]
+    },
+    {
+      "date": "2024-06-14",
+      "totalKrw": 186059322,
+      "weightKg": 132822,
+      "lots": [
+        {
+          "species": "살오징어",
+          "weightKg": 18,
+          "unitPriceKrw": 1944,
+          "totalKrw": 34992
+        },
+        {
+          "species": "방어류",
+          "weightKg": 18,
+          "unitPriceKrw": 3056,
+          "totalKrw": 55008
+        },
+        {
+          "species": "갈고등어",
+          "weightKg": 53928,
+          "unitPriceKrw": 1298,
+          "totalKrw": 69998544
+        },
+        {
+          "species": "고등어 하",
+          "weightKg": 75330,
+          "unitPriceKrw": 1393,
+          "totalKrw": 104934690
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 2898,
+          "unitPriceKrw": 3006,
+          "totalKrw": 8711388
+        },
+        {
+          "species": "고등어 상",
+          "weightKg": 630,
+          "unitPriceKrw": 3690,
+          "totalKrw": 2324700
+        }
+      ]
+    },
+    {
+      "date": "2024-06-15",
+      "totalKrw": 7418394,
+      "weightKg": 4194,
+      "lots": [
+        {
+          "species": "고등어 하",
+          "weightKg": 468,
+          "unitPriceKrw": 5207,
+          "totalKrw": 2436876
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 72,
+          "unitPriceKrw": 7222,
+          "totalKrw": 519984
+        },
+        {
+          "species": "갈고등어",
+          "weightKg": 3654,
+          "unitPriceKrw": 1221,
+          "totalKrw": 4461534
+        }
+      ]
+    },
+    {
+      "date": "2024-06-18",
+      "totalKrw": 33762078,
+      "weightKg": 13842,
+      "lots": [
+        {
+          "species": "고등어 하",
+          "weightKg": 6768,
+          "unitPriceKrw": 3196,
+          "totalKrw": 21630528
+        },
+        {
+          "species": "갈고등어",
+          "weightKg": 6786,
+          "unitPriceKrw": 1465,
+          "totalKrw": 9941490
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 270,
+          "unitPriceKrw": 7778,
+          "totalKrw": 2100060
+        },
+        {
+          "species": "살오징어",
+          "weightKg": 18,
+          "unitPriceKrw": 5000,
+          "totalKrw": 90000
+        }
+      ]
+    },
+    {
+      "date": "2024-06-19",
+      "totalKrw": 266277530,
+      "weightKg": 224398,
+      "lots": [
+        {
+          "species": "살오징어",
+          "weightKg": 18,
+          "unitPriceKrw": 3333,
+          "totalKrw": 59994
+        },
+        {
+          "species": "고등어 상",
+          "weightKg": 342,
+          "unitPriceKrw": 8333,
+          "totalKrw": 2849886
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 864,
+          "unitPriceKrw": 5264,
+          "totalKrw": 4548096
+        },
+        {
+          "species": "고등어 하",
+          "weightKg": 23436,
+          "unitPriceKrw": 1592,
+          "totalKrw": 37310112
+        },
+        {
+          "species": "갈고등어",
+          "weightKg": 199738,
+          "unitPriceKrw": 1109,
+          "totalKrw": 221509442
+        }
+      ]
+    },
+    {
+      "date": "2024-06-20",
+      "totalKrw": 62676216,
+      "weightKg": 31320,
+      "lots": [
+        {
+          "species": "갈고등어",
+          "weightKg": 18990,
+          "unitPriceKrw": 1185,
+          "totalKrw": 22503150
+        },
+        {
+          "species": "고등어 하",
+          "weightKg": 11700,
+          "unitPriceKrw": 2849,
+          "totalKrw": 33333300
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 378,
+          "unitPriceKrw": 9153,
+          "totalKrw": 3459834
+        },
+        {
+          "species": "고등어 상",
+          "weightKg": 234,
+          "unitPriceKrw": 14145,
+          "totalKrw": 3309930
+        },
+        {
+          "species": "살오징어",
+          "weightKg": 18,
+          "unitPriceKrw": 3889,
+          "totalKrw": 70002
+        }
+      ]
+    },
+    {
+      "date": "2024-06-21",
+      "totalKrw": 85899492,
+      "weightKg": 39924,
+      "lots": [
+        {
+          "species": "살오징어",
+          "weightKg": 1350,
+          "unitPriceKrw": 2556,
+          "totalKrw": 3450600
+        },
+        {
+          "species": "갈고등어",
+          "weightKg": 25650,
+          "unitPriceKrw": 1299,
+          "totalKrw": 33319350
+        },
+        {
+          "species": "고등어 하",
+          "weightKg": 12510,
+          "unitPriceKrw": 3458,
+          "totalKrw": 43259580
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 270,
+          "unitPriceKrw": 12259,
+          "totalKrw": 3309930
+        },
+        {
+          "species": "고등어 상",
+          "weightKg": 144,
+          "unitPriceKrw": 17778,
+          "totalKrw": 2560032
+        }
+      ]
+    },
+    {
+      "date": "2024-06-25",
+      "totalKrw": 43176276,
+      "weightKg": 21024,
+      "lots": [
+        {
+          "species": "갈고등어",
+          "weightKg": 19044,
+          "unitPriceKrw": 1730,
+          "totalKrw": 32946120
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 72,
+          "unitPriceKrw": 15972,
+          "totalKrw": 1149984
+        },
+        {
+          "species": "고등어 하",
+          "weightKg": 1908,
+          "unitPriceKrw": 4759,
+          "totalKrw": 9080172
+        }
+      ]
+    },
+    {
+      "date": "2024-06-26",
+      "totalKrw": 404531868,
+      "weightKg": 198902,
+      "lots": [
+        {
+          "species": "살오징어",
+          "weightKg": 38,
+          "unitPriceKrw": 2184,
+          "totalKrw": 82992
+        },
+        {
+          "species": "갈고등어",
+          "weightKg": 183528,
+          "unitPriceKrw": 1690,
+          "totalKrw": 310162320
+        },
+        {
+          "species": "고등어 상",
+          "weightKg": 162,
+          "unitPriceKrw": 22222,
+          "totalKrw": 3599964
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 558,
+          "unitPriceKrw": 18692,
+          "totalKrw": 10430136
+        },
+        {
+          "species": "고등어 하",
+          "weightKg": 14616,
+          "unitPriceKrw": 5491,
+          "totalKrw": 80256456
+        }
+      ]
+    },
+    {
+      "date": "2024-06-27",
+      "totalKrw": 289152918,
+      "weightKg": 150876,
+      "lots": [
+        {
+          "species": "고등어 하",
+          "weightKg": 20178,
+          "unitPriceKrw": 4200,
+          "totalKrw": 84747600
+        },
+        {
+          "species": "갈고등어",
+          "weightKg": 129186,
+          "unitPriceKrw": 1419,
+          "totalKrw": 183314934
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 810,
+          "unitPriceKrw": 15951,
+          "totalKrw": 12920310
+        },
+        {
+          "species": "고등어 상",
+          "weightKg": 306,
+          "unitPriceKrw": 23235,
+          "totalKrw": 7109910
+        },
+        {
+          "species": "방어류",
+          "weightKg": 36,
+          "unitPriceKrw": 3889,
+          "totalKrw": 140004
+        },
+        {
+          "species": "살오징어",
+          "weightKg": 360,
+          "unitPriceKrw": 2556,
+          "totalKrw": 920160
+        }
+      ]
+    },
+    {
+      "date": "2024-06-28",
+      "totalKrw": 524274984,
+      "weightKg": 352104,
+      "lots": [
+        {
+          "species": "살오징어",
+          "weightKg": 510,
+          "unitPriceKrw": 4275,
+          "totalKrw": 2180250
+        },
+        {
+          "species": "고등어 상",
+          "weightKg": 522,
+          "unitPriceKrw": 9109,
+          "totalKrw": 4754898
+        },
+        {
+          "species": "고등어 하",
+          "weightKg": 42912,
+          "unitPriceKrw": 2630,
+          "totalKrw": 112858560
+        },
+        {
+          "species": "갈고등어",
+          "weightKg": 304524,
+          "unitPriceKrw": 1274,
+          "totalKrw": 387963576
+        },
+        {
+          "species": "방어류",
+          "weightKg": 1458,
+          "unitPriceKrw": 1047,
+          "totalKrw": 1526526
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 2178,
+          "unitPriceKrw": 6883,
+          "totalKrw": 14991174
+        }
+      ]
+    },
+    {
+      "date": "2024-06-29",
+      "totalKrw": 262069208,
+      "weightKg": 205264,
+      "lots": [
+        {
+          "species": "갈고등어",
+          "weightKg": 187200,
+          "unitPriceKrw": 1106,
+          "totalKrw": 207043200
+        },
+        {
+          "species": "고등어 상",
+          "weightKg": 252,
+          "unitPriceKrw": 7024,
+          "totalKrw": 1770048
+        },
+        {
+          "species": "고등어 중",
+          "weightKg": 702,
+          "unitPriceKrw": 5275,
+          "totalKrw": 3703050
+        },
+        {
+          "species": "고등어 하",
+          "weightKg": 15030,
+          "unitPriceKrw": 2961,
+          "totalKrw": 44503830
+        },
+        {
+          "species": "방어류",
+          "weightKg": 1080,
+          "unitPriceKrw": 851,
+          "totalKrw": 919080
+        },
+        {
+          "species": "살오징어",
+          "weightKg": 1000,
+          "unitPriceKrw": 4130,
+          "totalKrw": 4130000
+        }
+      ]
+    }
+  ]
+}

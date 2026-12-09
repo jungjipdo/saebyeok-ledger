@@ -1,0 +1,11 @@
+{
+  "deploy": "Cf3SVJAk3TjbP2K6FEnb2SivNffS1RavQpqHTp1u3seW",
+  "faucet": "8QuVGStD4zeH7Ee3ASWV8LGttcH1h5vQM9LboccEVbzm",
+  "operator": "35cB79hJ5cX4zkP1bcDMejHfdPpbfh7Jq3z4mKaj6j3u",
+  "auctioneer": "4AEwn2AaBiV96D5CrRAHt3ToBUgopWwXCYfouf9R9ZDh",
+  "liquidator": "BYuxUARQkiTWE6Q2427c8YVPYVfR7Z3u4frgR7is35U7",
+  "buyerA": "Cn8fNsiE1x1swbi6bcAJJDwY2zgcV9TvSXmHJeStExE5",
+  "buyerB": "54BYFHcs29mW3h2hYxx9thWCEQDtCV2FUgLSeNHbHUYj",
+  "investor": "6mzArLecMNLQ9ZFHybdoFFmMaGNcEhRhfPVsZcwWVJLQ",
+  "program": "6JNKQmnecZ7nsG8VM5fJxrpp7AUAq7zzUvhQE9aXGRoG"
+}

@@ -1,0 +1,12 @@
+node_modules/
+.next/
+target/
+keys/*.json
+.env
+.env.*
+.env.local
+dist/
+.vercel/
+.claude/
+*-keypair.json
+*.tsbuildinfo

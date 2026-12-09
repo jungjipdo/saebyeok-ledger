@@ -1,0 +1,21 @@
+[package]
+name = "saebyeok_ledger"
+version = "0.1.0"
+description = "새벽장부 — 부산공동어시장 위판대금 매출채권 선지급 + 선/후순위 회차 정산 (Anchor 0.31.1, Token-2022)"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "saebyeok_ledger"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build", "anchor-spl/idl-build"]
+
+[dependencies]
+anchor-lang = "0.31.1"
+anchor-spl = { version = "0.31.1", features = ["token_2022"] }

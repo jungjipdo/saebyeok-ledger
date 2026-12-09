@@ -1,0 +1,26 @@
+[toolchain]
+anchor_version = "0.31.3"
+package_manager = "npm"
+
+[features]
+resolution = true
+skip-lint = false
+
+# 프로그램 ID는 `anchor keys sync`가 target/deploy/saebyeok_ledger-keypair.json 기준으로 갱신한다.
+[programs.localnet]
+saebyeok_ledger = "6JNKQmnecZ7nsG8VM5fJxrpp7AUAq7zzUvhQE9aXGRoG"
+
+[programs.devnet]
+saebyeok_ledger = "6JNKQmnecZ7nsG8VM5fJxrpp7AUAq7zzUvhQE9aXGRoG"
+
+[registry]
+url = "https://api.apr.dev"
+
+[provider]
+cluster = "devnet"
+wallet = "keys/deploy.json"
+
+[scripts]
+setup-keys = "npx tsx scripts/setup-keys.ts"
+e2e = "npx tsx scripts/run-devnet-e2e.ts"
+verify = "npx tsx scripts/verify-truth-gate.ts"

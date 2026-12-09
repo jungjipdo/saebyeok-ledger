@@ -1,0 +1,3090 @@
+{
+  "address": "6JNKQmnecZ7nsG8VM5fJxrpp7AUAq7zzUvhQE9aXGRoG",
+  "metadata": {
+    "name": "saebyeok_ledger",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "새벽장부 — 부산공동어시장 위판대금 매출채권 선지급 + 선/후순위 회차 정산 (Anchor 0.31.1, Token-2022)"
+  },
+  "instructions": [
+    {
+      "name": "activate_series",
+      "discriminator": [
+        159,
+        145,
+        128,
+        215,
+        2,
+        13,
+        144,
+        222
+      ],
+      "accounts": [
+        {
+          "name": "operator",
+          "signer": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.operator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.seed_tag",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "Series"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "sale_cutoff_offset_secs",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "deposit_junior",
+      "discriminator": [
+        4,
+        71,
+        156,
+        106,
+        25,
+        232,
+        177,
+        157
+      ],
+      "accounts": [
+        {
+          "name": "operator",
+          "signer": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.operator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.seed_tag",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "Series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "settlement_mint",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "operator_treasury",
+          "writable": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "token_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "init_market",
+      "discriminator": [
+        33,
+        253,
+        15,
+        116,
+        89,
+        25,
+        127,
+        236
+      ],
+      "accounts": [
+        {
+          "name": "operator",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "operator"
+              },
+              {
+                "kind": "arg",
+                "path": "seed_tag"
+              }
+            ]
+          }
+        },
+        {
+          "name": "settlement_mint",
+          "docs": [
+            "무확장 Token-2022 dKRW (핸들러에서 owner/data_len 재검증)"
+          ]
+        },
+        {
+          "name": "operator_treasury",
+          "docs": [
+            "operator 소유 dKRW 토큰 계정 (mint 일치는 핸들러에서 InvalidMint)"
+          ]
+        },
+        {
+          "name": "auctioneer"
+        },
+        {
+          "name": "liquidator"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "seed_tag",
+          "type": "string"
+        },
+        {
+          "name": "total_limit",
+          "type": "u64"
+        },
+        {
+          "name": "max_line_cap",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "mark_default",
+      "discriminator": [
+        182,
+        231,
+        123,
+        132,
+        66,
+        208,
+        137,
+        139
+      ],
+      "accounts": [
+        {
+          "name": "liquidator",
+          "signer": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.operator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.seed_tag",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "Series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "receivable",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  99,
+                  101,
+                  105,
+                  118,
+                  97,
+                  98,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              },
+              {
+                "kind": "account",
+                "path": "receivable.lot_id",
+                "account": "Receivable"
+              }
+            ]
+          }
+        },
+        {
+          "name": "line",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  110,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "line.buyer",
+                "account": "CreditLine"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "open_group",
+      "discriminator": [
+        221,
+        179,
+        75,
+        107,
+        185,
+        39,
+        210,
+        132
+      ],
+      "accounts": [
+        {
+          "name": "operator",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.operator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.seed_tag",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "group",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  114,
+                  111,
+                  117,
+                  112
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "arg",
+                "path": "group_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "group_id",
+          "type": "u32"
+        },
+        {
+          "name": "limit",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "open_line",
+      "discriminator": [
+        99,
+        104,
+        130,
+        198,
+        128,
+        34,
+        27,
+        208
+      ],
+      "accounts": [
+        {
+          "name": "operator",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.operator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.seed_tag",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "group",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  114,
+                  111,
+                  117,
+                  112
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "group.market",
+                "account": "CreditGroup"
+              },
+              {
+                "kind": "account",
+                "path": "group.group_id",
+                "account": "CreditGroup"
+              }
+            ]
+          }
+        },
+        {
+          "name": "buyer"
+        },
+        {
+          "name": "line",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  110,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "buyer"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "limit",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "open_series",
+      "discriminator": [
+        73,
+        68,
+        8,
+        212,
+        30,
+        76,
+        206,
+        3
+      ],
+      "accounts": [
+        {
+          "name": "operator",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.operator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.seed_tag",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "arg",
+                "path": "series_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "settlement_mint",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "senior_mint",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  110,
+                  105,
+                  111,
+                  114,
+                  95,
+                  109,
+                  105,
+                  110,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "series_id",
+          "type": "u32"
+        },
+        {
+          "name": "tenor_secs",
+          "type": "i64"
+        },
+        {
+          "name": "grace_secs",
+          "type": "i64"
+        },
+        {
+          "name": "disc_bps",
+          "type": "u16"
+        },
+        {
+          "name": "coupon_bps",
+          "type": "u16"
+        },
+        {
+          "name": "min_sub_bps",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "override_limit",
+      "discriminator": [
+        60,
+        14,
+        8,
+        17,
+        173,
+        172,
+        29,
+        127
+      ],
+      "accounts": [
+        {
+          "name": "operator",
+          "signer": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.operator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.seed_tag",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "line",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  110,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "line.buyer",
+                "account": "CreditLine"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "new_limit",
+          "type": "u64"
+        },
+        {
+          "name": "expiry_ts",
+          "type": "i64"
+        },
+        {
+          "name": "reason_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "record_sale",
+      "discriminator": [
+        224,
+        117,
+        233,
+        68,
+        233,
+        154,
+        0,
+        29
+      ],
+      "accounts": [
+        {
+          "name": "auctioneer",
+          "docs": [
+            "위판 경매사 (receivable rent payer). 일치 검증은 핸들러(AuctioneerMismatch)"
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "buyer",
+          "docs": [
+            "중도매인. 일치 검증은 핸들러(BuyerMismatch)"
+          ],
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.operator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.seed_tag",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "group",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  114,
+                  111,
+                  117,
+                  112
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "group.group_id",
+                "account": "CreditGroup"
+              }
+            ]
+          }
+        },
+        {
+          "name": "line",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  110,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "line.buyer",
+                "account": "CreditLine"
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "Series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "receivable",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  99,
+                  101,
+                  105,
+                  118,
+                  97,
+                  98,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              },
+              {
+                "kind": "arg",
+                "path": "lot_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "settlement_mint",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "operator_treasury",
+          "writable": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "token_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "lot_id",
+          "type": "u32"
+        },
+        {
+          "name": "face_amount",
+          "type": "u64"
+        },
+        {
+          "name": "species_code",
+          "type": "u16"
+        },
+        {
+          "name": "weight_kg",
+          "type": "u32"
+        },
+        {
+          "name": "unit_price",
+          "type": "u32"
+        }
+      ]
+    },
+    {
+      "name": "redeem_senior",
+      "discriminator": [
+        105,
+        103,
+        120,
+        29,
+        178,
+        111,
+        157,
+        209
+      ],
+      "accounts": [
+        {
+          "name": "investor",
+          "signer": true
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.operator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.seed_tag",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "Series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "settlement_mint",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "senior_mint",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "investor_senior",
+          "writable": true
+        },
+        {
+          "name": "investor_dkrw",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "repay",
+      "discriminator": [
+        234,
+        103,
+        67,
+        82,
+        208,
+        234,
+        219,
+        166
+      ],
+      "accounts": [
+        {
+          "name": "buyer",
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.operator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.seed_tag",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "Series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "receivable",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  99,
+                  101,
+                  105,
+                  118,
+                  97,
+                  98,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              },
+              {
+                "kind": "account",
+                "path": "receivable.lot_id",
+                "account": "Receivable"
+              }
+            ]
+          }
+        },
+        {
+          "name": "line",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  110,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "line.buyer",
+                "account": "CreditLine"
+              }
+            ]
+          }
+        },
+        {
+          "name": "group",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  114,
+                  111,
+                  117,
+                  112
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "group.group_id",
+                "account": "CreditGroup"
+              }
+            ]
+          }
+        },
+        {
+          "name": "settlement_mint",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "buyer_dkrw",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "settle_series",
+      "discriminator": [
+        117,
+        139,
+        23,
+        250,
+        111,
+        55,
+        22,
+        125
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "docs": [
+            "operator 또는 liquidator"
+          ],
+          "signer": true
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.operator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.seed_tag",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "Series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "settlement_mint",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "operator_treasury",
+          "writable": true,
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "token_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "subscribe_senior",
+      "discriminator": [
+        47,
+        102,
+        28,
+        1,
+        246,
+        75,
+        51,
+        207
+      ],
+      "accounts": [
+        {
+          "name": "investor",
+          "signer": true
+        },
+        {
+          "name": "market",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.operator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.seed_tag",
+                "account": "Market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "series",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "Series"
+              }
+            ]
+          }
+        },
+        {
+          "name": "settlement_mint",
+          "relations": [
+            "market"
+          ]
+        },
+        {
+          "name": "senior_mint",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "investor_dkrw",
+          "writable": true
+        },
+        {
+          "name": "investor_senior",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "write_off_receivable",
+      "docs": [
+        "정산 완료(Settled) 회차의 연체(Defaulted) 채권 잔여 노출을 상각 처리하여",
+        "동일 그룹/시장 한도의 영구 잠식을 방지한다. (연체 중도매인의 line.state는 Frozen 유지)"
+      ],
+      "discriminator": [
+        203,
+        34,
+        247,
+        195,
+        247,
+        87,
+        77,
+        160
+      ],
+      "accounts": [
+        {
+          "name": "authority",
+          "docs": [
+            "operator 또는 liquidator"
+          ],
+          "signer": true
+        },
+        {
+          "name": "market",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  97,
+                  114,
+                  107,
+                  101,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market.operator",
+                "account": "Market"
+              },
+              {
+                "kind": "account",
+                "path": "market.seed_tag",
+                "account": "Market"
+              }
+            ]
+          },
+          "relations": [
+            "line",
+            "group"
+          ]
+        },
+        {
+          "name": "series",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  101,
+                  114,
+                  105,
+                  101,
+                  115
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "series.series_id",
+                "account": "Series"
+              }
+            ]
+          },
+          "relations": [
+            "receivable"
+          ]
+        },
+        {
+          "name": "receivable",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  99,
+                  101,
+                  105,
+                  118,
+                  97,
+                  98,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "series"
+              },
+              {
+                "kind": "account",
+                "path": "receivable.lot_id",
+                "account": "Receivable"
+              }
+            ]
+          }
+        },
+        {
+          "name": "line",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  108,
+                  105,
+                  110,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "line.buyer",
+                "account": "CreditLine"
+              }
+            ]
+          },
+          "relations": [
+            "receivable"
+          ]
+        },
+        {
+          "name": "group",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  103,
+                  114,
+                  111,
+                  117,
+                  112
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              },
+              {
+                "kind": "account",
+                "path": "group.group_id",
+                "account": "CreditGroup"
+              }
+            ]
+          },
+          "relations": [
+            "line"
+          ]
+        }
+      ],
+      "args": []
+    }
+  ],
+  "accounts": [
+    {
+      "name": "CreditGroup",
+      "discriminator": [
+        145,
+        95,
+        72,
+        215,
+        196,
+        133,
+        56,
+        68
+      ]
+    },
+    {
+      "name": "CreditLine",
+      "discriminator": [
+        220,
+        226,
+        205,
+        24,
+        220,
+        151,
+        129,
+        104
+      ]
+    },
+    {
+      "name": "Market",
+      "discriminator": [
+        219,
+        190,
+        213,
+        55,
+        0,
+        227,
+        198,
+        154
+      ]
+    },
+    {
+      "name": "Receivable",
+      "discriminator": [
+        251,
+        233,
+        56,
+        203,
+        43,
+        43,
+        80,
+        4
+      ]
+    },
+    {
+      "name": "Series",
+      "discriminator": [
+        240,
+        97,
+        8,
+        183,
+        139,
+        77,
+        250,
+        162
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "GroupOpened",
+      "discriminator": [
+        6,
+        84,
+        41,
+        193,
+        254,
+        239,
+        212,
+        170
+      ]
+    },
+    {
+      "name": "JuniorDeposited",
+      "discriminator": [
+        201,
+        68,
+        121,
+        8,
+        3,
+        186,
+        78,
+        154
+      ]
+    },
+    {
+      "name": "LimitOverridden",
+      "discriminator": [
+        94,
+        144,
+        224,
+        30,
+        128,
+        63,
+        210,
+        0
+      ]
+    },
+    {
+      "name": "LineOpened",
+      "discriminator": [
+        200,
+        206,
+        237,
+        128,
+        16,
+        167,
+        83,
+        72
+      ]
+    },
+    {
+      "name": "MarketInitialized",
+      "discriminator": [
+        134,
+        160,
+        122,
+        87,
+        50,
+        3,
+        255,
+        81
+      ]
+    },
+    {
+      "name": "ReceivableDefaulted",
+      "discriminator": [
+        136,
+        69,
+        122,
+        66,
+        13,
+        132,
+        29,
+        62
+      ]
+    },
+    {
+      "name": "ReceivableWrittenOff",
+      "discriminator": [
+        82,
+        116,
+        10,
+        167,
+        210,
+        218,
+        218,
+        154
+      ]
+    },
+    {
+      "name": "RepaymentMade",
+      "discriminator": [
+        209,
+        145,
+        250,
+        183,
+        236,
+        244,
+        125,
+        166
+      ]
+    },
+    {
+      "name": "SaleRecorded",
+      "discriminator": [
+        142,
+        88,
+        165,
+        117,
+        120,
+        73,
+        169,
+        110
+      ]
+    },
+    {
+      "name": "SeniorRedeemed",
+      "discriminator": [
+        11,
+        122,
+        145,
+        5,
+        125,
+        157,
+        57,
+        199
+      ]
+    },
+    {
+      "name": "SeniorSubscribed",
+      "discriminator": [
+        164,
+        158,
+        180,
+        163,
+        6,
+        173,
+        73,
+        153
+      ]
+    },
+    {
+      "name": "SeriesActivated",
+      "discriminator": [
+        63,
+        248,
+        117,
+        9,
+        243,
+        164,
+        151,
+        24
+      ]
+    },
+    {
+      "name": "SeriesOpened",
+      "discriminator": [
+        203,
+        170,
+        78,
+        184,
+        137,
+        221,
+        220,
+        207
+      ]
+    },
+    {
+      "name": "SeriesSettled",
+      "discriminator": [
+        119,
+        185,
+        208,
+        158,
+        40,
+        59,
+        197,
+        235
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "LineLimitExceeded",
+      "msg": "Line limit exceeded"
+    },
+    {
+      "code": 6001,
+      "name": "GroupLimitExceeded",
+      "msg": "Group limit exceeded"
+    },
+    {
+      "code": 6002,
+      "name": "MarketLimitExceeded",
+      "msg": "Market total limit exceeded"
+    },
+    {
+      "code": 6003,
+      "name": "BuyerMismatch",
+      "msg": "Buyer signer does not match credit line / receivable buyer"
+    },
+    {
+      "code": 6004,
+      "name": "AuctioneerMismatch",
+      "msg": "Auctioneer signer does not match market auctioneer"
+    },
+    {
+      "code": 6005,
+      "name": "LineFrozen",
+      "msg": "Credit line is frozen"
+    },
+    {
+      "code": 6006,
+      "name": "SeriesNotSettled",
+      "msg": "Series is not settled"
+    },
+    {
+      "code": 6007,
+      "name": "NotYetDefaultable",
+      "msg": "Receivable is not yet defaultable (due + grace not passed)"
+    },
+    {
+      "code": 6008,
+      "name": "NotYetMature",
+      "msg": "Series is not yet mature"
+    },
+    {
+      "code": 6009,
+      "name": "InvalidMint",
+      "msg": "Invalid settlement mint (must be extension-free Token-2022, 82 bytes, 6 decimals)"
+    },
+    {
+      "code": 6010,
+      "name": "RepayExceedsOutstanding",
+      "msg": "Repay amount exceeds outstanding"
+    },
+    {
+      "code": 6011,
+      "name": "SeriesCapacityExceeded",
+      "msg": "Series advance capacity (J + S) exceeded"
+    },
+    {
+      "code": 6012,
+      "name": "AlreadySettled",
+      "msg": "Series already settled"
+    },
+    {
+      "code": 6013,
+      "name": "ReceivablesOpen",
+      "msg": "Receivables still open"
+    },
+    {
+      "code": 6014,
+      "name": "NotFundingPhase",
+      "msg": "Series is not in Funding phase"
+    },
+    {
+      "code": 6015,
+      "name": "SeriesNotActive",
+      "msg": "Series is not Active"
+    },
+    {
+      "code": 6016,
+      "name": "SeriesSettled",
+      "msg": "Series is settled"
+    },
+    {
+      "code": 6017,
+      "name": "VaultInvariant",
+      "msg": "Vault balance below accounting cash (J + S - A + R)"
+    },
+    {
+      "code": 6018,
+      "name": "InsufficientSubordination",
+      "msg": "Insufficient junior subordination"
+    },
+    {
+      "code": 6019,
+      "name": "DuplicateRoleKey",
+      "msg": "Duplicate / forbidden role key"
+    },
+    {
+      "code": 6020,
+      "name": "OverrideCapExceeded",
+      "msg": "Limit exceeds market max line cap (or invalid override)"
+    },
+    {
+      "code": 6021,
+      "name": "SaleCutoffPassed",
+      "msg": "Sale cutoff passed"
+    },
+    {
+      "code": 6022,
+      "name": "NotOpenReceivable",
+      "msg": "Receivable is not open"
+    },
+    {
+      "code": 6023,
+      "name": "ZeroAmount",
+      "msg": "Amount must be greater than zero"
+    },
+    {
+      "code": 6024,
+      "name": "MathOverflow",
+      "msg": "Math overflow / invalid parameter"
+    },
+    {
+      "code": 6025,
+      "name": "InvalidGroup",
+      "msg": "Invalid credit group"
+    }
+  ],
+  "types": [
+    {
+      "name": "CreditGroup",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "group_id",
+            "type": "u32"
+          },
+          {
+            "name": "limit",
+            "type": "u64"
+          },
+          {
+            "name": "exposure",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "CreditLine",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "group",
+            "type": "pubkey"
+          },
+          {
+            "name": "limit",
+            "type": "u64"
+          },
+          {
+            "name": "exposure",
+            "type": "u64"
+          },
+          {
+            "name": "state",
+            "type": {
+              "defined": {
+                "name": "LineState"
+              }
+            }
+          },
+          {
+            "name": "override_expiry",
+            "type": "i64"
+          },
+          {
+            "name": "base_limit",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "GroupOpened",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "group",
+            "type": "pubkey"
+          },
+          {
+            "name": "group_id",
+            "type": "u32"
+          },
+          {
+            "name": "limit",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "JuniorDeposited",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "junior_deposited",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LimitOverridden",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "line",
+            "type": "pubkey"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "old_limit",
+            "type": "u64"
+          },
+          {
+            "name": "new_limit",
+            "type": "u64"
+          },
+          {
+            "name": "expiry_ts",
+            "type": "i64"
+          },
+          {
+            "name": "reason_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "operator",
+            "type": "pubkey"
+          },
+          {
+            "name": "ts",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LineOpened",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "line",
+            "type": "pubkey"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "group",
+            "type": "pubkey"
+          },
+          {
+            "name": "limit",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LineState",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Active"
+          },
+          {
+            "name": "Frozen"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Market",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "operator",
+            "type": "pubkey"
+          },
+          {
+            "name": "operator_treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "auctioneer",
+            "type": "pubkey"
+          },
+          {
+            "name": "liquidator",
+            "type": "pubkey"
+          },
+          {
+            "name": "settlement_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_limit",
+            "type": "u64"
+          },
+          {
+            "name": "total_exposure",
+            "type": "u64"
+          },
+          {
+            "name": "max_line_cap",
+            "type": "u64"
+          },
+          {
+            "name": "seed_tag",
+            "type": "string"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarketInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "operator",
+            "type": "pubkey"
+          },
+          {
+            "name": "auctioneer",
+            "type": "pubkey"
+          },
+          {
+            "name": "liquidator",
+            "type": "pubkey"
+          },
+          {
+            "name": "settlement_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "operator_treasury",
+            "type": "pubkey"
+          },
+          {
+            "name": "total_limit",
+            "type": "u64"
+          },
+          {
+            "name": "max_line_cap",
+            "type": "u64"
+          },
+          {
+            "name": "seed_tag",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Receivable",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "lot_id",
+            "type": "u32"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "line",
+            "type": "pubkey"
+          },
+          {
+            "name": "face_amount",
+            "docs": [
+              "F"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "advance_amount",
+            "docs": [
+              "adv = F - fee"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "fee_amount",
+            "docs": [
+              "fee = floor(F * disc_bps / 10000)"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "paid",
+            "type": "u64"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "ReceivableStatus"
+              }
+            }
+          },
+          {
+            "name": "species_code",
+            "type": "u16"
+          },
+          {
+            "name": "weight_kg",
+            "type": "u32"
+          },
+          {
+            "name": "unit_price",
+            "type": "u32"
+          },
+          {
+            "name": "created_ts",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReceivableDefaulted",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "receivable",
+            "type": "pubkey"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "line",
+            "type": "pubkey"
+          },
+          {
+            "name": "face_amount",
+            "type": "u64"
+          },
+          {
+            "name": "paid",
+            "type": "u64"
+          },
+          {
+            "name": "outstanding",
+            "type": "u64"
+          },
+          {
+            "name": "ts",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReceivableStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Open"
+          },
+          {
+            "name": "Repaid"
+          },
+          {
+            "name": "Defaulted"
+          },
+          {
+            "name": "WrittenOff"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReceivableWrittenOff",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "receivable",
+            "type": "pubkey"
+          },
+          {
+            "name": "line",
+            "type": "pubkey"
+          },
+          {
+            "name": "group",
+            "type": "pubkey"
+          },
+          {
+            "name": "written_off_amount",
+            "type": "u64"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "ts",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RepaymentMade",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "receivable",
+            "type": "pubkey"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "paid_total",
+            "type": "u64"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "ReceivableStatus"
+              }
+            }
+          },
+          {
+            "name": "total_repaid",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SaleRecorded",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "receivable",
+            "type": "pubkey"
+          },
+          {
+            "name": "lot_id",
+            "type": "u32"
+          },
+          {
+            "name": "buyer",
+            "type": "pubkey"
+          },
+          {
+            "name": "line",
+            "type": "pubkey"
+          },
+          {
+            "name": "face_amount",
+            "type": "u64"
+          },
+          {
+            "name": "advance_amount",
+            "type": "u64"
+          },
+          {
+            "name": "fee_amount",
+            "type": "u64"
+          },
+          {
+            "name": "species_code",
+            "type": "u16"
+          },
+          {
+            "name": "weight_kg",
+            "type": "u32"
+          },
+          {
+            "name": "unit_price",
+            "type": "u32"
+          },
+          {
+            "name": "line_exposure",
+            "type": "u64"
+          },
+          {
+            "name": "group_exposure",
+            "type": "u64"
+          },
+          {
+            "name": "market_exposure",
+            "type": "u64"
+          },
+          {
+            "name": "ts",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SeniorRedeemed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "investor",
+            "type": "pubkey"
+          },
+          {
+            "name": "burned",
+            "type": "u64"
+          },
+          {
+            "name": "paid",
+            "type": "u64"
+          },
+          {
+            "name": "supply_before",
+            "type": "u64"
+          },
+          {
+            "name": "senior_pool_rem",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SeniorSubscribed",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "investor",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "senior_subscribed",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Series",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "series_id",
+            "type": "u32"
+          },
+          {
+            "name": "state",
+            "type": {
+              "defined": {
+                "name": "SeriesState"
+              }
+            }
+          },
+          {
+            "name": "tenor_secs",
+            "type": "i64"
+          },
+          {
+            "name": "grace_secs",
+            "type": "i64"
+          },
+          {
+            "name": "activated_ts",
+            "type": "i64"
+          },
+          {
+            "name": "due_ts",
+            "type": "i64"
+          },
+          {
+            "name": "sale_cutoff_ts",
+            "type": "i64"
+          },
+          {
+            "name": "disc_bps",
+            "type": "u16"
+          },
+          {
+            "name": "coupon_bps",
+            "type": "u16"
+          },
+          {
+            "name": "min_sub_bps",
+            "type": "u16"
+          },
+          {
+            "name": "senior_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "junior_deposited",
+            "docs": [
+              "J"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "senior_subscribed",
+            "docs": [
+              "S"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "total_advanced",
+            "docs": [
+              "A"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "total_repaid",
+            "docs": [
+              "R"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "committed_advance",
+            "type": "u64"
+          },
+          {
+            "name": "open_count",
+            "type": "u32"
+          },
+          {
+            "name": "coupon_cap",
+            "type": "u64"
+          },
+          {
+            "name": "senior_pool_total",
+            "type": "u64"
+          },
+          {
+            "name": "senior_pool_rem",
+            "type": "u64"
+          },
+          {
+            "name": "junior_payout",
+            "type": "u64"
+          },
+          {
+            "name": "junior_loss",
+            "type": "u64"
+          },
+          {
+            "name": "senior_shortfall",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SeriesActivated",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "activated_ts",
+            "type": "i64"
+          },
+          {
+            "name": "due_ts",
+            "type": "i64"
+          },
+          {
+            "name": "sale_cutoff_ts",
+            "type": "i64"
+          },
+          {
+            "name": "junior_deposited",
+            "type": "u64"
+          },
+          {
+            "name": "senior_subscribed",
+            "type": "u64"
+          },
+          {
+            "name": "coupon_cap",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SeriesOpened",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "series_id",
+            "type": "u32"
+          },
+          {
+            "name": "senior_mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "tenor_secs",
+            "type": "i64"
+          },
+          {
+            "name": "grace_secs",
+            "type": "i64"
+          },
+          {
+            "name": "disc_bps",
+            "type": "u16"
+          },
+          {
+            "name": "coupon_bps",
+            "type": "u16"
+          },
+          {
+            "name": "min_sub_bps",
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SeriesSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "series",
+            "type": "pubkey"
+          },
+          {
+            "name": "settled_by",
+            "type": "pubkey"
+          },
+          {
+            "name": "cash",
+            "type": "u64"
+          },
+          {
+            "name": "senior_pool",
+            "type": "u64"
+          },
+          {
+            "name": "junior_pool",
+            "type": "u64"
+          },
+          {
+            "name": "junior_loss",
+            "type": "u64"
+          },
+          {
+            "name": "senior_shortfall",
+            "type": "u64"
+          },
+          {
+            "name": "coupon_cap",
+            "type": "u64"
+          },
+          {
+            "name": "ts",
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SeriesState",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Funding"
+          },
+          {
+            "name": "Active"
+          },
+          {
+            "name": "Settled"
+          }
+        ]
+      }
+    }
+  ]
+}

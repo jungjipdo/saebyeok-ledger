@@ -1,0 +1,187 @@
+{
+  "cluster": "devnet",
+  "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "rpc": "https://api.devnet.solana.com",
+  "generatedAt": "2026-12-09T05:23:59.836Z",
+  "programId": "6JNKQmnecZ7nsG8VM5fJxrpp7AUAq7zzUvhQE9aXGRoG",
+  "programExplorer": "https://explorer.solana.com/address/6JNKQmnecZ7nsG8VM5fJxrpp7AUAq7zzUvhQE9aXGRoG?cluster=devnet",
+  "roles": {
+    "deploy": "Cf3SVJAk3TjbP2K6FEnb2SivNffS1RavQpqHTp1u3seW",
+    "faucet": "8QuVGStD4zeH7Ee3ASWV8LGttcH1h5vQM9LboccEVbzm",
+    "operator": "35cB79hJ5cX4zkP1bcDMejHfdPpbfh7Jq3z4mKaj6j3u",
+    "auctioneer": "4AEwn2AaBiV96D5CrRAHt3ToBUgopWwXCYfouf9R9ZDh",
+    "liquidator": "BYuxUARQkiTWE6Q2427c8YVPYVfR7Z3u4frgR7is35U7",
+    "buyerA": "Cn8fNsiE1x1swbi6bcAJJDwY2zgcV9TvSXmHJeStExE5",
+    "buyerB": "54BYFHcs29mW3h2hYxx9thWCEQDtCV2FUgLSeNHbHUYj",
+    "investor": "6mzArLecMNLQ9ZFHybdoFFmMaGNcEhRhfPVsZcwWVJLQ"
+  },
+  "dkrw": {
+    "mint": "4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy",
+    "decimals": 6,
+    "tokenProgram": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+    "extensionFree": true,
+    "dataLen": 82,
+    "mintAuthority": "8QuVGStD4zeH7Ee3ASWV8LGttcH1h5vQM9LboccEVbzm",
+    "unitNote": "1 dKRW = 1 KRW (시험 원화, 축소 없음 1:1), 1 dKRW = 10^6 base units"
+  },
+  "couponNote": "회차 쿠폰율(bps): coupon_cap = floor(S * coupon_bps / 10000) — 연율 환산 아님",
+  "markets": {
+    "console": {
+      "seedTag": "console",
+      "market": "DVJ8MPqWTaVEdyRZX1bP7m9KCYMdpYnzTXhyGsG7MFxA",
+      "operatorTreasury": "47SpRDq3gCEM6Pw2MPjeH2n1grBE4SaEXrj4fyHrasqv",
+      "limitsNote": "부산공동어시장 기준 — 중도매인 개인 상한 4억 / 시장 총한도 88억 (1 dKRW = 1 KRW, 1:1)",
+      "totalLimit": "8800000000000000",
+      "maxLineCap": "400000000000000",
+      "groups": [
+        {
+          "groupId": 1,
+          "pda": "4QUXfy23kGMftXATNwUhE4nL8RB4cHhKQSQ98FdxogAV",
+          "limit": "1200000000000000"
+        }
+      ],
+      "lines": [
+        {
+          "buyerRole": "buyerA",
+          "buyer": "Cn8fNsiE1x1swbi6bcAJJDwY2zgcV9TvSXmHJeStExE5",
+          "pda": "G8gm1BAnC2bPApZamM71SbLYeBMaQfKkC2S3yixtRRbp",
+          "group": "4QUXfy23kGMftXATNwUhE4nL8RB4cHhKQSQ98FdxogAV",
+          "limit": "400000000000000"
+        },
+        {
+          "buyerRole": "buyerB",
+          "buyer": "54BYFHcs29mW3h2hYxx9thWCEQDtCV2FUgLSeNHbHUYj",
+          "pda": "Cxe3kPePXtC7sz2ntYQh1QqMqhQnQocVBNRc1j6UvZq4",
+          "group": "4QUXfy23kGMftXATNwUhE4nL8RB4cHhKQSQ98FdxogAV",
+          "limit": "400000000000000",
+          "overriddenFrom": "300000000000000"
+        }
+      ],
+      "series": [
+        {
+          "seriesId": 1,
+          "pda": "2eXBs4YpZFHhAW5tkmganAwFk8rkqsAZ3H3EbZtFjR4g",
+          "seniorMint": "BDvfrmSUdYhMi5eUGRXAWFMzoXHKEZha49rnLeEip9co",
+          "vault": "HZg5zub9Jxxby3Wx5r4NrXDqvShVKgoibqq9wj531XpC",
+          "state": "active",
+          "tenorSecs": "1296000",
+          "graceSecs": "259200",
+          "discBps": 150,
+          "couponBps": 50,
+          "couponBpsBasis": "per-series (회차 쿠폰율)",
+          "minSubBps": 2000,
+          "activatedTs": "1796793581",
+          "dueTs": "1798089581",
+          "saleCutoffTs": "1797830381",
+          "juniorDeposited": "300000000000000",
+          "seniorSubscribed": "1200000000000000",
+          "couponCap": "6000000000000"
+        }
+      ]
+    },
+    "guideCanonical": {
+      "seedTag": "guide-canonical-v1",
+      "market": "3GXkXLjaohann7PSoQWvsRJ9de5jET8WYb4T8uE7Y8td",
+      "operatorTreasury": "47SpRDq3gCEM6Pw2MPjeH2n1grBE4SaEXrj4fyHrasqv",
+      "totalLimit": "10000000000",
+      "maxLineCap": "3000000000",
+      "groups": [
+        {
+          "groupId": 1,
+          "pda": "Dd8JU2i3kkqmeP5hWBr6e9Mo32hGG9ptzoxVmV7D4UQD",
+          "limit": "2500000000"
+        },
+        {
+          "groupId": 2,
+          "pda": "EYXTxomoqNmcPsudefYtafLe5P8o7rGbFQK8Vgm9w4kZ",
+          "limit": "5000000000"
+        }
+      ],
+      "lines": [
+        {
+          "buyerRole": "buyerA",
+          "buyer": "Cn8fNsiE1x1swbi6bcAJJDwY2zgcV9TvSXmHJeStExE5",
+          "pda": "HUcZpYs9nZy3piSn8pgBhDoX5UAdKEcA2TWfDcQNT2q2",
+          "group": "Dd8JU2i3kkqmeP5hWBr6e9Mo32hGG9ptzoxVmV7D4UQD",
+          "limit": "3000000000"
+        },
+        {
+          "buyerRole": "buyerB",
+          "buyer": "54BYFHcs29mW3h2hYxx9thWCEQDtCV2FUgLSeNHbHUYj",
+          "pda": "A4ZnbzTn8UyyikyorVgmtMt8QkzGuU9n6RkHQB4D23iW",
+          "group": "EYXTxomoqNmcPsudefYtafLe5P8o7rGbFQK8Vgm9w4kZ",
+          "limit": "2500000000"
+        }
+      ],
+      "series": {
+        "seriesId": 1,
+        "pda": "FK1hcYbu5rHxhAG8mwoPZ7sM7dMW877mAroWEsSppuTu",
+        "seniorMint": "2DwWt67hmZCxMiodgsKsgMdUUpfbNJxVWXCRuC8CaENr",
+        "vault": "4Mdzv9Kkh9xpNSuaC8Wdag8sNrYh11NBwvL5muSXX7NT",
+        "state": "settled",
+        "tenorSecs": "75",
+        "graceSecs": "10",
+        "discBps": 300,
+        "couponBps": 100,
+        "couponBpsBasis": "per-series (회차 쿠폰율)",
+        "minSubBps": 2000,
+        "activatedTs": "1796793706",
+        "dueTs": "1796793781",
+        "saleCutoffTs": "1796793781",
+        "juniorDeposited": "1000000000",
+        "seniorSubscribed": "3000000000",
+        "couponCap": "30000000"
+      },
+      "receivables": [
+        {
+          "lotId": 1,
+          "pda": "8eJ2cFzxhdJFR2p3AEi6vZiAmiTXSRFF5UeUEzhYWbQa",
+          "buyerRole": "buyerA",
+          "line": "HUcZpYs9nZy3piSn8pgBhDoX5UAdKEcA2TWfDcQNT2q2",
+          "group": "Dd8JU2i3kkqmeP5hWBr6e9Mo32hGG9ptzoxVmV7D4UQD",
+          "face": "2000000000",
+          "fee": "60000000",
+          "advance": "1940000000",
+          "paid": "2000000000",
+          "status": "repaid"
+        },
+        {
+          "lotId": 2,
+          "pda": "6BRvBXoFkfawJqYbVPazRBgU6ypEqqEJqmXPw4HxdCAa",
+          "buyerRole": "buyerB",
+          "line": "A4ZnbzTn8UyyikyorVgmtMt8QkzGuU9n6RkHQB4D23iW",
+          "group": "EYXTxomoqNmcPsudefYtafLe5P8o7rGbFQK8Vgm9w4kZ",
+          "face": "1500000000",
+          "fee": "45000000",
+          "advance": "1455000000",
+          "paid": "500000000",
+          "status": "defaulted"
+        }
+      ],
+      "waterfall": {
+        "J": "1000000000",
+        "S": "3000000000",
+        "A": "3395000000",
+        "R": "2500000000",
+        "couponBps": 100,
+        "couponCap": "30000000",
+        "formula": "cash = J + S - A + R; senior_pool = min(cash, S + coupon_cap); junior_pool = cash - senior_pool",
+        "cash": "3105000000",
+        "seniorPool": "3030000000",
+        "juniorPool": "75000000",
+        "juniorLoss": "925000000",
+        "seniorShortfall": "0",
+        "investorRecovered": "3030000000"
+      },
+      "finalState": {
+        "seriesState": "settled",
+        "vaultAmount": "0",
+        "seniorSupply": "0",
+        "seniorPoolRem": "0",
+        "openCount": 0
+      }
+    }
+  },
+  "programSha256": "364fa9fe70de92610f4da901533f2dd6f12d09a13d5382bf712e478e6a87bd62",
+  "programSize": 511376
+}

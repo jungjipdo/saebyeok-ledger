@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1280, initial-scale=1.0" />
+  <title>새벽장부 (SAEBYEOK) — 부산공동어시장 위판 신용·정산 원장 | Busan RWA</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #C9D2E7;
+      --slab: rgba(255, 255, 255, 0.58);
+      --slab-strong: rgba(255, 255, 255, 0.8);
+      --slab-solid: #F4F6FA;
+      --ink: #181520;
+      --ink-2: #2D283A;
+      --muted: #494B5C;
+      --rule: rgba(24, 21, 32, 0.16);
+      --rule-strong: rgba(24, 21, 32, 0.42);
+      --alert: #ED544D;
+      --alert-ink: #9B1C1C;
+      --alert-bg: #F6E2E3;
+    }
+
+    @page {
+      size: 1280px 720px;
+      margin: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #B9C4DC;
+      color: var(--ink);
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      word-break: keep-all;
+      line-height: 1.44;
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    code.inline {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+      background: rgba(24, 21, 32, 0.07);
+      padding: 1px 5px;
+      color: var(--ink);
+    }
+
+    .slide {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      overflow: hidden;
+      margin: 0 auto;
+      padding: 30px 48px 26px 48px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background:
+        radial-gradient(circle at 82% 16%, rgba(241, 211, 200, 0.46) 0%, rgba(241, 211, 200, 0) 50%),
+        radial-gradient(circle at 12% 88%, rgba(226, 234, 245, 0.72) 0%, rgba(201, 210, 231, 0) 52%),
+        var(--bg);
+      page-break-after: always;
+      break-after: page;
+    }
+
+    .slide:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+
+    /* Fixed absolute background watermark — never takes flow space */
+    .watermark {
+      position: absolute;
+      right: 42px;
+      top: 56px;
+      font-size: 148px;
+      font-weight: 800;
+      letter-spacing: -0.05em;
+      line-height: 0.9;
+      color: rgba(24, 21, 32, 0.045);
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+    }
+
+    .slide > *:not(.watermark) {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Top chrome bar */
+    .topbar {
+      flex-shrink: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--rule-strong);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .topbar .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      text-transform: none;
+      font-size: 14px;
+    }
+
+    .topbar .brand span.sub {
+      font-weight: 500;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* Footer bar */
+    .footbar {
+      flex-shrink: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 9px;
+      border-top: 1px solid var(--rule);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    /* Body area fits cleanly between topbar & footbar */
+    .body-area {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 16px;
+      padding: 14px 0 12px 0;
+    }
+
+    /* Typography */
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 8px 0;
+    }
+
+    h1.hero-title {
+      font-size: 48px;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.13;
+      margin: 0 0 16px 0;
+      color: var(--ink);
+    }
+
+    h2.slide-title {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.18;
+      margin: 0 0 7px 0;
+      color: var(--ink);
+    }
+
+    .lead {
+      font-size: 14.5px;
+      color: var(--ink-2);
+      margin: 0;
+      max-width: 920px;
+    }
+
+    /* Sharp frosted slabs (0px radius) */
+    .slab {
+      background: var(--slab);
+      border: 1px solid var(--rule);
+      padding: 16px 18px;
+    }
+
+    .slab-strong {
+      background: var(--slab-strong);
+      border: 1px solid var(--rule-strong);
+      padding: 16px 18px;
+    }
+
+    .slab-ink {
+      background: var(--ink);
+      color: #F4F6FA;
+      border: 1px solid var(--ink);
+      padding: 16px 18px;
+    }
+
+    .slab-alert {
+      background: var(--alert-bg);
+      border: 1px solid var(--alert);
+      padding: 14px 16px;
+    }
+
+    /* Capsule pills */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--ink);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.5);
+      white-space: nowrap;
+    }
+
+    .pill-ink {
+      background: var(--ink);
+      color: #F4F6FA;
+      border-color: var(--ink);
+    }
+
+    .pill-alert {
+      border-color: var(--alert);
+      color: var(--alert-ink);
+      background: rgba(237, 84, 77, 0.1);
+    }
+
+    /* Crisp screenshot container — crops out right browser scrollbar edge */
+    .shot-frame {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--rule-strong);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .shot-viewport {
+      overflow: hidden;
+      border: 1px solid var(--rule);
+      background: #C9D2E7;
+    }
+
+    .shot-viewport img {
+      display: block;
+      width: 101.6%;
+      max-width: none;
+      object-fit: cover;
+      object-position: left top;
+    }
+
+    .shot-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      color: var(--muted);
+      padding: 0 3px;
+    }
+
+    /* Grid utilities */
+    .grid-12 { display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px; }
+    .col-3 { grid-column: span 3; }
+    .col-4 { grid-column: span 4; }
+    .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
+    .col-7 { grid-column: span 7; }
+    .col-8 { grid-column: span 8; }
+
+    /* KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--rule-strong);
+      background: var(--slab-strong);
+    }
+
+    .kpi-cell {
+      padding: 13px 16px;
+      border-right: 1px solid var(--rule);
+    }
+
+    .kpi-cell:last-child { border-right: none; }
+
+    .kpi-label {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-val {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Hairline tables */
+    table.hairline {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    table.hairline th {
+      text-align: left;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--ink);
+      font-weight: 600;
+    }
+
+    table.hairline td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: middle;
+    }
+
+    table.hairline tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* List rows */
+    .row-item {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 14px;
+    }
+
+    .row-item:first-child { padding-top: 0; }
+    .row-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .phone-frame {
+      background: #181520;
+      padding: 6px;
+      border: 1px solid var(--ink);
+      box-shadow: 0 12px 26px rgba(24, 21, 32, 0.14);
+    }
+
+    .phone-frame img {
+      display: block;
+      width: 100%;
+      object-fit: cover;
+      object-position: top;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ====================================================================== -->
+  <!-- SLIDE 01: COVER -->
+  <!-- ====================================================================== -->
+  <section class="slide">
+    <div class="watermark">BUSAN<br/>RWA</div>
+
+    <header class="topbar">
+      <div class="brand">saebyeok <span class="sub">새벽장부 · 부산공동어시장 신용·정산 원장</span></div>
+      <div class="mono">BUSAN BLOCKCHAIN HACKATHON 2026 // TRACK 01 BUSAN RWA</div>
+    </header>
+
+    <div class="body-area" style="gap: 20px;">
+      <div class="grid-12" style="align-items: center;">
+        <div class="col-6" style="padding-right: 10px;">
+          <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+            <span class="pill pill-ink mono">SOLANA DEVNET LIVE</span>
+            <span class="pill mono">TOKEN-2022 · ANCHOR 0.31</span>
+          </div>
+          <h1 class="hero-title">담보만큼만 열리는<br/>부산 새벽 위판<br/>외상 원장</h1>
+          <p class="lead" style="font-size: 15px; margin-bottom: 16px;">
+            연 3,800억 원 부산공동어시장의 당일 선지급·15일 외상(어대금) 정산을 온체인 3중 한도 게이트와 회차별 선·후순위 채권(RWA)으로 구조화했습니다.
+          </p>
+          <div style="display: flex; gap: 18px; font-size: 11.5px; color: var(--muted);" class="mono">
+            <span>LIVE saebyeok-ledger.vercel.app</span>
+            <span>PROGRAM 6JNKQ...XGRoG</span>
+          </div>
+        </div>
+
+        <div class="col-6">
+          <div class="shot-frame">
+            <div class="shot-viewport" style="height: 332px;">
+              <img src="screenshots/live-landing.png" alt="새벽장부 라이브 웹 랜딩 화면" style="height: 332px;" />
+            </div>
+            <div class="shot-caption mono">
+              <span>LIVE PRODUCTION // saebyeok-ledger.vercel.app</span>
+              <span>WEB + MOBILE QR TERMINAL</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-cell">
+          <div class="kpi-label mono">ANNUAL AUCTION VOLUME</div>
+          <div class="kpi-val mono">3,800억 원</div>
+          <div class="kpi-sub">2025년 부산공동어시장 위판 실적</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label mono">CREDIT LIMIT STRUCTURE</div>
+          <div class="kpi-val mono">4억 / 88억</div>
+          <div class="kpi-sub">중도매인 85명 개인·시장 총한도</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label mono">ON-CHAIN VERIFICATION</div>
+          <div class="kpi-val mono">22 / 22 PASS</div>
+          <div class="kpi-sub">정상 14건 · 차단 8건(R1–R8) 확정</div>
+        </div>
+        <div class="kpi-cell">
+          <div class="kpi-label mono">SETTLEMENT INVARIANT</div>
+          <div class="kpi-val mono">Vault 0 · 100%</div>
+          <div class="kpi-sub">선순위 전액 회수 · 후순위 우선 흡수</div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footbar mono">
+      <span>BRAND CANDIDATES · 초매 (CHOMAE) · 새벽장부 (SAEBYEOK) · 물때 (MULTTAE)</span>
+      <span>01 / 10</span>
+    </footer>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- SLIDE 02: PROBLEM — REAL PUBLIC DATA & JUNE 2024 EVENT -->
+  <!-- ====================================================================== -->
+  <section class="slide">
+    <div class="watermark">20억</div>
+
+    <header class="topbar">
+      <div class="brand">saebyeok <span class="sub">01 // 문제 정의 및 공공데이터 실측</span></div>
+      <div class="mono">DATA.GO.KR / 15130234 · VERIFIED 2,369 CLEAN ROWS</div>
+    </header>
+
+    <div class="body-area" style="gap: 14px;">
+      <div>
+        <h2 class="slide-title">사후 형사 처벌로는 새벽 4시 외상 부실을 막지 못한다</h2>
+        <p class="lead">2024년 6월 담보 밖 관행 외상으로 약 20억 원 미수가 발생했고 한도 도입 뒤에는 성어기 경색과 분할 매수 우회 병목이 남았습니다.</p>
+      </div>
+
+      <div class="grid-12" style="align-items: stretch;">
+        <div class="col-8">
+          <div class="shot-frame" style="height: 100%;">
+            <div class="shot-viewport" style="height: 410px; background: #C9D2E7;">
+              <img src="screenshots/live-bcfm-chart.png" alt="부산공동어시장 공공데이터 월별 위판액 실측 차트" style="height: 410px; width: 101.8%; object-fit: cover; object-position: left center;" />
+            </div>
+            <div class="shot-caption mono">
+              <span>해양수산부 공공데이터포털(15130234) 원문 CSV 검산 (위판중량 × kg당 단가)</span>
+              <span style="color: var(--alert-ink); font-weight: 600;">■ 2024-06 사건 보도 월 (28.25억)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-4" style="display: flex; flex-direction: column; gap: 11px;">
+          <div class="slab">
+            <div class="pill mono" style="margin-bottom: 7px;">보도 사실 · 2024.06</div>
+            <div style="font-size: 15.5px; font-weight: 700; margin-bottom: 4px;">약 20억 원 어대금 미수</div>
+            <div style="font-size: 12px; color: var(--muted);">어선 당일 선지급 뒤 중도매인 15일 외상 회수 과정에서 담보 한도 밖 관행 외상이 누적됐습니다.</div>
+          </div>
+
+          <div class="slab">
+            <div class="pill mono" style="margin-bottom: 7px;">보도 사실 · 2026.02</div>
+            <div style="font-size: 15.5px; font-weight: 700; margin-bottom: 4px;">관련 형사 1심 무죄 판결</div>
+            <div style="font-size: 12px; color: var(--muted);">내부 규정이 재량 조항으로 해석돼 사후 처벌만으로 사고를 막기 어렵다는 구조 한계가 드러났습니다.</div>
+          </div>
+
+          <div class="slab-alert" style="flex: 1;">
+            <div class="pill pill-alert mono" style="margin-bottom: 7px;">설계 해석 · 도입 후 병목</div>
+            <div style="font-size: 14.5px; font-weight: 700; color: var(--alert-ink); margin-bottom: 5px;">개인 4억 · 총 88억 한도의 딜레마</div>
+            <div style="font-size: 12px; color: var(--ink-2); line-height: 1.5;">
+              1) 동일 자금주 소속 대리 중도매인의 분할 매수는 개인 한도만으로 차단되지 않습니다.<br/>
+              2) 88억 고정 상한은 고등어 성어기(월 200~1,043억) 유동성을 압박합니다.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footbar mono">
+      <span>공개 보도 기반 비식별 구조 재구성 · 실측 원자료 2024년 1,446.21억 / 2025년 1~9월 2,326.26억</span>
+      <span>02 / 10</span>
+    </footer>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- SLIDE 03: SOLUTION — 5-STAGE SHORT-CIRCUIT GATE & 15D SERIES -->
+  <!-- ====================================================================== -->
+  <section class="slide">
+    <div class="watermark">GATE</div>
+
+    <header class="topbar">
+      <div class="brand">saebyeok <span class="sub">02 // 솔루션 아키텍처 — 5단계 온체인 한도 게이트</span></div>
+      <div class="mono">FIXED SHORT-CIRCUIT ORDER · ZERO DISCRETIONARY OVERRIDE</div>
+    </header>
+
+    <div class="body-area" style="gap: 16px;">
+      <div>
+        <h2 class="slide-title">낙찰 순간 0.4초 안에 5단계 온체인 게이트가 초과 외상을 차단한다</h2>
+        <p class="lead">위판 기록(<code class="inline">record_sale</code>)은 서명·동결·개인·연계·시장·회차 재원을 고정 순서로 검증하며 단 하나라도 위반하면 자금 이동 없이 원자적으로 중단됩니다.</p>
+      </div>
+
+      <!-- Clean Monochrome SVG 5-Stage Gate Architecture (solid opaque cards, arrows only in gaps) -->
+      <div class="slab-strong" style="padding: 18px 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <span class="mono" style="font-size: 11px; color: var(--muted); letter-spacing: 0.08em;">ON-CHAIN INSTRUCTION // record_sale(auctioneer + buyer CO-SIGN)</span>
+          <span class="pill pill-alert mono">위반 시 즉시 REVERT · 토큰 이동 Δ = 0</span>
+        </div>
+        <svg viewBox="0 0 1130 156" width="100%" height="156" xmlns="http://www.w3.org/2000/svg">
+          <!-- Gate 1 -->
+          <rect x="0" y="6" width="206" height="114" fill="#181520" />
+          <text x="15" y="29" fill="#C9D2E7" font-family="JetBrains Mono" font-size="10.5" font-weight="600">01 SIGNER + FROZEN</text>
+          <text x="15" y="55" fill="#FFFFFF" font-family="Pretendard, sans-serif" font-size="16.5" font-weight="700">이중 서명 · 동결 검사</text>
+          <text x="15" y="79" fill="#D4DCEB" font-family="Pretendard, sans-serif" font-size="11.5">경매사+중도매인 본인 서명</text>
+          <text x="15" y="103" fill="#ED544D" font-family="JetBrains Mono" font-size="10.5">R3(6003) · R4(6005)</text>
+
+          <!-- Connector 1 -> 2 -->
+          <line x1="208" y1="63" x2="225" y2="63" stroke="#181520" stroke-width="1.5" />
+          <polygon points="229,63 221,58 221,68" fill="#181520" />
+
+          <!-- Gate 2 -->
+          <rect x="231" y="6" width="206" height="114" fill="#FFFFFF" stroke="#181520" stroke-width="1.2" />
+          <text x="246" y="29" fill="#494B5C" font-family="JetBrains Mono" font-size="10.5" font-weight="600">02 INDIVIDUAL LINE</text>
+          <text x="246" y="55" fill="#181520" font-family="Pretendard, sans-serif" font-size="16.5" font-weight="700">개인 한도 (4억)</text>
+          <text x="246" y="79" fill="#494B5C" font-family="Pretendard, sans-serif" font-size="11.5">만료 시 기본 한도 자동 복귀</text>
+          <text x="246" y="103" fill="#9B1C1C" font-family="JetBrains Mono" font-size="10.5" font-weight="600">R1 LineLimit (6000)</text>
+
+          <!-- Connector 2 -> 3 -->
+          <line x1="439" y1="63" x2="456" y2="63" stroke="#181520" stroke-width="1.5" />
+          <polygon points="460,63 452,58 452,68" fill="#181520" />
+
+          <!-- Gate 3 (Solid soft coral tint, zero bleed-through) -->
+          <rect x="462" y="6" width="206" height="114" fill="#F6E2E3" stroke="#ED544D" stroke-width="1.8" />
+          <text x="477" y="29" fill="#9B1C1C" font-family="JetBrains Mono" font-size="10.5" font-weight="700">03 LINKED GROUP</text>
+          <text x="477" y="55" fill="#181520" font-family="Pretendard, sans-serif" font-size="16.5" font-weight="700">동일 자금주 연계</text>
+          <text x="477" y="79" fill="#2D283A" font-family="Pretendard, sans-serif" font-size="11.5">대리인 분할 매수 실시간 합산</text>
+          <text x="477" y="103" fill="#9B1C1C" font-family="JetBrains Mono" font-size="10.5" font-weight="700">R2 GroupLimit (6001)</text>
+
+          <!-- Connector 3 -> 4 -->
+          <line x1="670" y1="63" x2="687" y2="63" stroke="#181520" stroke-width="1.5" />
+          <polygon points="691,63 683,58 683,68" fill="#181520" />
+
+          <!-- Gate 4 -->
+          <rect x="693" y="6" width="206" height="114" fill="#FFFFFF" stroke="#181520" stroke-width="1.2" />
+          <text x="708" y="29" fill="#494B5C" font-family="JetBrains Mono" font-size="10.5" font-weight="600">04 MARKET CEILING</text>
+          <text x="708" y="55" fill="#181520" font-family="Pretendard, sans-serif" font-size="16.5" font-weight="700">시장 총한도 (88억)</text>
+          <text x="708" y="79" fill="#494B5C" font-family="Pretendard, sans-serif" font-size="11.5">어시장 전체 익스포저 총량 통제</text>
+          <text x="708" y="103" fill="#9B1C1C" font-family="JetBrains Mono" font-size="10.5" font-weight="600">MarketLimit (6002)</text>
+
+          <!-- Connector 4 -> 5 -->
+          <line x1="901" y1="63" x2="918" y2="63" stroke="#181520" stroke-width="1.5" />
+          <polygon points="922,63 914,58 914,68" fill="#181520" />
+
+          <!-- Gate 5 -->
+          <rect x="924" y="6" width="206" height="114" fill="#FFFFFF" stroke="#181520" stroke-width="1.2" />
+          <text x="939" y="29" fill="#494B5C" font-family="JetBrains Mono" font-size="10.5" font-weight="600">05 SERIES POOL (J+S)</text>
+          <text x="939" y="55" fill="#181520" font-family="Pretendard, sans-serif" font-size="16.5" font-weight="700">회차 선지급 재원</text>
+          <text x="939" y="79" fill="#494B5C" font-family="Pretendard, sans-serif" font-size="11.5">통과 즉시 할인액 어선 선지급</text>
+          <text x="939" y="103" fill="#9B1C1C" font-family="JetBrains Mono" font-size="10.5" font-weight="600">R6 Capacity (6011)</text>
+
+          <!-- Bottom pass summary -->
+          <text x="565" y="146" text-anchor="middle" fill="#181520" font-family="JetBrains Mono" font-size="11.5" font-weight="600">ALL 5 GATES PASS → Vault → Operator Treasury 원자 이체 (adv = Face − Discount Fee) + Receivable PDA 생성</text>
+        </svg>
+      </div>
+
+      <!-- Before vs After Table -->
+      <div class="slab" style="padding: 13px 18px;">
+        <table class="hairline">
+          <thead>
+            <tr>
+              <th style="width: 22%;">구분</th>
+              <th style="width: 39%;">기존 부산공동어시장 관행 · 현행 구조</th>
+              <th style="width: 39%;">새벽장부 온체인 프로토콜</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="font-weight: 700;">한도 집행 방식</td>
+              <td style="color: var(--muted);">사후 정산 확인 · 임의 재량 승인 가능</td>
+              <td style="font-weight: 600;">개인 4억 · 자금주 연계 · 시장 88억 3중 코드 선차단</td>
+            </tr>
+            <tr>
+              <td style="font-weight: 700;">15일 선지급 자금</td>
+              <td style="color: var(--muted);">어시장 자기자본 전액 부담 · 성어기 한도 경색</td>
+              <td style="font-weight: 600;">15일 회차 풀 선순위(기관) + 후순위(어시장) 분담 유동화</td>
+            </tr>
+            <tr>
+              <td style="font-weight: 700;">한시 증액 · 연체 통제</td>
+              <td style="color: var(--muted);">구두·문서 증액 연장 및 연체자 사후 추심</td>
+              <td style="font-weight: 600;">증액 사유 해시·만료 시각 자동 복귀 + 연체 즉시 동결(<code class="inline">Frozen</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <footer class="footbar mono">
+      <span>CORE PROGRAM // programs/saebyeok_ledger/src/lib.rs · 12 INSTRUCTIONS · 0 MOCK STATE</span>
+      <span>03 / 10</span>
+    </footer>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- SLIDE 04: LIVE PRODUCT I — WEB + DEDICATED MOBILE FIELD TERMINAL -->
+  <!-- ====================================================================== -->
+  <section class="slide">
+    <div class="watermark">FIELD</div>
+
+    <header class="topbar">
+      <div class="brand">saebyeok <span class="sub">03 // 실동작 프로덕트 I — 웹 원장 &amp; 모바일 현장 단말</span></div>
+      <div class="mono">DESKTOP + DEDICATED /MOBILE TERMINAL · ZERO LOGIN WALL</div>
+    </header>
+
+    <div class="body-area" style="gap: 14px;">
+      <div>
+        <h2 class="slide-title">현장 경매사와 심사위원이 QR 스캔 하나로 즉시 검증한다</h2>
+        <p class="lead">단순 반응형 축소가 아니라 새벽 위판장 한 손 조작에 맞춘 4탭 모바일 단말(<code class="inline">/mobile</code>)과 데스크톱 원장을 실시간 Devnet 슬롯으로 연동했습니다.</p>
+      </div>
+
+      <div class="grid-12" style="align-items: center;">
+        <div class="col-6">
+          <div class="shot-frame">
+            <div class="shot-viewport" style="height: 334px;">
+              <img src="screenshots/live-landing.png" alt="웹 랜딩 및 QR 연동" style="height: 334px;" />
+            </div>
+            <div class="shot-caption mono">
+              <span>DESKTOP / OVERVIEW + INLINE QR</span>
+              <span>INSTANT WORKBENCH</span>
+            </div>
+          </div>
+          <div class="slab" style="margin-top: 10px; padding: 11px 16px; display: flex; justify-content: space-between; font-size: 12px;">
+            <span><strong>로그인 장벽 없음</strong> · 첫 화면에서 5단계 게이트·실행기 즉시 노출</span>
+            <span class="mono" style="color: var(--muted);">/ · /guide · /console · /mobile</span>
+          </div>
+        </div>
+
+        <div class="col-3">
+          <div class="phone-frame">
+            <img src="screenshots/live-mobile-tab1.png" alt="모바일 단말 현황 및 5단계 게이트" style="height: 388px;" />
+          </div>
+          <div class="mono" style="font-size: 10px; color: var(--muted); text-align: center; margin-top: 6px;">/mobile TAB 01 · 실시간 한도 &amp; 게이트</div>
+        </div>
+
+        <div class="col-3">
+          <div class="phone-frame">
+            <img src="screenshots/live-mobile-tab3.png" alt="모바일 단말 R1-R8 온체인 증빙" style="height: 388px;" />
+          </div>
+          <div class="mono" style="font-size: 10px; color: var(--muted); text-align: center; margin-top: 6px;">/mobile TAB 03 · R1–R8 확정 증빙</div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footbar mono">
+      <span>LIVE BROWSER QA VERIFIED // DESKTOP 1440×900 &amp; MOBILE 390×844 · 0 CONSOLE ERRORS · 0 OVERFLOW</span>
+      <span>04 / 10</span>
+    </footer>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- SLIDE 05: LIVE PRODUCT II — 1-CLICK 10-TX SOLANA DEVNET E2E -->
+  <!-- ====================================================================== -->
+  <section class="slide">
+    <div class="watermark">E2E</div>
+
+    <header class="topbar">
+      <div class="brand">saebyeok <span class="sub">04 // 실동작 프로덕트 II — 원클릭 Solana Devnet 전 과정 실행</span></div>
+      <div class="mono">REAL LIVE CAPTURE // SEED guide-mxfqfn7o-l9lg · COMPLETED</div>
+    </header>
+
+    <div class="body-area" style="gap: 14px;">
+      <div>
+        <h2 class="slide-title">시뮬레이션 없이 클릭 한 번으로 10건의 실거래가 체인에 확정된다</h2>
+        <p class="lead">격리 시드(<code class="inline">guide-*</code>)로 새 시장을 열고 개설·납입·위판·R1/R2 차단·상환·만기 경과·부도·R4 동결 차단·정산·0원 마감까지 실제 Devnet에서 완주합니다.</p>
+      </div>
+
+      <div class="grid-12" style="align-items: stretch;">
+        <div class="col-8">
+          <div class="shot-frame" style="height: 100%;">
+            <div class="shot-viewport" style="height: 406px;">
+              <img src="screenshots/live-workbench-done.png" alt="라이브 웹 10단계 Solana Devnet 실행 완료 화면" style="height: 406px;" />
+            </div>
+            <div class="shot-caption mono">
+              <span>ACTUAL CHROME CAPTURE ON https://saebyeok-ledger.vercel.app</span>
+              <span>10 / 10 FINALIZED &amp; EXPECTED REVERT</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-4" style="display: flex; flex-direction: column; gap: 11px;">
+          <div class="slab-ink">
+            <div class="mono" style="font-size: 10px; color: #C9D2E7; letter-spacing: 0.08em; margin-bottom: 5px;">LIVE BENCHMARK (VERCEL → DEVNET)</div>
+            <div class="mono" style="font-size: 26px; font-weight: 700;">~18–31초 완주</div>
+            <div style="font-size: 12px; color: #D4DCEB; margin-top: 4px;">Phase 1 (6 tx) + 실제 Clock 만기 대기 + Phase 2 (4 tx)</div>
+          </div>
+
+          <div class="slab" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="row-item">
+              <div>
+                <div style="font-weight: 700; font-size: 13px;">격리 실행 시드 (<code class="inline">guide-*</code>)</div>
+                <div style="font-size: 11.5px; color: var(--muted);">실무 콘솔 계정과 완전히 분리돼 반복 실행해도 원장을 오염시키지 않습니다.</div>
+              </div>
+            </div>
+            <div class="row-item">
+              <div>
+                <div style="font-weight: 700; font-size: 13px;">실제 온체인 블록 시각 (<code class="inline">Clock</code>)</div>
+                <div style="font-size: 11.5px; color: var(--muted);">가짜 타이머 대신 Devnet <code class="inline">Clock</code> 만기·유예 경과를 확인한 뒤 부도·정산을 집행합니다.</div>
+              </div>
+            </div>
+            <div class="row-item">
+              <div>
+                <div style="font-weight: 700; font-size: 13px;">전 단계 Explorer 즉시 링크</div>
+                <div style="font-size: 11.5px; color: var(--muted);">정상 7건과 차단 3건(R1·R2·R4) 모두 Solana Explorer 원문 해시로 검산됩니다.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footbar mono">
+      <span>LIVE RUN PROOF // settle_series 4qGxEe...u6rjU · redeem_senior 4VvEkF...FYqPt · Vault 0</span>
+      <span>05 / 10</span>
+    </footer>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- SLIDE 06: FINANCIAL STRUCTURE & WATERFALL (DB SECURITIES FOCUS) -->
+  <!-- ====================================================================== -->
+  <section class="slide">
+    <div class="watermark">STO</div>
+
+    <header class="topbar">
+      <div class="brand">saebyeok <span class="sub">05 // 금융 구조 및 온체인 워터폴 정산</span></div>
+      <div class="mono">SERIES-LEVEL SENIOR / JUNIOR TRANCHE · 2027.02 STO READY</div>
+    </header>
+
+    <div class="body-area" style="gap: 14px;">
+      <div>
+        <h2 class="slide-title">연체 손실은 어시장 후순위가 먼저 흡수하고 선순위는 전액 회수한다</h2>
+        <p class="lead">위판 할인 선지급 차액이 선순위 쿠폰 재원이 되며 정산 공식은 온체인 정수로 고정돼 마지막 상환 직후 금고와 유통 지분이 정확히 0으로 닫힙니다.</p>
+      </div>
+
+      <div class="grid-12" style="align-items: stretch;">
+        <div class="col-7">
+          <div class="slab-strong" style="height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 15px 18px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span class="mono" style="font-size: 10.5px; color: var(--muted);">CANONICAL FINALIZED WATERFALL (guide-canonical-v1)</span>
+              <span class="pill mono">DISCOUNT 3% · COUPON 1%</span>
+            </div>
+
+            <svg viewBox="0 0 640 278" width="100%" height="266" xmlns="http://www.w3.org/2000/svg">
+              <!-- Column 1: Pool Funding -->
+              <text x="72" y="18" text-anchor="middle" fill="#494B5C" font-family="JetBrains Mono" font-size="10.5" font-weight="600">01 회차 조성 (4,000)</text>
+              <rect x="20" y="30" width="104" height="148" fill="#181520" />
+              <text x="72" y="100" text-anchor="middle" fill="#FFFFFF" font-family="Pretendard" font-size="13" font-weight="700">선순위 S</text>
+              <text x="72" y="120" text-anchor="middle" fill="#C9D2E7" font-family="JetBrains Mono" font-size="13" font-weight="600">3,000</text>
+              <rect x="20" y="178" width="104" height="52" fill="#8E97AB" />
+              <text x="72" y="201" text-anchor="middle" fill="#FFFFFF" font-family="Pretendard" font-size="12" font-weight="700">후순위 J</text>
+              <text x="72" y="219" text-anchor="middle" fill="#F4F6FA" font-family="JetBrains Mono" font-size="12">1,000</text>
+
+              <line x1="132" y1="130" x2="174" y2="130" stroke="#181520" stroke-width="1.4" />
+              <polygon points="178,130 169,125 169,135" fill="#181520" />
+
+              <!-- Column 2: Cashflow -->
+              <text x="275" y="18" text-anchor="middle" fill="#494B5C" font-family="JetBrains Mono" font-size="10.5" font-weight="600">02 위판·연체 현금흐름</text>
+              <rect x="184" y="30" width="182" height="52" fill="#FFFFFF" stroke="#181520" stroke-width="1" />
+              <text x="196" y="51" fill="#494B5C" font-family="Pretendard" font-size="11.5">할인 선지급 (A = 3,500 × 97%)</text>
+              <text x="196" y="71" fill="#181520" font-family="JetBrains Mono" font-size="14" font-weight="700">− 3,395 dKRW</text>
+
+              <rect x="184" y="92" width="182" height="52" fill="#FFFFFF" stroke="#181520" stroke-width="1" />
+              <text x="196" y="113" fill="#494B5C" font-family="Pretendard" font-size="11.5">만기 회수 (Lot1 전액 + Lot2 일부)</text>
+              <text x="196" y="133" fill="#181520" font-family="JetBrains Mono" font-size="14" font-weight="700">+ 2,500 dKRW</text>
+
+              <rect x="184" y="154" width="182" height="76" fill="#F4F6FA" stroke="#181520" stroke-width="1.6" />
+              <text x="196" y="176" fill="#494B5C" font-family="JetBrains Mono" font-size="10">FINAL POOL CASH (J+S−A+R)</text>
+              <text x="196" y="204" fill="#181520" font-family="JetBrains Mono" font-size="22" font-weight="700">3,105 dKRW</text>
+              <text x="196" y="222" fill="#9B1C1C" font-family="Pretendard" font-size="11" font-weight="600">미수 부도 1,000 발생 (순손실 895)</text>
+
+              <line x1="374" y1="130" x2="416" y2="130" stroke="#181520" stroke-width="1.4" />
+              <polygon points="420,130 411,125 411,135" fill="#181520" />
+
+              <!-- Column 3: Final Settlement Waterfall -->
+              <text x="530" y="18" text-anchor="middle" fill="#494B5C" font-family="JetBrains Mono" font-size="10.5" font-weight="600">03 온체인 워터폴 분배</text>
+              <rect x="428" y="30" width="204" height="106" fill="#181520" />
+              <text x="442" y="54" fill="#C9D2E7" font-family="JetBrains Mono" font-size="10.5">SENIOR POOL (1ST PRIORITY)</text>
+              <text x="442" y="84" fill="#FFFFFF" font-family="JetBrains Mono" font-size="22" font-weight="700">3,030 dKRW</text>
+              <text x="442" y="106" fill="#D4DCEB" font-family="Pretendard" font-size="12">원금 3,000 + 쿠폰 30 (100% 회수)</text>
+              <text x="442" y="124" fill="#C9D2E7" font-family="JetBrains Mono" font-size="10.5">seniorShortfall = 0</text>
+
+              <rect x="428" y="144" width="204" height="86" fill="#F6E2E3" stroke="#ED544D" stroke-width="1.5" />
+              <text x="442" y="166" fill="#9B1C1C" font-family="JetBrains Mono" font-size="10.5" font-weight="700">JUNIOR LOSS ABSORPTION</text>
+              <text x="442" y="192" fill="#9B1C1C" font-family="JetBrains Mono" font-size="20" font-weight="700">손실 925 흡수</text>
+              <text x="442" y="214" fill="#2D283A" font-family="Pretendard" font-size="12">예치 1,000 → 잔여 회수 75 dKRW</text>
+
+              <rect x="20" y="244" width="612" height="28" fill="#181520" />
+              <text x="326" y="262" text-anchor="middle" fill="#F4F6FA" font-family="JetBrains Mono" font-size="11.5" font-weight="600">POST-REDEEM INVARIANT · Vault Balance = 0 · srToken Supply = 0 · Open Receivables = 0</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="col-5" style="display: flex; flex-direction: column; gap: 11px;">
+          <div class="shot-frame">
+            <div class="shot-viewport" style="height: 196px;">
+              <img src="screenshots/live-waterfall-r8.png" alt="실제 워터폴 정산 및 R1-R8 화면" style="height: 196px; object-position: left 18%;" />
+            </div>
+            <div class="shot-caption mono">
+              <span>LIVE UI VERIFICATION</span>
+              <span>VAULT 0 · SUPPLY 0</span>
+            </div>
+          </div>
+
+          <div class="slab" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 14px 18px;">
+            <div style="font-size: 10.5px; color: var(--muted); letter-spacing: 0.08em;" class="mono">INSTITUTIONAL RWA / STO FIT</div>
+            <div class="row-item">
+              <div>
+                <div style="font-weight: 700; font-size: 13px;">회차 단위 풀링으로 발행·관리 비용 절감</div>
+                <div style="font-size: 11.5px; color: var(--muted);">건별 소액 채권 대신 새벽 1회차 풀로 묶어 15일 초단기 기관 사모사채 구조를 실현합니다.</div>
+              </div>
+            </div>
+            <div class="row-item">
+              <div>
+                <div style="font-weight: 700; font-size: 13px;">온체인 확정 정산 해시</div>
+                <div class="mono" style="font-size: 11px; color: var(--muted); line-height: 1.55;">
+                  <div>settle_series · 2zbYhSBW…43M93H (slot 531076914)</div>
+                  <div>redeem_senior · oWScaJCM…rwf3w5YY (slot 531076924)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footbar mono">
+      <span>WATERFALL FORMULA · cash = J + S − A + R · senior_pool = min(cash, S + coupon_cap) · junior_pool = cash − senior_pool</span>
+      <span>06 / 10</span>
+    </footer>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- SLIDE 07: WHY SOLANA & 8-KEY SECURITY ARCHITECTURE -->
+  <!-- ====================================================================== -->
+  <section class="slide">
+    <div class="watermark">8-KEY</div>
+
+    <header class="topbar">
+      <div class="brand">saebyeok <span class="sub">06 // 기술 선택 및 보안 아키텍처 (Solana · 물리 분리 8키)</span></div>
+      <div class="mono">ANCHOR 0.31 · TOKEN-2022 82B · ELF SHA-256 VERIFIED</div>
+    </header>
+
+    <div class="body-area" style="gap: 15px;">
+      <div>
+        <h2 class="slide-title">단일 키 데모를 배제하고 8개 권한 키를 물리적으로 분리했다</h2>
+        <p class="lead">새벽 2시간 동안 집중되는 초 단위 다건 낙찰에는 Solana의 저비용·고속 확정성이 필수이며 모든 역할 서명은 체인 수준에서 교차 검증됩니다.</p>
+      </div>
+
+      <div class="grid-12" style="align-items: stretch;">
+        <div class="col-7">
+          <div class="slab-strong" style="height: 100%; padding: 15px 18px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span class="mono" style="font-size: 10.5px; color: var(--muted);">PHYSICALLY SEPARATED 8-ROLE KEY ARCHITECTURE</span>
+              <span class="pill mono">ZERO SHARED SIGNER</span>
+            </div>
+            <table class="hairline" style="font-size: 11.8px;">
+              <thead>
+                <tr>
+                  <th>역할 키</th>
+                  <th>온체인 권한 범위</th>
+                  <th>Devnet 공개키</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td style="font-weight: 700;">deploy</td><td>프로그램 배포·업그레이드 권한</td><td class="mono">Cf3SVJ…3seW</td></tr>
+                <tr><td style="font-weight: 700;">faucet</td><td>시험용 dKRW 민트 발행 (동결권 null)</td><td class="mono">8QuVGS…Vbzm</td></tr>
+                <tr><td style="font-weight: 700;">operator</td><td>시장·그룹·한도·회차 개설 및 후순위 예치</td><td class="mono">35cB79…6j3u</td></tr>
+                <tr><td style="font-weight: 700;">auctioneer</td><td>낙찰 기록 공동 서명 (단독 실행 불가)</td><td class="mono">4AEwn2…9ZDh</td></tr>
+                <tr><td style="font-weight: 700;">liquidator</td><td>만기+유예 경과 부도 확정 및 워터폴 정산</td><td class="mono">BYuxUA…35U7</td></tr>
+                <tr><td style="font-weight: 700;">buyerA / B</td><td>본인 한도 낙찰 공동 서명 및 어대금 상환</td><td class="mono">Cn8fNs… / 54BYFH…</td></tr>
+                <tr><td style="font-weight: 700;">investor</td><td>선순위 청약(<code class="inline">srToken</code> 1:1) 및 만기 상환</td><td class="mono">6mzArL…VJLQ</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="col-5" style="display: flex; flex-direction: column; gap: 12px;">
+          <div class="slab">
+            <div class="mono" style="font-size: 10.5px; color: var(--muted); margin-bottom: 8px;">WHY SOLANA FOR DAWN AUCTIONS</div>
+            <div class="row-item">
+              <span style="font-weight: 700; font-size: 13px;">확정 속도</span>
+              <span class="mono" style="font-size: 12.5px;">~400ms 블록 · 초 단위 경매 낙찰 대응</span>
+            </div>
+            <div class="row-item">
+              <span style="font-weight: 700; font-size: 13px;">트랜잭션 비용</span>
+              <span class="mono" style="font-size: 12.5px;">건당 5,000~10,000 lamports</span>
+            </div>
+            <div class="row-item">
+              <span style="font-weight: 700; font-size: 13px;">Token-2022 규격</span>
+              <span class="mono" style="font-size: 12.5px;">무확장 82B · freezeAuthority = null</span>
+            </div>
+          </div>
+
+          <div class="slab-ink" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="mono" style="font-size: 10.5px; color: #C9D2E7; letter-spacing: 0.08em;">REPRODUCIBLE BINARY &amp; ACCOUNT PROOF</div>
+            <div class="mono" style="font-size: 11px; line-height: 1.72; color: #F4F6FA;">
+              <div>PROGRAM · 6JNKQmnecZ7nsG8VM5fJxrpp7AUAq7zzUvhQE9aXGRoG</div>
+              <div>MINT · 4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy</div>
+              <div>ELF SIZE · 511,376 bytes (Upgradeable Loader)</div>
+              <div>ELF SHA256 · 364fa9fe70de92610f4da901533f2dd6…87bd62</div>
+            </div>
+            <div style="font-size: 11.5px; color: #C9D2E7;">로컬 빌드 바이너리와 Devnet 온체인 ProgramData ELF 바이트 단위 일치 검증 완료</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footbar mono">
+      <span>SECURITY HARDENING // CONSOLE OPERATOR AUTH (timingSafeEqual) · WALLET READY_TO_SIGN · 0 KEYS IN GIT</span>
+      <span>07 / 10</span>
+    </footer>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- SLIDE 08: ON-CHAIN REVERT PROOF MATRIX (R1–R8) & COLD AUDITS -->
+  <!-- ====================================================================== -->
+  <section class="slide">
+    <div class="watermark">R1–R8</div>
+
+    <header class="topbar">
+      <div class="brand">saebyeok <span class="sub">07 // 온체인 공격 차단 증빙 (R1–R8) 및 다중 모델 감사</span></div>
+      <div class="mono">FINALIZED ON DEVNET · TOKEN DELTA = 0 · FEE-ONLY LAMPORTS</div>
+    </header>
+
+    <div class="body-area" style="gap: 13px;">
+      <div>
+        <h2 class="slide-title">8종 금융·권한 공격을 실제 Devnet 실패 트랜잭션으로 착지시켰다</h2>
+        <p class="lead">로컬 모킹이나 프리플라이트 에러 대신 <code class="inline">skipPreflight: true</code>로 Devnet에 직접 전송해 확정(<code class="inline">finalized</code>)된 8건의 온체인 차단 기록입니다.</p>
+      </div>
+
+      <div class="slab-strong" style="padding: 10px 16px;">
+        <table class="hairline" style="font-size: 11.5px;">
+          <thead>
+            <tr>
+              <th style="width: 6%;">ID</th>
+              <th style="width: 34%;">차단 시나리오</th>
+              <th style="width: 23%;">온체인 커스텀 코드</th>
+              <th style="width: 11%;">확정 슬롯</th>
+              <th style="width: 18%;">Devnet TX 서명</th>
+              <th style="width: 8%; text-align: right;">토큰 Δ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono" style="font-weight: 700;">R1</td>
+              <td>개인 외상 한도 초과 시도</td>
+              <td class="mono" style="color: var(--alert-ink); font-weight: 600;">LineLimitExceeded (6000)</td>
+              <td class="mono">531076572</td>
+              <td class="mono">455My1kc…VroXKpk</td>
+              <td class="mono" style="text-align: right; font-weight: 700;">0</td>
+            </tr>
+            <tr>
+              <td class="mono" style="font-weight: 700;">R2</td>
+              <td>개인 여유 상태의 자금주 연계 한도 초과</td>
+              <td class="mono" style="color: var(--alert-ink); font-weight: 600;">GroupLimitExceeded (6001)</td>
+              <td class="mono">531076581</td>
+              <td class="mono">3W4iB83r…Nbi7n4A</td>
+              <td class="mono" style="text-align: right; font-weight: 700;">0</td>
+            </tr>
+            <tr>
+              <td class="mono" style="font-weight: 700;">R3</td>
+              <td>운영자 키의 구매자 슬롯 대리 서명 사칭</td>
+              <td class="mono" style="color: var(--alert-ink); font-weight: 600;">BuyerMismatch (6003)</td>
+              <td class="mono">531076591</td>
+              <td class="mono">3v4C3D8X…NPkSmvx</td>
+              <td class="mono" style="text-align: right; font-weight: 700;">0</td>
+            </tr>
+            <tr>
+              <td class="mono" style="font-weight: 700;">R4</td>
+              <td>연체로 동결(<code class="inline">Frozen</code>)된 계좌 신규 위판</td>
+              <td class="mono" style="color: var(--alert-ink); font-weight: 600;">LineFrozen (6005)</td>
+              <td class="mono">531076904</td>
+              <td class="mono">4PL7aswD…qncinC6</td>
+              <td class="mono" style="text-align: right; font-weight: 700;">0</td>
+            </tr>
+            <tr>
+              <td class="mono" style="font-weight: 700;">R5</td>
+              <td>만기+유예 경과 전 조기 부도 처리 시도</td>
+              <td class="mono" style="color: var(--alert-ink); font-weight: 600;">NotYetDefaultable (6007)</td>
+              <td class="mono">531076600</td>
+              <td class="mono">3XTmNoW8…18Cwcf4</td>
+              <td class="mono" style="text-align: right; font-weight: 700;">0</td>
+            </tr>
+            <tr>
+              <td class="mono" style="font-weight: 700;">R6</td>
+              <td>회차 선지급 가용 재원(J+S) 초과 낙찰</td>
+              <td class="mono" style="color: var(--alert-ink); font-weight: 600;">SeriesCapacityExceeded (6011)</td>
+              <td class="mono">531076609</td>
+              <td class="mono">4Nxek6Cw…99RFqZEq</td>
+              <td class="mono" style="text-align: right; font-weight: 700;">0</td>
+            </tr>
+            <tr>
+              <td class="mono" style="font-weight: 700;">R7</td>
+              <td>미상환 잔액 초과 상환 시도</td>
+              <td class="mono" style="color: var(--alert-ink); font-weight: 600;">RepayExceedsOutstanding (6010)</td>
+              <td class="mono">531076623</td>
+              <td class="mono">5CSUEXB4…VSughMHn</td>
+              <td class="mono" style="text-align: right; font-weight: 700;">0</td>
+            </tr>
+            <tr>
+              <td class="mono" style="font-weight: 700;">R8</td>
+              <td>회차 정산 완료 전 선순위 조기 상환 시도</td>
+              <td class="mono" style="color: var(--alert-ink); font-weight: 600;">SeriesNotSettled (6006)</td>
+              <td class="mono">531076633</td>
+              <td class="mono">GURi7H9V…r5qw98Z</td>
+              <td class="mono" style="text-align: right; font-weight: 700;">0</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="kpi-strip" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="kpi-cell" style="padding: 11px 16px;">
+          <div class="kpi-label mono">INDEPENDENT CLI TRUTH GATE</div>
+          <div class="kpi-val mono" style="font-size: 19px;">22 / 22 PASSED</div>
+          <div class="kpi-sub">Genesis · ELF SHA256 · IDL · I1–I10 · R1–R8</div>
+        </div>
+        <div class="kpi-cell" style="padding: 11px 16px;">
+          <div class="kpi-label mono">SMART CONTRACT &amp; WEB AUDITS</div>
+          <div class="kpi-val mono" style="font-size: 19px;">P0 = 0 · P1 = 0</div>
+          <div class="kpi-sub">다중 모델(Mythos · Astra · Sol) 콜드 감사 통과</div>
+        </div>
+        <div class="kpi-cell" style="padding: 11px 16px;">
+          <div class="kpi-label mono">VERIFICATION COMMAND</div>
+          <div class="kpi-val mono" style="font-size: 13.5px; padding-top: 3px;">npx tsx scripts/verify-truth-gate.ts</div>
+          <div class="kpi-sub">누구나 공개 저장소에서 10초 내 재검산 가능</div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footbar mono">
+      <span>ALL 8 REJECTIONS VERIFIED FINALIZED · ZERO TOKEN MOVEMENT · ZERO SILENT MOCKING</span>
+      <span>08 / 10</span>
+    </footer>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- SLIDE 09: PRODUCTION CONSOLE & GLOBAL SCALING ROADMAP -->
+  <!-- ====================================================================== -->
+  <section class="slide">
+    <div class="watermark">SCALE</div>
+
+    <header class="topbar">
+      <div class="brand">saebyeok <span class="sub">08 // 실무 콘솔 및 사업 확장 로드맵</span></div>
+      <div class="mono">BUSAN 3,800억 → NATIONAL CO-OPS → GLOBAL WHOLESALE MARKETS</div>
+    </header>
+
+    <div class="body-area" style="gap: 14px;">
+      <div>
+        <h2 class="slide-title">부산공동어시장에서 검증하고 글로벌 수산 경매장으로 확장한다</h2>
+        <p class="lead">실무 콘솔(<code class="inline">/console</code>)은 실제 15일 만기와 4억/88억 한도를 1:1 반영하며 투자자 지갑 직접 서명과 운영자 인증을 엄격히 분리합니다.</p>
+      </div>
+
+      <div class="grid-12" style="align-items: stretch;">
+        <div class="col-7">
+          <div class="shot-frame" style="height: 100%;">
+            <div class="shot-viewport" style="height: 392px;">
+              <img src="screenshots/live-console-final.png" alt="새벽장부 실무 콘솔 화면" style="height: 392px;" />
+            </div>
+            <div class="shot-caption mono">
+              <span>/console // LIVE MARKET DVJ8MP...7MFxA (4억 / 88억 · 15D)</span>
+              <span>PHANTOM / SOLFLARE DIRECT SIGN</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-5" style="display: flex; flex-direction: column; gap: 10px;">
+          <div class="slab" style="padding: 13px 16px;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+              <span class="mono" style="font-size: 10.5px; font-weight: 700;">PHASE 01 · 2026–2027</span>
+              <span class="pill mono">부산 파일럿</span>
+            </div>
+            <div style="font-size: 14.5px; font-weight: 700; margin-bottom: 3px;">부산공동어시장 · 규제 샌드박스 실증</div>
+            <div style="font-size: 11.5px; color: var(--muted);">연 3,800억 위판 원장 병행 가동 및 2027년 2월 STO 법제 시행에 맞춘 기관 사모사채 1호 발행 준비</div>
+          </div>
+
+          <div class="slab" style="padding: 13px 16px;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+              <span class="mono" style="font-size: 10.5px; font-weight: 700;">PHASE 02 · 2027–2028</span>
+              <span class="pill mono">국내 확산</span>
+            </div>
+            <div style="font-size: 14.5px; font-weight: 700; margin-bottom: 3px;">전국 수협 산지 위판장 · 농수산물 도매시장</div>
+            <div style="font-size: 11.5px; color: var(--muted);">동일한 당일 선지급·단기 외상 구조를 가진 전국 산지 공판장 표준 한도·회차 엔진 보급</div>
+          </div>
+
+          <div class="slab" style="padding: 13px 16px;">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+              <span class="mono" style="font-size: 10.5px; font-weight: 700;">PHASE 03 · 2028+</span>
+              <span class="pill mono">글로벌 수산 RWA</span>
+            </div>
+            <div style="font-size: 14.5px; font-weight: 700; margin-bottom: 3px;">일본 도요스 · 동남아·유럽 도매 경매장</div>
+            <div style="font-size: 11.5px; color: var(--muted);">해외 경매장 외상채권 풀링 및 글로벌 기관 유동성 공급 인프라 확장</div>
+          </div>
+
+          <div class="slab" style="padding: 10px 14px; font-size: 11px; color: var(--muted); background: rgba(24,21,32,0.04);">
+            <strong style="color: var(--ink);">운영 경계 고지</strong> · 본 구현은 부산공동어시장 공식 제휴 서비스가 아닌 Solana Devnet 실증 프로토콜이며 시험용 <code class="inline">dKRW</code>를 사용합니다.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footbar mono">
+      <span>REGULATORY BOUNDARY // 2027.02 STO ACT &amp; SANDBOX COMPLIANCE REQUIRED FOR PRODUCTION ISSUANCE</span>
+      <span>09 / 10</span>
+    </footer>
+  </section>
+
+  <!-- ====================================================================== -->
+  <!-- SLIDE 10: CLOSING & LIVE QR VERIFICATION -->
+  <!-- ====================================================================== -->
+  <section class="slide">
+    <div class="watermark">VERIFY</div>
+
+    <header class="topbar">
+      <div class="brand">saebyeok <span class="sub">09 // 지금 바로 라이브 검증</span></div>
+      <div class="mono">ZERO LOGIN · REAL SOLANA DEVNET · OPEN SOURCE</div>
+    </header>
+
+    <div class="body-area">
+      <div class="grid-12" style="align-items: center;">
+        <div class="col-7" style="padding-right: 16px;">
+          <p class="eyebrow mono">INSTANT LIVE VERIFICATION</p>
+          <h1 class="hero-title" style="font-size: 46px; margin-bottom: 14px;">지금 휴대폰 카메라로<br/>온체인 원장을 직접<br/>실행해 보십시오</h1>
+          <p class="lead" style="margin-bottom: 22px;">
+            웹과 모바일 모두 로그인 없이 열리며 클릭 한 번으로 실제 Solana Devnet에서 3중 한도 차단과 선·후순위 워터폴 0원 마감을 검증할 수 있습니다.
+          </p>
+
+          <div class="slab-strong" style="padding: 16px 20px;">
+            <div class="row-item">
+              <span class="mono" style="font-size: 11px; color: var(--muted);">LIVE WEB</span>
+              <span class="mono" style="font-size: 14px; font-weight: 700;">https://saebyeok-ledger.vercel.app</span>
+            </div>
+            <div class="row-item">
+              <span class="mono" style="font-size: 11px; color: var(--muted);">MOBILE TERMINAL</span>
+              <span class="mono" style="font-size: 14px; font-weight: 700;">https://saebyeok-ledger.vercel.app/mobile</span>
+            </div>
+            <div class="row-item">
+              <span class="mono" style="font-size: 11px; color: var(--muted);">GITHUB REPO</span>
+              <span class="mono" style="font-size: 14px; font-weight: 700;">https://github.com/jungjipdo/saebyeok-ledger</span>
+            </div>
+            <div class="row-item">
+              <span class="mono" style="font-size: 11px; color: var(--muted);">PROGRAM ID</span>
+              <span class="mono" style="font-size: 12.5px; font-weight: 600;">6JNKQmnecZ7nsG8VM5fJxrpp7AUAq7zzUvhQE9aXGRoG</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-5" style="display: flex; flex-direction: column; align-items: center;">
+          <div class="slab-strong" style="padding: 26px 28px; text-align: center; width: 100%; max-width: 390px;">
+            <div class="mono" style="font-size: 11px; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 14px;">SCAN TO OPEN MOBILE FIELD TERMINAL</div>
+            <div style="background: #FFFFFF; border: 1px solid var(--ink); padding: 15px; display: inline-block; margin-bottom: 14px;">
+              <svg height="212" width="212" viewBox="0 0 31 31" role="img" aria-label="saebyeok-ledger.vercel.app/mobile QR">
+                <path fill="#FFFFFF" d="M0,0 h31v31H0z" shape-rendering="crispEdges"></path>
+                <path fill="#181520" d="M1 1h7v1H1zM14 1h1v1H14zM17 1h1v1H17zM20 1h2v1H20zM23,1 h7v1H23zM1 2h1v1H1zM7 2h1v1H7zM10 2h1v1H10zM12 2h1v1H12zM14 2h6v1H14zM21 2h1v1H21zM23 2h1v1H23zM29,2 h1v1H29zM1 3h1v1H1zM3 3h3v1H3zM7 3h1v1H7zM9 3h1v1H9zM11 3h1v1H11zM15 3h3v1H15zM19 3h1v1H19zM21 3h1v1H21zM23 3h1v1H23zM25 3h3v1H25zM29,3 h1v1H29zM1 4h1v1H1zM3 4h3v1H3zM7 4h1v1H7zM9 4h1v1H9zM12 4h4v1H12zM18 4h2v1H18zM23 4h1v1H23zM25 4h3v1H25zM29,4 h1v1H29zM1 5h1v1H1zM3 5h3v1H3zM7 5h1v1H7zM9 5h2v1H9zM12 5h1v1H12zM17 5h5v1H17zM23 5h1v1H23zM25 5h3v1H25zM29,5 h1v1H29zM1 6h1v1H1zM7 6h1v1H7zM9 6h1v1H9zM12 6h1v1H12zM14 6h1v1H14zM16 6h3v1H16zM21 6h1v1H21zM23 6h1v1H23zM29,6 h1v1H29zM1 7h7v1H1zM9 7h1v1H9zM11 7h1v1H11zM13 7h1v1H13zM15 7h1v1H15zM17 7h1v1H17zM19 7h1v1H19zM21 7h1v1H21zM23,7 h7v1H23zM9 8h2v1H9zM12 8h2v1H12zM17 8h1v1H17zM19 8h3v1H19zM1 9h1v1H1zM3 9h5v1H3zM12 9h1v1H12zM14 9h2v1H14zM18 9h1v1H18zM23 9h5v1H23zM1 10h2v1H2zM5 10h1v1H5zM8 10h1v1H8zM11 10h1v1H11zM14 10h1v1H14zM20 10h2v1H20zM23 10h3v1H23zM29,10 h1v1H29zM1 11h1v1H1zM5 11h4v1H5zM16 11h1v1H16zM18 11h1v1H18zM22 11h2v1H22zM1 12h1v1H1zM6 12h1v1H6zM9 12h1v1H9zM15 12h2v1H15zM19 12h1v1H19zM21 12h1v1H21zM25 12h2v1H25zM28 12h1v1H28zM2 13h4v1H2zM7 13h1v1H7zM9 13h1v1H9zM13 13h6v1H13zM26 13h2v1H26zM1 14h2v1H1zM4 14h1v1H4zM9 14h1v1H9zM11 14h1v1H11zM14 14h1v1H14zM17 14h1v1H17zM19 14h7v1H19zM29,14 h1v1H29zM1 15h1v1H1zM4 15h2v1H4zM7 15h4v1H7zM12 15h2v1H12zM15 15h2v1H15zM21 15h1v1H21zM24 15h4v1H24zM1 16h3v1H1zM5 16h2v1H5zM9 16h1v1H9zM11 16h3v1H11zM16 16h1v1H16zM21 16h1v1H21zM24 16h2v1H24zM28 16h1v1H28zM1 17h1v1H1zM4 17h1v1H4zM7 17h2v1H7zM10 17h1v1H10zM12 17h7v1H12zM26 17h2v1H26zM1 18h3v1H1zM6 18h1v1H6zM8 18h1v1H8zM12 18h1v1H12zM17 18h1v1H17zM20 18h6v1H20zM27 18h1v1H27zM29,18 h1v1H29zM1 19h1v1H1zM4 19h2v1H4zM7 19h1v1H7zM9 19h3v1H9zM15 19h5v1H15zM23 19h3v1H23zM27 19h1v1H27zM1 20h1v1H1zM4 20h1v1H4zM6 20h1v1H6zM13 20h1v1H13zM15 20h2v1H15zM19 20h1v1H19zM21 20h1v1H21zM23 20h1v1H23zM25 20h1v1H25zM28 20h1v1H28zM1 21h1v1H1zM3 21h1v1H3zM6 21h4v1H6zM16 21h1v1H16zM18 21h1v1H18zM20 21h6v1H20zM27,21 h3v1H27zM9 22h4v1H9zM14 22h1v1H14zM17 22h1v1H17zM19 22h1v1H19zM21 22h1v1H21zM25,22 h5v1H25zM1 23h7v1H1zM10 23h1v1H10zM13 23h4v1H13zM18 23h4v1H18zM23 23h1v1H23zM25 23h3v1H25zM1 24h1v1H1zM7 24h1v1H7zM9 24h6v1H9zM17 24h1v1H17zM20 24h2v1H20zM25 24h1v1H25zM1 25h1v1H1zM3 25h3v1H3zM7 25h1v1H7zM9 25h3v1H9zM13 25h1v1H13zM15 25h1v1H15zM18 25h1v1H18zM21 25h5v1H21zM27,25 h3v1H27zM1 26h1v1H1zM3 26h3v1H3zM7 26h1v1H7zM9 26h2v1H9zM12 26h2v1H12zM19 26h2v1H19zM26,26 h4v1H26zM1 27h1v1H1zM3 27h3v1H3zM7 27h1v1H7zM9 27h1v1H9zM11 27h2v1H11zM15 27h2v1H15zM20 27h9v1H20zM1 28h1v1H1zM7 28h1v1H7zM10 28h1v1H10zM12 28h2v1H12zM15 28h3v1H15zM21 28h4v1H21zM26 28h1v1H26zM28 28h1v1H28zM1 29h7v1H1zM9 29h1v1H9zM11 29h1v1H11zM13 29h2v1H13zM18 29h1v1H18zM23 29h1v1H23zM25 29h3v1H25z" shape-rendering="crispEdges"></path>
+              </svg>
+            </div>
+            <div style="font-size: 14px; font-weight: 700; margin-bottom: 4px;">새벽장부 모바일 현장 단말</div>
+            <div class="mono" style="font-size: 11px; color: var(--muted);">14/14 정상 확정 · 8/8 차단 확정 · Vault 0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="footbar mono">
+      <span>SAEBYEOK LEDGER // BUSAN BLOCKCHAIN HACKATHON 2026 · TRACK 01 BUSAN RWA</span>
+      <span>10 / 10</span>
+    </footer>
+  </section>
+
+</body>
+</html>

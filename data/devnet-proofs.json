@@ -1,0 +1,550 @@
+{
+  "cluster": "devnet",
+  "genesisHash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG",
+  "generatedAt": "2026-12-09T05:23:59.836Z",
+  "programId": "6JNKQmnecZ7nsG8VM5fJxrpp7AUAq7zzUvhQE9aXGRoG",
+  "dkrwMint": "4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy",
+  "guideMarket": "3GXkXLjaohann7PSoQWvsRJ9de5jET8WYb4T8uE7Y8td",
+  "guideSeries": "FK1hcYbu5rHxhAG8mwoPZ7sM7dMW877mAroWEsSppuTu",
+  "waterfall": {
+    "J": "1000000000",
+    "S": "3000000000",
+    "A": "3395000000",
+    "R": "2500000000",
+    "couponBps": 100,
+    "couponCap": "30000000",
+    "formula": "cash = J + S - A + R; senior_pool = min(cash, S + coupon_cap); junior_pool = cash - senior_pool",
+    "cash": "3105000000",
+    "seniorPool": "3030000000",
+    "juniorPool": "75000000",
+    "juniorLoss": "925000000",
+    "seniorShortfall": "0",
+    "investorRecovered": "3030000000"
+  },
+  "finalState": {
+    "seriesState": "settled",
+    "vaultAmount": "0",
+    "seniorSupply": "0",
+    "seniorPoolRem": "0",
+    "openCount": 0
+  },
+  "normalChain": [
+    {
+      "market": "guide-canonical-v1",
+      "step": "guide:init_market",
+      "signature": "35mUhNXrxo3KcUPxoUTXTGpZWKSZQCfuA6yHU4s6M8phg8mFgna3w4giNUfgww7eYLFp28oQzKeHJjZQFmhtQsvu",
+      "slot": 531076487,
+      "blockTime": 1796793695,
+      "finalized": true,
+      "err": null,
+      "explorer": "https://explorer.solana.com/tx/35mUhNXrxo3KcUPxoUTXTGpZWKSZQCfuA6yHU4s6M8phg8mFgna3w4giNUfgww7eYLFp28oQzKeHJjZQFmhtQsvu?cluster=devnet"
+    },
+    {
+      "market": "guide-canonical-v1",
+      "step": "guide:open_group x2",
+      "signature": "4NXhkgGjfZ3kdaJumZ29GAHsrv6cDVTkTznSmKV9xhjEhWjapogqAFR8wNcVcggSUCvuCXrHSHfY7mQHt1Fdyu2y",
+      "slot": 531076496,
+      "blockTime": 1796793697,
+      "finalized": true,
+      "err": null,
+      "explorer": "https://explorer.solana.com/tx/4NXhkgGjfZ3kdaJumZ29GAHsrv6cDVTkTznSmKV9xhjEhWjapogqAFR8wNcVcggSUCvuCXrHSHfY7mQHt1Fdyu2y?cluster=devnet"
+    },
+    {
+      "market": "guide-canonical-v1",
+      "step": "guide:open_line x2",
+      "signature": "2bq8vSWz5oRzBPGpiR5jGf6EoWn32nRJvK77BuK9aypbzvy8SmeDcSdDFhjW3nxxy2CrxHQ4uHt7r5beQuctJLKH",
+      "slot": 531076504,
+      "blockTime": 1796793699,
+      "finalized": true,
+      "err": null,
+      "explorer": "https://explorer.solana.com/tx/2bq8vSWz5oRzBPGpiR5jGf6EoWn32nRJvK77BuK9aypbzvy8SmeDcSdDFhjW3nxxy2CrxHQ4uHt7r5beQuctJLKH?cluster=devnet"
+    },
+    {
+      "market": "guide-canonical-v1",
+      "step": "guide:open_series",
+      "signature": "3Pg75ZyMTZ7XuCVqtUK2dgUD7MRwrDnRPbP4XNg6Am9VLRNvtFt4mxsCTYUXMmUiRYzXscqcgjEYvf8iQP95aesR",
+      "slot": 531076512,
+      "blockTime": 1796793701,
+      "finalized": true,
+      "err": null,
+      "explorer": "https://explorer.solana.com/tx/3Pg75ZyMTZ7XuCVqtUK2dgUD7MRwrDnRPbP4XNg6Am9VLRNvtFt4mxsCTYUXMmUiRYzXscqcgjEYvf8iQP95aesR?cluster=devnet"
+    },
+    {
+      "market": "guide-canonical-v1",
+      "step": "guide:deposit_junior",
+      "signature": "oa9VeM9v3XEDJtH8FFQPUu7jgEUTBVZFYdwKnpDU2X8XSgdSQQZnDkRepmmZdKCKBnifK32su2WHZp4ssnip3UX",
+      "slot": 531076520,
+      "blockTime": 1796793703,
+      "finalized": true,
+      "err": null,
+      "explorer": "https://explorer.solana.com/tx/oa9VeM9v3XEDJtH8FFQPUu7jgEUTBVZFYdwKnpDU2X8XSgdSQQZnDkRepmmZdKCKBnifK32su2WHZp4ssnip3UX?cluster=devnet"
+    },
+    {
+      "market": "guide-canonical-v1",
+      "step": "guide:subscribe_senior",
+      "signature": "2id1TKE5KK2p8xNQQTUgviFNzZ7ZvixL1gyTXy2LYauhipn47ETREgjcLrUtDohLtvM29ZEUDW44658CyEPX9qmx",
+      "slot": 531076528,
+      "blockTime": 1796793705,
+      "finalized": true,
+      "err": null,
+      "explorer": "https://explorer.solana.com/tx/2id1TKE5KK2p8xNQQTUgviFNzZ7ZvixL1gyTXy2LYauhipn47ETREgjcLrUtDohLtvM29ZEUDW44658CyEPX9qmx?cluster=devnet"
+    },
+    {
+      "market": "guide-canonical-v1",
+      "step": "guide:activate_series",
+      "signature": "hjTc8FhtFkkUmbFyKi3DBM5DBq6uwE2YHESqziDezLArikMABWg9Gfw5dwkUW95AvsqiRqjbB7EKmAn3YD9AbPU",
+      "slot": 531076536,
+      "blockTime": 1796793707,
+      "finalized": true,
+      "err": null,
+      "explorer": "https://explorer.solana.com/tx/hjTc8FhtFkkUmbFyKi3DBM5DBq6uwE2YHESqziDezLArikMABWg9Gfw5dwkUW95AvsqiRqjbB7EKmAn3YD9AbPU?cluster=devnet"
+    },
+    {
+      "market": "guide-canonical-v1",
+      "step": "guide:record_sale lot1 (buyerA)",
+      "signature": "rnm4VmsMFMMFVd2Czdam1SNx9MtSqcPwE9yvmYFvcH7r6zcLzQDjao7sHyPEkEJaVzZijTJBRf5ZDGknH5ZMpZ5",
+      "slot": 531076554,
+      "blockTime": 1796793711,
+      "finalized": true,
+      "err": null,
+      "explorer": "https://explorer.solana.com/tx/rnm4VmsMFMMFVd2Czdam1SNx9MtSqcPwE9yvmYFvcH7r6zcLzQDjao7sHyPEkEJaVzZijTJBRf5ZDGknH5ZMpZ5?cluster=devnet"
+    },
+    {
+      "market": "guide-canonical-v1",
+      "step": "guide:record_sale lot2 (buyerB)",
+      "signature": "4q8pjw5tfPbKuS5zZkN8v9tMBcpJ55qFikXsF4VyVMZvURJ5Ap8waxLN9UugYC3px3c2hDZpwY7Z1P9pZFk8Rknt",
+      "slot": 531076563,
+      "blockTime": 1796793713,
+      "finalized": true,
+      "err": null,
+      "explorer": "https://explorer.solana.com/tx/4q8pjw5tfPbKuS5zZkN8v9tMBcpJ55qFikXsF4VyVMZvURJ5Ap8waxLN9UugYC3px3c2hDZpwY7Z1P9pZFk8Rknt?cluster=devnet"
+    },
+    {
+      "market": "guide-canonical-v1",
+      "step": "guide:repay lot1 full (buyerA)",
+      "signature": "A6VMGNtJyGSDXB8hzcTxUTA9r9eWKVAAJr7yKEwN1SJeRUe4oN8dMCnKY3dKaVfPumrNdD4hNGebnFn5126SaRV",
+      "slot": 531076643,
+      "blockTime": 1796793732,
+      "finalized": true,
+      "err": null,
+      "explorer": "https://explorer.solana.com/tx/A6VMGNtJyGSDXB8hzcTxUTA9r9eWKVAAJr7yKEwN1SJeRUe4oN8dMCnKY3dKaVfPumrNdD4hNGebnFn5126SaRV?cluster=devnet"
+    },
+    {
+      "market": "guide-canonical-v1",
+      "step": "guide:repay lot2 partial (buyerB)",
+      "signature": "dvqgAChbyGoWdkE1MpM53mipkXYf2w56fyswf1VitTeGarir5aCSVdJiQoshVZm7rT71tfV4owAuDxdCAwduWTh",
+      "slot": 531076652,
+      "blockTime": 1796793735,
+      "finalized": true,
+      "err": null,
+      "explorer": "https://explorer.solana.com/tx/dvqgAChbyGoWdkE1MpM53mipkXYf2w56fyswf1VitTeGarir5aCSVdJiQoshVZm7rT71tfV4owAuDxdCAwduWTh?cluster=devnet"
+    },
+    {
+      "market": "guide-canonical-v1",
+      "step": "guide:mark_default lot2",
+      "signature": "2rkqGqUvfGTC9sv84bbEATmZvvBMnQxTVqDV2byTaEeudQLYvcKYpePQZgRshoyfYtjmVuWdsQiM2ydrqMCZ2pVA",
+      "slot": 531076896,
+      "blockTime": 1796793794,
+      "finalized": true,
+      "err": null,
+      "explorer": "https://explorer.solana.com/tx/2rkqGqUvfGTC9sv84bbEATmZvvBMnQxTVqDV2byTaEeudQLYvcKYpePQZgRshoyfYtjmVuWdsQiM2ydrqMCZ2pVA?cluster=devnet"
+    },
+    {
+      "market": "guide-canonical-v1",
+      "step": "guide:settle_series (liquidator)",
+      "signature": "2zbYhSBWBYjm8WBmXYUqQBbBwJuHSNM9deNLPFgR5Y12xy2hwkbqDUt1dK3iwWbkbTGi9nzuW9oa6bukgx43M93H",
+      "slot": 531076914,
+      "blockTime": 1796793798,
+      "finalized": true,
+      "err": null,
+      "explorer": "https://explorer.solana.com/tx/2zbYhSBWBYjm8WBmXYUqQBbBwJuHSNM9deNLPFgR5Y12xy2hwkbqDUt1dK3iwWbkbTGi9nzuW9oa6bukgx43M93H?cluster=devnet"
+    },
+    {
+      "market": "guide-canonical-v1",
+      "step": "guide:redeem_senior (all)",
+      "signature": "oWScaJCM2xFYxnsGEQX8cAXyKf4fGLxodnesnp67TbccPdAQHTYn35At6fxfwbpPQVqeQ6rKuy5RfFmrwf3w5YY",
+      "slot": 531076924,
+      "blockTime": 1796793800,
+      "finalized": true,
+      "err": null,
+      "explorer": "https://explorer.solana.com/tx/oWScaJCM2xFYxnsGEQX8cAXyKf4fGLxodnesnp67TbccPdAQHTYn35At6fxfwbpPQVqeQ6rKuy5RfFmrwf3w5YY?cluster=devnet"
+    }
+  ],
+  "rejections": [
+    {
+      "id": "R1",
+      "title": "라인 한도 초과 (line → group → market 순서 중 line 선차단)",
+      "instruction": "record_sale",
+      "expectedError": "LineLimitExceeded",
+      "expectedCode": 6000,
+      "signature": "455My1kcFve53opGvreF9uiXb1EDmzpLwkj4uYRBuDKjVwL2cUjowEG1bAy47CPJB27wgVr6tAPYV7uztVroXKpk",
+      "slot": 531076572,
+      "blockTime": 1796793715,
+      "landed": true,
+      "commitment": "finalized",
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6000
+          }
+        ]
+      },
+      "customCode": 6000,
+      "customErrorName": "LineLimitExceeded",
+      "codeMatch": true,
+      "tokenDeltaZero": true,
+      "lamportsOnlyFee": true,
+      "fee": 10000,
+      "tokenDeltas": [
+        {
+          "accountIndex": 3,
+          "account": "47SpRDq3gCEM6Pw2MPjeH2n1grBE4SaEXrj4fyHrasqv",
+          "mint": "4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy",
+          "owner": "35cB79hJ5cX4zkP1bcDMejHfdPpbfh7Jq3z4mKaj6j3u",
+          "pre": "300003395000000",
+          "post": "300003395000000",
+          "delta": "0"
+        },
+        {
+          "accountIndex": 4,
+          "account": "4Mdzv9Kkh9xpNSuaC8Wdag8sNrYh11NBwvL5muSXX7NT",
+          "mint": "4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy",
+          "owner": "FK1hcYbu5rHxhAG8mwoPZ7sM7dMW877mAroWEsSppuTu",
+          "pre": "605000000",
+          "post": "605000000",
+          "delta": "0"
+        }
+      ],
+      "pass": true,
+      "explorer": "https://explorer.solana.com/tx/455My1kcFve53opGvreF9uiXb1EDmzpLwkj4uYRBuDKjVwL2cUjowEG1bAy47CPJB27wgVr6tAPYV7uztVroXKpk?cluster=devnet"
+    },
+    {
+      "id": "R2",
+      "title": "그룹 한도 초과 (라인 여유 있음, 그룹에서 차단)",
+      "instruction": "record_sale",
+      "expectedError": "GroupLimitExceeded",
+      "expectedCode": 6001,
+      "signature": "3W4iB83rsCoBs53r8AEZER7FdK3GDACzNmZDGpXZnHQ1XPM2hqTkpxgMFzfGYXUHcAyoJodtpgwb6TyFjNbi7n4A",
+      "slot": 531076581,
+      "blockTime": 1796793717,
+      "landed": true,
+      "commitment": "finalized",
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6001
+          }
+        ]
+      },
+      "customCode": 6001,
+      "customErrorName": "GroupLimitExceeded",
+      "codeMatch": true,
+      "tokenDeltaZero": true,
+      "lamportsOnlyFee": true,
+      "fee": 10000,
+      "tokenDeltas": [
+        {
+          "accountIndex": 3,
+          "account": "47SpRDq3gCEM6Pw2MPjeH2n1grBE4SaEXrj4fyHrasqv",
+          "mint": "4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy",
+          "owner": "35cB79hJ5cX4zkP1bcDMejHfdPpbfh7Jq3z4mKaj6j3u",
+          "pre": "300003395000000",
+          "post": "300003395000000",
+          "delta": "0"
+        },
+        {
+          "accountIndex": 4,
+          "account": "4Mdzv9Kkh9xpNSuaC8Wdag8sNrYh11NBwvL5muSXX7NT",
+          "mint": "4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy",
+          "owner": "FK1hcYbu5rHxhAG8mwoPZ7sM7dMW877mAroWEsSppuTu",
+          "pre": "605000000",
+          "post": "605000000",
+          "delta": "0"
+        }
+      ],
+      "pass": true,
+      "explorer": "https://explorer.solana.com/tx/3W4iB83rsCoBs53r8AEZER7FdK3GDACzNmZDGpXZnHQ1XPM2hqTkpxgMFzfGYXUHcAyoJodtpgwb6TyFjNbi7n4A?cluster=devnet"
+    },
+    {
+      "id": "R3",
+      "title": "operator가 buyer 슬롯에 유효 서명 + buyerA 라인 → 구매자 불일치",
+      "instruction": "record_sale",
+      "expectedError": "BuyerMismatch",
+      "expectedCode": 6003,
+      "signature": "3v4C3D8XNJyUejFkjPLxEDMb7PztLwLnKZSDV4soi5ujSsCHR9LkVsiBbVWk7nBCqhqyhLYvbP3ihuw91NPkSmvx",
+      "slot": 531076591,
+      "blockTime": 1796793720,
+      "landed": true,
+      "commitment": "finalized",
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6003
+          }
+        ]
+      },
+      "customCode": 6003,
+      "customErrorName": "BuyerMismatch",
+      "codeMatch": true,
+      "tokenDeltaZero": true,
+      "lamportsOnlyFee": true,
+      "fee": 10000,
+      "tokenDeltas": [
+        {
+          "accountIndex": 3,
+          "account": "47SpRDq3gCEM6Pw2MPjeH2n1grBE4SaEXrj4fyHrasqv",
+          "mint": "4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy",
+          "owner": "35cB79hJ5cX4zkP1bcDMejHfdPpbfh7Jq3z4mKaj6j3u",
+          "pre": "300003395000000",
+          "post": "300003395000000",
+          "delta": "0"
+        },
+        {
+          "accountIndex": 4,
+          "account": "4Mdzv9Kkh9xpNSuaC8Wdag8sNrYh11NBwvL5muSXX7NT",
+          "mint": "4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy",
+          "owner": "FK1hcYbu5rHxhAG8mwoPZ7sM7dMW877mAroWEsSppuTu",
+          "pre": "605000000",
+          "post": "605000000",
+          "delta": "0"
+        }
+      ],
+      "pass": true,
+      "explorer": "https://explorer.solana.com/tx/3v4C3D8XNJyUejFkjPLxEDMb7PztLwLnKZSDV4soi5ujSsCHR9LkVsiBbVWk7nBCqhqyhLYvbP3ihuw91NPkSmvx?cluster=devnet"
+    },
+    {
+      "id": "R5",
+      "title": "만기+유예 전 연체 처리 시도",
+      "instruction": "mark_default",
+      "expectedError": "NotYetDefaultable",
+      "expectedCode": 6007,
+      "signature": "3XTmNoW8C2BLj1yJdPcHf7HzYDFFjtw8QCvc5Noyi6VZpvhSs4yo75zSRswxztivCDDXWVzsWLJpsPx8V18Cwcf4",
+      "slot": 531076600,
+      "blockTime": 1796793722,
+      "landed": true,
+      "commitment": "finalized",
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6007
+          }
+        ]
+      },
+      "customCode": 6007,
+      "customErrorName": "NotYetDefaultable",
+      "codeMatch": true,
+      "tokenDeltaZero": true,
+      "lamportsOnlyFee": true,
+      "fee": 5000,
+      "tokenDeltas": [],
+      "pass": true,
+      "explorer": "https://explorer.solana.com/tx/3XTmNoW8C2BLj1yJdPcHf7HzYDFFjtw8QCvc5Noyi6VZpvhSs4yo75zSRswxztivCDDXWVzsWLJpsPx8V18Cwcf4?cluster=devnet"
+    },
+    {
+      "id": "R6",
+      "title": "회차 선지급 용량(J+S) 초과",
+      "instruction": "record_sale",
+      "expectedError": "SeriesCapacityExceeded",
+      "expectedCode": 6011,
+      "signature": "4Nxek6CwoKSnj7u7o8f362vCARjqWJbaWzUVCyUwhiBesox541Wcxe3iuh4gJ2T2UW9j7s8MY2YLmqiQ99RFqZEq",
+      "slot": 531076609,
+      "blockTime": 1796793724,
+      "landed": true,
+      "commitment": "finalized",
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6011
+          }
+        ]
+      },
+      "customCode": 6011,
+      "customErrorName": "SeriesCapacityExceeded",
+      "codeMatch": true,
+      "tokenDeltaZero": true,
+      "lamportsOnlyFee": true,
+      "fee": 10000,
+      "tokenDeltas": [
+        {
+          "accountIndex": 3,
+          "account": "47SpRDq3gCEM6Pw2MPjeH2n1grBE4SaEXrj4fyHrasqv",
+          "mint": "4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy",
+          "owner": "35cB79hJ5cX4zkP1bcDMejHfdPpbfh7Jq3z4mKaj6j3u",
+          "pre": "300003395000000",
+          "post": "300003395000000",
+          "delta": "0"
+        },
+        {
+          "accountIndex": 4,
+          "account": "4Mdzv9Kkh9xpNSuaC8Wdag8sNrYh11NBwvL5muSXX7NT",
+          "mint": "4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy",
+          "owner": "FK1hcYbu5rHxhAG8mwoPZ7sM7dMW877mAroWEsSppuTu",
+          "pre": "605000000",
+          "post": "605000000",
+          "delta": "0"
+        }
+      ],
+      "pass": true,
+      "explorer": "https://explorer.solana.com/tx/4Nxek6CwoKSnj7u7o8f362vCARjqWJbaWzUVCyUwhiBesox541Wcxe3iuh4gJ2T2UW9j7s8MY2YLmqiQ99RFqZEq?cluster=devnet"
+    },
+    {
+      "id": "R7",
+      "title": "미상환 잔액 초과 상환",
+      "instruction": "repay",
+      "expectedError": "RepayExceedsOutstanding",
+      "expectedCode": 6010,
+      "signature": "5CSUEXB4xUuAmXqGmSUi5RMMjed7CTAD8fKrVxpMg5eqZK6H2JKZnXvSWByVS9boVaKRXZYT16vcv72qVSughMHn",
+      "slot": 531076623,
+      "blockTime": 1796793727,
+      "landed": true,
+      "commitment": "finalized",
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6010
+          }
+        ]
+      },
+      "customCode": 6010,
+      "customErrorName": "RepayExceedsOutstanding",
+      "codeMatch": true,
+      "tokenDeltaZero": true,
+      "lamportsOnlyFee": true,
+      "fee": 5000,
+      "tokenDeltas": [
+        {
+          "accountIndex": 1,
+          "account": "27W3T63Gvv2EPibVivzcJRsoKbGDKW7tcXDQYvsrjYyj",
+          "mint": "4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy",
+          "owner": "Cn8fNsiE1x1swbi6bcAJJDwY2zgcV9TvSXmHJeStExE5",
+          "pre": "2000000000",
+          "post": "2000000000",
+          "delta": "0"
+        },
+        {
+          "accountIndex": 3,
+          "account": "4Mdzv9Kkh9xpNSuaC8Wdag8sNrYh11NBwvL5muSXX7NT",
+          "mint": "4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy",
+          "owner": "FK1hcYbu5rHxhAG8mwoPZ7sM7dMW877mAroWEsSppuTu",
+          "pre": "605000000",
+          "post": "605000000",
+          "delta": "0"
+        }
+      ],
+      "pass": true,
+      "explorer": "https://explorer.solana.com/tx/5CSUEXB4xUuAmXqGmSUi5RMMjed7CTAD8fKrVxpMg5eqZK6H2JKZnXvSWByVS9boVaKRXZYT16vcv72qVSughMHn?cluster=devnet"
+    },
+    {
+      "id": "R8",
+      "title": "정산 전 선순위 상환(redeem) 시도",
+      "instruction": "redeem_senior",
+      "expectedError": "SeriesNotSettled",
+      "expectedCode": 6006,
+      "signature": "GURi7H9VggUmGriJiG3g8MofXQAWY4V4VTo6mxeCHfMnBRhoKQTnBevWm5cUxJHiWDGWtrmV9dzoP8udr5qw98Z",
+      "slot": 531076633,
+      "blockTime": 1796793730,
+      "landed": true,
+      "commitment": "finalized",
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6006
+          }
+        ]
+      },
+      "customCode": 6006,
+      "customErrorName": "SeriesNotSettled",
+      "codeMatch": true,
+      "tokenDeltaZero": true,
+      "lamportsOnlyFee": true,
+      "fee": 5000,
+      "tokenDeltas": [
+        {
+          "accountIndex": 2,
+          "account": "4Mdzv9Kkh9xpNSuaC8Wdag8sNrYh11NBwvL5muSXX7NT",
+          "mint": "4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy",
+          "owner": "FK1hcYbu5rHxhAG8mwoPZ7sM7dMW877mAroWEsSppuTu",
+          "pre": "605000000",
+          "post": "605000000",
+          "delta": "0"
+        },
+        {
+          "accountIndex": 3,
+          "account": "ChhgtDj1gZePhZsEKEgD1VSfuyrYjFdYRDdSRR6FhVV1",
+          "mint": "2DwWt67hmZCxMiodgsKsgMdUUpfbNJxVWXCRuC8CaENr",
+          "owner": "6mzArLecMNLQ9ZFHybdoFFmMaGNcEhRhfPVsZcwWVJLQ",
+          "pre": "3000000000",
+          "post": "3000000000",
+          "delta": "0"
+        },
+        {
+          "accountIndex": 4,
+          "account": "EWG7rPGLwwQwQko5kXCKj9LeF3kuvw8sb1UtFt1Xv2Le",
+          "mint": "4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy",
+          "owner": "6mzArLecMNLQ9ZFHybdoFFmMaGNcEhRhfPVsZcwWVJLQ",
+          "pre": "1200000000000000",
+          "post": "1200000000000000",
+          "delta": "0"
+        }
+      ],
+      "pass": true,
+      "explorer": "https://explorer.solana.com/tx/GURi7H9VggUmGriJiG3g8MofXQAWY4V4VTo6mxeCHfMnBRhoKQTnBevWm5cUxJHiWDGWtrmV9dzoP8udr5qw98Z?cluster=devnet"
+    },
+    {
+      "id": "R4",
+      "title": "연체로 동결된 라인에 위판 시도",
+      "instruction": "record_sale",
+      "expectedError": "LineFrozen",
+      "expectedCode": 6005,
+      "signature": "4PL7aswDPPxBqMJo7jwCLMHepNo6sfGCvnhYwo1prCbghPmwkxMbmyzYMALBy45mXsU6j1rvJ9dMhE8J8qncinC6",
+      "slot": 531076904,
+      "blockTime": 1796793795,
+      "landed": true,
+      "commitment": "finalized",
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 6005
+          }
+        ]
+      },
+      "customCode": 6005,
+      "customErrorName": "LineFrozen",
+      "codeMatch": true,
+      "tokenDeltaZero": true,
+      "lamportsOnlyFee": true,
+      "fee": 10000,
+      "tokenDeltas": [
+        {
+          "accountIndex": 3,
+          "account": "47SpRDq3gCEM6Pw2MPjeH2n1grBE4SaEXrj4fyHrasqv",
+          "mint": "4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy",
+          "owner": "35cB79hJ5cX4zkP1bcDMejHfdPpbfh7Jq3z4mKaj6j3u",
+          "pre": "300003395000000",
+          "post": "300003395000000",
+          "delta": "0"
+        },
+        {
+          "accountIndex": 4,
+          "account": "4Mdzv9Kkh9xpNSuaC8Wdag8sNrYh11NBwvL5muSXX7NT",
+          "mint": "4GxbPvdzf4KWJ5HfxMknr9MeB6DbCkjKRNyuKA3a6LQy",
+          "owner": "FK1hcYbu5rHxhAG8mwoPZ7sM7dMW877mAroWEsSppuTu",
+          "pre": "3105000000",
+          "post": "3105000000",
+          "delta": "0"
+        }
+      ],
+      "pass": true,
+      "explorer": "https://explorer.solana.com/tx/4PL7aswDPPxBqMJo7jwCLMHepNo6sfGCvnhYwo1prCbghPmwkxMbmyzYMALBy45mXsU6j1rvJ9dMhE8J8qncinC6?cluster=devnet"
+    }
+  ],
+  "allRejectionsPass": true
+}

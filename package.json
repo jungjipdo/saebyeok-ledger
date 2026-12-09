@@ -1,0 +1,28 @@
+{
+  "name": "saebyeok-ledger",
+  "version": "0.1.0",
+  "private": true,
+  "description": "새벽장부 — 부산공동어시장 위판대금 매출채권 온체인 선지급/워터폴 정산 (Anchor 0.31.1 + Token-2022)",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "anchor:build": "anchor build",
+    "anchor:keys": "anchor keys sync",
+    "anchor:deploy": "anchor deploy --provider.cluster devnet --provider.wallet keys/deploy.json",
+    "setup-keys": "tsx scripts/setup-keys.ts",
+    "e2e:devnet": "tsx scripts/run-devnet-e2e.ts",
+    "verify": "tsx scripts/verify-truth-gate.ts"
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "0.31.1",
+    "@solana/spl-token": "^0.4.13",
+    "@solana/web3.js": "^1.98.2",
+    "bn.js": "^5.2.1"
+  },
+  "devDependencies": {
+    "@types/bn.js": "^5.1.6",
+    "@types/node": "^22.15.0",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3"
+  }
+}
