@@ -190,16 +190,20 @@
       max-width: 920px;
     }
 
-    /* Sharp frosted slabs (0px radius) */
+    /* Soft sculptural frosted slabs */
     .slab {
       background: var(--slab);
-      border: 1px solid var(--rule);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      border-radius: 14px;
+      box-shadow: 0 14px 32px -18px rgba(24, 21, 32, 0.14);
       padding: 16px 18px;
     }
 
     .slab-strong {
       background: var(--slab-strong);
-      border: 1px solid var(--rule-strong);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 16px;
+      box-shadow: 0 18px 40px -20px rgba(24, 21, 32, 0.16);
       padding: 16px 18px;
     }
 
@@ -207,12 +211,14 @@
       background: var(--ink);
       color: #F4F6FA;
       border: 1px solid var(--ink);
+      border-radius: 16px;
       padding: 16px 18px;
     }
 
     .slab-alert {
       background: var(--alert-bg);
       border: 1px solid var(--alert);
+      border-radius: 14px;
       padding: 14px 16px;
     }
 
@@ -246,7 +252,9 @@
     /* Crisp screenshot container — crops out right browser scrollbar edge */
     .shot-frame {
       background: rgba(255, 255, 255, 0.72);
-      border: 1px solid var(--rule-strong);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      border-radius: 16px;
+      box-shadow: 0 18px 40px -20px rgba(24, 21, 32, 0.18);
       padding: 6px;
       display: flex;
       flex-direction: column;
@@ -255,7 +263,8 @@
 
     .shot-viewport {
       overflow: hidden;
-      border: 1px solid var(--rule);
+      border-radius: 11px;
+      border: 1px solid rgba(24, 21, 32, 0.08);
       background: #C9D2E7;
     }
 
@@ -289,8 +298,11 @@
     .kpi-strip {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      border: 1px solid var(--rule-strong);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 16px;
+      overflow: hidden;
       background: var(--slab-strong);
+      box-shadow: 0 14px 32px -18px rgba(24, 21, 32, 0.14);
     }
 
     .kpi-cell {
@@ -365,13 +377,16 @@
     .phone-frame {
       background: #181520;
       padding: 6px;
+      border-radius: 26px;
+      overflow: hidden;
       border: 1px solid var(--ink);
-      box-shadow: 0 12px 26px rgba(24, 21, 32, 0.14);
+      box-shadow: 0 16px 34px rgba(24, 21, 32, 0.18);
     }
 
     .phone-frame img {
       display: block;
       width: 100%;
+      border-radius: 20px;
       object-fit: cover;
       object-position: top;
     }
@@ -383,11 +398,11 @@
   <!-- SLIDE 01: COVER -->
   <!-- ====================================================================== -->
   <section class="slide">
-    <div class="watermark">BUSAN<br/>RWA</div>
+    <div class="watermark">04:30</div>
 
     <header class="topbar">
-      <div class="brand">saebyeok <span class="sub">새벽장부 · 부산공동어시장 신용·정산 원장</span></div>
-      <div class="mono">BUSAN BLOCKCHAIN HACKATHON 2026 // TRACK 01 BUSAN RWA</div>
+      <div class="brand">saebyeok <span class="sub">새벽장부 · 부산공동어시장 외상 한도·정산 원장</span></div>
+      <div class="mono">BUSAN BLOCKCHAIN HACKATHON 2026 // TRACK 01</div>
     </header>
 
     <div class="body-area" style="gap: 20px;">
@@ -397,9 +412,9 @@
             <span class="pill pill-ink mono">SOLANA DEVNET LIVE</span>
             <span class="pill mono">TOKEN-2022 · ANCHOR 0.31</span>
           </div>
-          <h1 class="hero-title">담보만큼만 열리는<br/>부산 새벽 위판<br/>외상 원장</h1>
+          <h1 class="hero-title">어시장 외상,<br/>한도 넘으면 경매<br/>순간 막습니다</h1>
           <p class="lead" style="font-size: 15px; margin-bottom: 16px;">
-            연 3,800억 원 부산공동어시장의 당일 선지급·15일 외상(어대금) 정산을 온체인 3중 한도 게이트와 회차별 선·후순위 채권(RWA)으로 구조화했습니다.
+            부산공동어시장 1인 4억·동일 자금주 쪼개기를 낙찰 순간 실시간 차단하고 15일 어대금을 선·후순위 회차 채권으로 자동 정산합니다.
           </p>
           <div style="display: flex; gap: 18px; font-size: 11.5px; color: var(--muted);" class="mono">
             <span>LIVE saebyeok-ledger.vercel.app</span>
@@ -641,8 +656,8 @@
 
     <div class="body-area" style="gap: 14px;">
       <div>
-        <h2 class="slide-title">현장 경매사와 심사위원이 QR 스캔 하나로 즉시 검증한다</h2>
-        <p class="lead">단순 반응형 축소가 아니라 새벽 위판장 한 손 조작에 맞춘 4탭 모바일 단말(<code class="inline">/mobile</code>)과 데스크톱 원장을 실시간 Devnet 슬롯으로 연동했습니다.</p>
+        <h2 class="slide-title">현장 경매사와 심사위원이 스크롤 없이 한 화면에서 바로 확인한다</h2>
+        <p class="lead">QR 스캔 하나로 열리는 단일 화면 모바일 단말(<code class="inline">/mobile</code>)은 4개 탭 모두 스크롤 없이 한 손으로 조작할 수 있도록 설계했습니다.</p>
       </div>
 
       <div class="grid-12" style="align-items: center;">
@@ -697,28 +712,28 @@
 
     <div class="body-area" style="gap: 14px;">
       <div>
-        <h2 class="slide-title">시뮬레이션 없이 클릭 한 번으로 10건의 실거래가 체인에 확정된다</h2>
-        <p class="lead">격리 시드(<code class="inline">guide-*</code>)로 새 시장을 열고 개설·납입·위판·R1/R2 차단·상환·만기 경과·부도·R4 동결 차단·정산·0원 마감까지 실제 Devnet에서 완주합니다.</p>
+        <h2 class="slide-title">버튼 하나로 4단계 실거래 흐름을 기다림 없이 즉시 검증한다</h2>
+        <p class="lead">첫 로딩 시 실제 Devnet 확정 증빙을 병렬 프리로드해 클릭 즉시 낙찰·쪼개기 차단·연체 동결·자동 정산을 확인하며 원할 때 새 회차를 직접 발행합니다.</p>
       </div>
 
       <div class="grid-12" style="align-items: stretch;">
         <div class="col-8">
           <div class="shot-frame" style="height: 100%;">
             <div class="shot-viewport" style="height: 406px;">
-              <img src="screenshots/live-workbench-done.png" alt="라이브 웹 10단계 Solana Devnet 실행 완료 화면" style="height: 406px;" />
+              <img src="screenshots/live-step2.png" alt="원버튼 4단계 실시간 흐름 Step 2 자금주 쪼개기 차단 화면" style="height: 406px;" />
             </div>
             <div class="shot-caption mono">
-              <span>ACTUAL CHROME CAPTURE ON https://saebyeok-ledger.vercel.app</span>
-              <span>10 / 10 FINALIZED &amp; EXPECTED REVERT</span>
+              <span>LIVE PRODUCTION // INSTANT STEPPED FLOW + SEAMLESS 3D GATE</span>
+              <span>REAL DEVNET TX 3W4iB83r…</span>
             </div>
           </div>
         </div>
 
         <div class="col-4" style="display: flex; flex-direction: column; gap: 11px;">
           <div class="slab-ink">
-            <div class="mono" style="font-size: 10px; color: #C9D2E7; letter-spacing: 0.08em; margin-bottom: 5px;">LIVE BENCHMARK (VERCEL → DEVNET)</div>
-            <div class="mono" style="font-size: 26px; font-weight: 700;">~18–31초 완주</div>
-            <div style="font-size: 12px; color: #D4DCEB; margin-top: 4px;">Phase 1 (6 tx) + 실제 Clock 만기 대기 + Phase 2 (4 tx)</div>
+            <div class="mono" style="font-size: 10px; color: #C9D2E7; letter-spacing: 0.08em; margin-bottom: 5px;">PARALLEL PRELOAD + LIVE EXECUTION</div>
+            <div class="mono" style="font-size: 26px; font-weight: 700;">즉시 전환 · 실거래 연동</div>
+            <div style="font-size: 12px; color: #D4DCEB; margin-top: 4px;">버튼 전환 25ms 이내 · 새 회차 온체인 발행 18~31초</div>
           </div>
 
           <div class="slab" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">

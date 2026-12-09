@@ -1,348 +1,472 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { ExternalLink, Loader2 } from "lucide-react";
-import type { ProofTxRecord } from "@/lib/types";
-import { explorerTxUrl, sanitizeUiError, shortenPubkey } from "@/lib/format";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowUpRight, Loader2 } from "lucide-react";
+import type {
+  BcfmDataset,
+  ChainStateResponse,
+  ProofTxRecord,
+} from "@/lib/types";
+import { explorerTxUrl, sanitizeUiError } from "@/lib/format";
+import {
+  buildWalkthrough,
+  CANONICAL_WATERFALL,
+  REVERT_LABEL_KO,
+  type WalkStep,
+  type WaterfallNumbers,
+} from "@/lib/walkthrough";
 import { NoomoButton } from "./NoomoButton";
-import { CreditGateVisualizer } from "./CreditGateVisualizer";
+import { NoomoRender } from "./NoomoRender";
+import { NoomoSculptCard } from "./NoomoSculptCard";
 import { sortRevertProofs, useTwoPhaseGuideRun } from "./useTwoPhaseGuideRun";
+
+export interface WalkProofSeed {
+  normalE2E: ProofTxRecord[];
+  revertProofs: ProofTxRecord[];
+  waterfallSummary?: Partial<WaterfallNumbers> | null;
+}
 
 interface ProofsPayload {
   status: "VERIFIED" | "UNVERIFIED" | "PENDING_DEPLOY";
-  proofs?: {
-    guideSeedTag?: string;
-    settlementTxSignature?: string;
-    normalE2E: ProofTxRecord[];
-    revertProofs: ProofTxRecord[];
-    waterfallSummary?: {
-      seedTag?: string;
-      settlementSignature?: string;
-      juniorDepositKrw?: number;
-      seniorPrincipalKrw?: number;
-      seniorCouponKrw?: number;
-      juniorAbsorbedKrw?: number;
-      seniorRecoveredKrw?: number;
-      finalVaultBalance?: number;
-      finalSeniorSupply?: number;
-    };
-  } | null;
+  proofs?: WalkProofSeed | null;
 }
 
-export function LandingLiveWorkbench() {
-  const [proofData, setProofData] = useState<ProofsPayload | null>(null);
-  const { running, phaseLabel, countdownSecs, result, run } =
-    useTwoPhaseGuideRun(14);
+function mergeWaterfall(
+  w: Partial<WaterfallNumbers> | null | undefined,
+): WaterfallNumbers {
+  return {
+    juniorDepositKrw: w?.juniorDepositKrw ?? CANONICAL_WATERFALL.juniorDepositKrw,
+    juniorAbsorbedKrw:
+      w?.juniorAbsorbedKrw ?? CANONICAL_WATERFALL.juniorAbsorbedKrw,
+    seniorPrincipalKrw:
+      w?.seniorPrincipalKrw ?? CANONICAL_WATERFALL.seniorPrincipalKrw,
+    seniorCouponKrw: w?.seniorCouponKrw ?? CANONICAL_WATERFALL.seniorCouponKrw,
+    seniorRecoveredKrw:
+      w?.seniorRecoveredKrw ?? CANONICAL_WATERFALL.seniorRecoveredKrw,
+    finalVaultBalance:
+      w?.finalVaultBalance ?? CANONICAL_WATERFALL.finalVaultBalance,
+  };
+}
+
+const fetchJson = <T,>(url: string): Promise<T | null> =>
+  fetch(url, { cache: "no-store" })
+    .then((r) => r.json() as Promise<T>)
+    .catch(() => null);
+
+/** Shared hook: preloads proofs + chain state + bcfm in parallel. */
+export function useWalkthroughData(seed?: WalkProofSeed | null) {
+  const [proofs, setProofs] = useState<WalkProofSeed | null>(seed ?? null);
+  const [verified, setVerified] = useState(false);
+  const [chain, setChain] = useState<ChainStateResponse | null>(null);
+  const [bcfm, setBcfm] = useState<BcfmDataset | null>(null);
+  const [chainLoading, setChainLoading] = useState(true);
+
+  const refreshChain = useCallback(async () => {
+    setChainLoading(true);
+    const c = await fetchJson<ChainStateResponse>(
+      "/api/chain/state?seedTag=console",
+    );
+    if (c && "status" in c) setChain(c);
+    setChainLoading(false);
+  }, []);
 
   useEffect(() => {
     let active = true;
-    fetch("/api/proofs", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((json: ProofsPayload) => {
-        if (active) setProofData(json);
-      })
-      .catch(() => {
-        if (active) setProofData(null);
-      });
+    const json = fetchJson;
+
+    Promise.all([
+      json<ProofsPayload>("/api/proofs"),
+      json<ChainStateResponse>("/api/chain/state?seedTag=console"),
+      json<BcfmDataset>("/api/bcfm"),
+    ]).then(([p, c, b]) => {
+      if (!active) return;
+      if (p?.proofs) setProofs(p.proofs);
+      setVerified(p?.status === "VERIFIED");
+      if (c && "status" in c) setChain(c);
+      if (b && Array.isArray(b.monthly)) setBcfm(b);
+      setChainLoading(false);
+    });
     return () => {
       active = false;
     };
   }, []);
 
-  const normalE2E = proofData?.proofs?.normalE2E ?? [];
-  const revertProofs = sortRevertProofs(proofData?.proofs?.revertProofs ?? []);
+  const normalE2E = proofs?.normalE2E ?? [];
+  const revertProofs = useMemo(
+    () => sortRevertProofs(proofs?.revertProofs ?? []),
+    [proofs?.revertProofs],
+  );
+  const waterfall = mergeWaterfall(proofs?.waterfallSummary);
+  const steps = useMemo(
+    () => buildWalkthrough(normalE2E, revertProofs, waterfall),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [proofs],
+  );
 
-  const verifiedWaterfall =
-    result?.status === "COMPLETED" && result.waterfall
-      ? {
-          seedTag: result.waterfall.seedTag ?? result.seedTag,
-          settlementSignature: result.waterfall.settlementSignature,
-          juniorDepositKrw: result.waterfall.juniorDepositKrw,
-          seniorPrincipalKrw: result.waterfall.seniorPrincipalKrw,
-          seniorCouponKrw: result.waterfall.seniorCouponKrw,
-          juniorAbsorbedKrw: result.waterfall.juniorAbsorbedKrw,
-          seniorRecoveredKrw: result.waterfall.seniorRecoveredKrw,
-          finalVaultBalance: result.waterfall.finalVaultBalance,
-          finalSeniorSupply: result.waterfall.finalSeniorSupply ?? 0,
-        }
-      : proofData?.status === "VERIFIED" && proofData.proofs?.waterfallSummary
-        ? {
-            seedTag:
-              proofData.proofs.waterfallSummary.seedTag ??
-              proofData.proofs.guideSeedTag ??
-              "guide-canonical",
-            settlementSignature:
-              proofData.proofs.waterfallSummary.settlementSignature ??
-              proofData.proofs.settlementTxSignature,
-            juniorDepositKrw:
-              proofData.proofs.waterfallSummary.juniorDepositKrw ?? 1_000,
-            seniorPrincipalKrw:
-              proofData.proofs.waterfallSummary.seniorPrincipalKrw ?? 3_000,
-            seniorCouponKrw:
-              proofData.proofs.waterfallSummary.seniorCouponKrw ?? 30,
-            juniorAbsorbedKrw:
-              proofData.proofs.waterfallSummary.juniorAbsorbedKrw ?? 925,
-            seniorRecoveredKrw:
-              proofData.proofs.waterfallSummary.seniorRecoveredKrw ?? 3_030,
-            finalVaultBalance:
-              proofData.proofs.waterfallSummary.finalVaultBalance ?? 0,
-            finalSeniorSupply:
-              proofData.proofs.waterfallSummary.finalSeniorSupply ?? 0,
-          }
-        : null;
+  return {
+    steps,
+    normalE2E,
+    revertProofs,
+    verified,
+    chain,
+    chainLoading,
+    refreshChain,
+    bcfm,
+  };
+}
+
+function TxLink({
+  label,
+  signature,
+  verified,
+  compact = false,
+}: {
+  label: string;
+  signature: string;
+  verified: boolean;
+  compact?: boolean;
+}) {
+  return (
+    <a
+      href={explorerTxUrl(signature, "devnet")}
+      target="_blank"
+      rel="noreferrer"
+      className={`group inline-flex items-center gap-2 text-[#181520] ${
+        compact ? "text-[11px]" : "text-xs"
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`h-1.5 w-1.5 rounded-full ${
+          verified ? "bg-[#181520]" : "bg-[#181520]/35"
+        }`}
+      />
+      <span className="text-[#494B5C]">{label}</span>
+      <span className="font-mono-tech font-medium underline decoration-[#181520]/30 underline-offset-4 transition-colors group-hover:decoration-[#181520]">
+        {signature.slice(0, 8)}…
+      </span>
+      <ArrowUpRight className="h-3 w-3 opacity-60 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+    </a>
+  );
+}
+
+export { TxLink };
+
+function ResultPill({ step }: { step: WalkStep }) {
+  const block = step.tone === "block";
+  return (
+    <div
+      className={`inline-flex max-w-full items-center gap-2.5 rounded-full border px-4 py-2 text-sm font-medium ${
+        block
+          ? "border-[#ED544D]/70 bg-white/55 text-[#9B1C1C]"
+          : "border-[#181520]/15 bg-white/55 text-[#181520]"
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`h-2 w-2 shrink-0 rounded-full ${
+          block ? "bg-[#ED544D]" : "bg-[#181520]"
+        }`}
+      />
+      <span>{step.result}</span>
+      {step.code && (
+        <span className="font-mono-tech hidden text-[11px] text-[#494B5C] sm:inline">
+          {step.code}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function LandingLiveWorkbench({
+  initialProofs,
+}: {
+  initialProofs?: WalkProofSeed | null;
+}) {
+  const { steps, revertProofs, verified, chain } =
+    useWalkthroughData(initialProofs);
+  const [active, setActive] = useState(0);
+  const twoPhase = useTwoPhaseGuideRun(14);
+  const step = steps[active];
+
+  const advance = useCallback(() => {
+    setActive((i) => (i + 1) % steps.length);
+  }, [steps.length]);
 
   return (
-    <section
-      id="live-workbench"
-      className="scroll-mt-28 space-y-12 border-t border-[#181520] py-20 sm:py-24"
-    >
-      {/* 1. Short-Circuiting 5-Stage Credit Gate Visualizer */}
-      <div className="noomo-slab space-y-6 p-6 sm:p-9">
-        <div className="flex flex-col gap-3 border-b border-[#181520] pb-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <div className="noomo-micro text-[#494B5C]">
-              INSTANT ON-CHAIN FIELD WORKBENCH // 5-STAGE CREDIT GATE
-            </div>
-            <h2 className="mt-1.5 text-2xl font-medium tracking-[-0.02em] text-[#181520] sm:text-4xl">
-              위판 체결 직전 5단계 온체인 한도 판정
-            </h2>
-          </div>
-          <span className="noomo-micro w-fit rounded-full border border-[#181520] px-3.5 py-1 text-[11px] font-medium text-[#181520]">
-            {proofData?.status === "VERIFIED"
-              ? `RPC VERIFIED · E2E ${normalE2E.length} · R1–R8 ${revertProofs.length}`
-              : "DEVNET RPC VERIFYING"}
-          </span>
-        </div>
-
-        <CreditGateVisualizer
-          normalE2E={normalE2E}
-          revertProofs={revertProofs}
-        />
-      </div>
-
-      {/* 2. 1-Click 2-Phase Live Devnet E2E Execution */}
-      <div className="noomo-slab-dense space-y-6 p-6 sm:p-9">
-        <div className="flex flex-col gap-4 border-b border-[#181520] pb-5 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="noomo-micro text-[#494B5C]">
-              LIVE SOLANA DEVNET EXECUTION // ISOLATED CYCLE (14s TENOR)
-            </div>
-            <h3 className="mt-1.5 text-xl font-medium tracking-[-0.015em] text-[#181520] sm:text-2xl">
-              새 회차 실시간 실행 (개설 → 낙찰 → 차단 → 부도 → 정산 → 0원 마감)
-            </h3>
-          </div>
-
-          <NoomoButton onClick={run} disabled={running}>
-            {running ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>
-                  {countdownSecs !== null
-                    ? `만기·유예 대기 (${countdownSecs}s) · 정산 중...`
-                    : "Devnet 실행 중..."}
+    <>
+      <section
+        id="live-workbench"
+        aria-labelledby="walkthrough-title"
+        className="relative scroll-mt-28 py-24 sm:py-32"
+      >
+        {/* Header — open floating type */}
+        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <h2
+            id="walkthrough-title"
+            className="font-display max-w-2xl text-[clamp(2rem,4.4vw,3.6rem)] font-medium leading-[1.08] tracking-[-0.03em] text-[#181520]"
+          >
+            새벽 4시 30분,
+            <br />
+            경매장에서 일어나는 일
+          </h2>
+          <div className="flex items-center gap-3 text-xs text-[#494B5C]">
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full ${
+                verified ? "bg-[#181520]" : "bg-[#181520]/30"
+              }`}
+            />
+            <span>
+              {verified ? "Solana Devnet 실거래 확인됨" : "Solana Devnet 실거래"}
+              {chain?.slot ? (
+                <span className="font-mono-tech">
+                  {" "}
+                  · 슬롯 {chain.slot.toLocaleString("ko-KR")}
                 </span>
-              </>
-            ) : (
-              <span>새 회차 실시간 실행 (Solana Devnet) →</span>
-            )}
-          </NoomoButton>
+              ) : null}
+            </span>
+          </div>
         </div>
 
-        {phaseLabel && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-[#181520] bg-white/60 px-4 py-3 text-xs font-medium text-[#181520]">
-            <span>{phaseLabel}</span>
-            {countdownSecs !== null && (
-              <span className="font-mono-tech font-semibold">
-                {countdownSecs}초 남음
-              </span>
-            )}
-          </div>
-        )}
-
-        {result && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="font-mono-tech text-[#494B5C]">
-                SEED: {result.seedTag} · TENOR {result.tenorSecs}s
-              </span>
-              <span
-                className={`noomo-micro rounded-full px-3 py-0.5 text-[10px] font-medium ${
-                  result.status === "COMPLETED" ||
-                  result.status === "PHASE1_DONE"
-                    ? "bg-[#181520] text-white"
-                    : "border border-[#ED544D] text-[#ED544D]"
-                }`}
+        {/* Step progress (jumpable) */}
+        <nav
+          aria-label="체험 단계"
+          className="mt-14 grid grid-cols-4 gap-3 sm:gap-6"
+        >
+          {steps.map((s, i) => {
+            const on = i === active;
+            const done = i < active;
+            return (
+              <button
+                key={s.no}
+                type="button"
+                onClick={() => setActive(i)}
+                aria-current={on ? "step" : undefined}
+                className="group text-left"
               >
-                {result.status}
-              </span>
-            </div>
-
-            {result.error && (
-              <div className="border-l-2 border-[#ED544D] bg-[#ED544D]/10 p-3.5 text-xs text-[#ED544D]">
-                {sanitizeUiError(result.error)}
-              </div>
-            )}
-
-            {result.steps.length > 0 && (
-              <div className="noomo-dim-group border-t border-[#181520]/25">
-                {result.steps.map((step) => (
-                  <div
-                    key={`${step.id}-${step.stepNumber}`}
-                    className="noomo-dim-row flex flex-col gap-1.5 border-b border-[#181520]/20 py-3 text-xs sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="font-mono-tech text-[11px] text-[#494B5C]">
-                        {String(step.stepNumber).padStart(2, "0")}
-                      </span>
-                      <span className="font-medium text-[#181520]">
-                        {step.titleKo}
-                      </span>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 font-mono-tech text-[10px] ${
-                          step.outcome === "EXPECTED_REVERT"
-                            ? "border border-[#ED544D] text-[#ED544D]"
-                            : "bg-[#181520] text-white"
-                        }`}
-                      >
-                        {step.errorCode || step.confirmationStatus}
-                      </span>
-                      <span className="font-mono-tech text-[11px] text-[#494B5C]">
-                        {step.roleLabelKo}
-                      </span>
-                    </div>
-                    <a
-                      href={explorerTxUrl(step.signature, "devnet")}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex shrink-0 items-center gap-1 font-mono-tech text-xs font-medium text-[#181520] underline underline-offset-4 hover:opacity-70"
-                    >
-                      <span>{shortenPubkey(step.signature, 6, 5)}</span>
-                      <ExternalLink className="h-3 w-3" />
-                    </a>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* 3. Compact Visual Waterfall + Sorted R1 -> R8 Proof Strip */}
-      <div className="grid gap-8 lg:grid-cols-12">
-        <div className="noomo-slab space-y-5 p-6 lg:col-span-5">
-          <div className="flex items-center justify-between border-b border-[#181520] pb-3">
-            <span className="noomo-micro text-[#494B5C]">
-              WATERFALL SETTLEMENT
-            </span>
-            {verifiedWaterfall?.settlementSignature ? (
-              <a
-                href={explorerTxUrl(
-                  verifiedWaterfall.settlementSignature,
-                  "devnet",
-                )}
-                target="_blank"
-                rel="noreferrer"
-                className="font-mono-tech text-[11px] font-medium text-[#181520] underline underline-offset-4"
-              >
-                정산 tx {shortenPubkey(verifiedWaterfall.settlementSignature, 5, 4)} ↗
-              </a>
-            ) : (
-              <span className="font-mono-tech text-[11px] text-[#494B5C]">
-                설계 기준
-              </span>
-            )}
-          </div>
-
-          {verifiedWaterfall ? (
-            <div className="space-y-4">
-              <div className="border-b border-[#181520]/15 pb-3">
-                <div className="noomo-micro text-[10px] text-[#494B5C]">
-                  01 후순위 손실 우선 흡수 (어시장)
-                </div>
-                <div className="font-mono-tech mt-1 text-lg font-medium text-[#181520]">
-                  예치 {verifiedWaterfall.juniorDepositKrw.toLocaleString("ko-KR")} dKRW →{" "}
-                  <span className="text-[#ED544D]">
-                    손실 {verifiedWaterfall.juniorAbsorbedKrw.toLocaleString("ko-KR")} dKRW 흡수
-                  </span>
-                </div>
-              </div>
-
-              <div className="border-b border-[#181520]/15 pb-3">
-                <div className="noomo-micro text-[10px] text-[#494B5C]">
-                  02 선순위 원리금 100% 회수 (기관투자자)
-                </div>
-                <div className="font-mono-tech mt-1 text-lg font-medium text-[#181520]">
-                  {verifiedWaterfall.seniorPrincipalKrw.toLocaleString("ko-KR")} dKRW 청약 →{" "}
-                  {verifiedWaterfall.seniorRecoveredKrw.toLocaleString("ko-KR")} dKRW 전액 회수 (+
-                  {verifiedWaterfall.seniorCouponKrw.toLocaleString("ko-KR")} 쿠폰)
-                </div>
-              </div>
-
-              <div>
-                <div className="noomo-micro text-[10px] text-[#494B5C]">
-                  03 정산 마감 불변식
-                </div>
-                <div className="font-mono-tech mt-1 text-lg font-medium text-[#181520]">
-                  Vault {verifiedWaterfall.finalVaultBalance} dKRW · Supply{" "}
-                  {verifiedWaterfall.finalSeniorSupply} srToken
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="text-xs text-[#494B5C]">
-              Devnet 정산 증명이 확인되면 실제 수치와 트랜잭션 링크가 표시됩니다.
-            </div>
-          )}
-        </div>
-
-        <div className="noomo-slab space-y-4 p-6 lg:col-span-7">
-          <div className="flex items-center justify-between border-b border-[#181520] pb-3">
-            <span className="noomo-micro text-[#494B5C]">
-              R1 → R8 ON-CHAIN REVERT MATRIX
-            </span>
-            <span className="font-mono-tech text-[11px] font-medium text-[#181520]">
-              {revertProofs.filter((r) => r.rpcVerified).length} /{" "}
-              {revertProofs.length} VERIFIED
-            </span>
-          </div>
-
-          {revertProofs.length > 0 ? (
-            <div className="noomo-dim-group divide-y divide-[#181520]/15">
-              {revertProofs.map((rv) => (
-                <div
-                  key={rv.id}
-                  className="noomo-dim-row flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                <span className="block h-px w-full overflow-hidden bg-[#181520]/15">
+                  <span
+                    className={`block h-full bg-[#181520] transition-transform duration-300 ease-out ${
+                      on || done ? "translate-x-0" : "-translate-x-full"
+                    }`}
+                  />
+                </span>
+                <span
+                  className={`font-mono-tech mt-3 block text-xs transition-colors ${
+                    on ? "text-[#181520]" : "text-[#7E7F8F] group-hover:text-[#181520]"
+                  }`}
                 >
-                  <div className="flex items-center gap-2.5">
-                    <span className="font-mono-tech font-semibold text-[#181520]">
-                      {rv.id}
-                    </span>
-                    <span className="text-[#231B35]">{rv.labelKo}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono-tech text-[11px] font-medium text-[#ED544D]">
-                      {rv.actualError || rv.expectedError} (
-                      {rv.actualCode ?? rv.expectedCode})
-                    </span>
-                    <a
-                      href={explorerTxUrl(rv.signature, "devnet")}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-mono-tech text-[#181520] underline underline-offset-4 hover:opacity-70"
-                    >
-                      {shortenPubkey(rv.signature, 5, 4)} ↗
-                    </a>
-                  </div>
-                </div>
+                  {String(s.no).padStart(2, "0")}
+                </span>
+                <span
+                  className={`mt-0.5 hidden text-sm transition-colors sm:block ${
+                    on ? "text-[#181520]" : "text-[#7E7F8F] group-hover:text-[#181520]"
+                  }`}
+                >
+                  {s.title}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Stage */}
+        <div
+          key={step.no}
+          className="noomo-stage-in mt-14 grid min-h-[440px] items-center gap-12 lg:grid-cols-12"
+        >
+          <div className="lg:col-span-6">
+            <div className="font-display text-[clamp(4.5rem,9vw,8rem)] font-medium leading-none tracking-[-0.05em] text-[#181520]/[0.12]">
+              {String(step.no).padStart(2, "0")}
+            </div>
+            <h3 className="font-display -mt-4 text-[clamp(1.75rem,3.2vw,2.75rem)] font-medium leading-[1.12] tracking-[-0.025em] text-[#181520]">
+              {step.title}
+            </h3>
+            <p className="mt-4 max-w-md text-base leading-relaxed text-[#231B35]">
+              {step.situation}
+            </p>
+
+            <div className="mt-7">
+              <ResultPill step={step} />
+            </div>
+
+            <div className="mt-6 flex flex-col gap-2.5">
+              {step.txs.map((tx) => (
+                <TxLink
+                  key={tx.signature}
+                  label={tx.label}
+                  signature={tx.signature}
+                  verified={tx.verified}
+                />
               ))}
             </div>
-          ) : (
-            <div className="text-xs text-[#494B5C]">
-              Devnet 차단 증명을 조회하고 있습니다.
+
+            <div className="mt-10 flex flex-wrap items-center gap-4">
+              <NoomoButton onClick={advance} className="h-[52px] px-7 text-[13px]">
+                {step.cta}
+              </NoomoButton>
+              {active === steps.length - 1 && (
+                <button
+                  type="button"
+                  onClick={twoPhase.run}
+                  disabled={twoPhase.running}
+                  className="inline-flex h-[36px] items-center gap-2 rounded-full border border-[#181520]/25 px-4 text-xs font-medium text-[#181520] transition-colors hover:border-[#181520] disabled:opacity-60"
+                >
+                  {twoPhase.running && (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  )}
+                  {twoPhase.running
+                    ? twoPhase.countdownSecs !== null
+                      ? `새 회차 정산 대기 ${twoPhase.countdownSecs}초`
+                      : "새 회차 실행 중"
+                    : "실제 Devnet에 새 회차 직접 실행"}
+                </button>
+              )}
             </div>
-          )}
+          </div>
+
+          <div className="relative lg:col-span-6">
+            {step.render ? (
+              <div className="relative">
+                <NoomoRender
+                  src={step.render}
+                  alt={
+                    step.no === 2
+                      ? "세 겹의 한도 게이트와 잠금 링"
+                      : "선순위·후순위 2단 정산 구조"
+                  }
+                  className="mx-auto w-full max-w-[560px]"
+                />
+                <dl className="mt-2 grid grid-cols-3 gap-4 sm:-mt-6">
+                  {step.metrics.map((m) => (
+                    <div key={m.label}>
+                      <dt className="text-xs text-[#494B5C]">{m.label}</dt>
+                      <dd className="font-mono-tech mt-1 text-lg font-medium text-[#181520] sm:text-xl">
+                        {m.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ) : (
+              <NoomoSculptCard className="mx-auto max-w-[440px] p-8 sm:p-10">
+                <dl className="space-y-7">
+                  {step.metrics.map((m) => (
+                    <div key={m.label}>
+                      <dt className="text-xs text-[#494B5C]">{m.label}</dt>
+                      <dd className="font-display mt-1 text-[clamp(1.75rem,3vw,2.5rem)] font-medium leading-none tracking-[-0.03em] text-[#181520]">
+                        {m.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </NoomoSculptCard>
+            )}
+          </div>
         </div>
-      </div>
-    </section>
+
+        {/* Optional live run result — quiet, never blocks the walkthrough */}
+        {(twoPhase.phaseLabel || twoPhase.result) && (
+          <div className="mt-12 max-w-3xl border-t border-[#181520]/15 pt-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-medium text-[#181520]">
+                새 회차 직접 실행
+              </span>
+              {twoPhase.result && (
+                <span className="font-mono-tech text-[#494B5C]">
+                  {twoPhase.result.status === "COMPLETED"
+                    ? "정산 마감 완료"
+                    : twoPhase.result.status === "PHASE1_DONE"
+                      ? "1단계 완료 · 만기 대기"
+                      : "실행 실패"}
+                </span>
+              )}
+            </div>
+            {twoPhase.result?.error && (
+              <p className="mt-3 text-xs text-[#9B1C1C]">
+                {sanitizeUiError(twoPhase.result.error)}
+              </p>
+            )}
+            {twoPhase.result && twoPhase.result.steps.length > 0 && (
+              <ul className="noomo-dim-group mt-3">
+                {twoPhase.result.steps.map((s) => (
+                  <li
+                    key={`${s.id}-${s.stepNumber}`}
+                    className="noomo-dim-row flex flex-wrap items-center justify-between gap-2 border-b border-[#181520]/10 py-2 text-xs"
+                  >
+                    <span className="text-[#181520]">
+                      <span className="font-mono-tech mr-2 text-[#7E7F8F]">
+                        {String(s.stepNumber).padStart(2, "0")}
+                      </span>
+                      {s.titleKo}
+                      {s.outcome === "EXPECTED_REVERT" && (
+                        <span className="ml-2 text-[#9B1C1C]">차단</span>
+                      )}
+                    </span>
+                    <a
+                      href={explorerTxUrl(s.signature, "devnet")}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-mono-tech text-[#181520] underline decoration-[#181520]/30 underline-offset-4"
+                    >
+                      {s.signature.slice(0, 8)}… ↗
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* R1–R8 — floating hairline rows on the open canvas */}
+      <section
+        aria-labelledby="proofs-title"
+        className="grid gap-12 py-20 sm:py-28 lg:grid-cols-12"
+      >
+        <div className="lg:col-span-4">
+          <h2
+            id="proofs-title"
+            className="font-display text-[clamp(1.75rem,3.4vw,3rem)] font-medium leading-[1.1] tracking-[-0.03em] text-[#181520]"
+          >
+            막아야 할 8가지,
+            <br />
+            전부 막혔습니다
+          </h2>
+          <p className="mt-4 text-sm text-[#494B5C]">
+            차단된 거래는 자금 이동 0원. 수수료만 남습니다.
+          </p>
+        </div>
+
+        <ul className="noomo-dim-group lg:col-span-8">
+          {revertProofs.map((rv) => (
+            <li key={rv.id} className="noomo-dim-row">
+              <a
+                href={explorerTxUrl(rv.signature, "devnet")}
+                target="_blank"
+                rel="noreferrer"
+                className="group grid grid-cols-[3rem_1fr_auto] items-center gap-4 border-b border-[#181520]/12 py-4 sm:grid-cols-[3.5rem_1fr_14rem_auto]"
+              >
+                <span className="font-mono-tech text-sm font-medium text-[#181520]">
+                  {rv.id}
+                </span>
+                <span className="text-base text-[#181520]">
+                  {REVERT_LABEL_KO[rv.id] ?? rv.labelKo}
+                </span>
+                <span className="font-mono-tech hidden items-center gap-2 text-xs text-[#494B5C] sm:inline-flex">
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-[#ED544D]"
+                  />
+                  {rv.actualError || rv.expectedError}
+                </span>
+                <ArrowUpRight className="h-4 w-4 text-[#181520] opacity-50 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:opacity-100" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   );
 }

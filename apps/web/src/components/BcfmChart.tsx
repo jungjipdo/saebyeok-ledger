@@ -47,24 +47,19 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
   };
 
   return (
-    <section className="relative overflow-hidden py-8 sm:py-12">
-      <div
-        aria-hidden="true"
-        className="font-display pointer-events-none select-none text-center text-[18vw] font-medium leading-none tracking-[-0.04em] text-[#181520]/[0.06] sm:text-[14vw]"
-      >
-        3,800억
-      </div>
-
-      <div className="noomo-slab relative -mt-8 p-5 sm:-mt-16 sm:p-10">
-        <div className="flex flex-col gap-5 border-b border-[#181520] pb-6 lg:flex-row lg:items-end lg:justify-between">
+    <section className="relative">
+      <div className="relative">
+        <div className="flex flex-col gap-6 pb-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
-            <div className="noomo-micro text-[#494B5C]">
-              PUBLIC TELEMETRY // DATA.GO.KR 15130234 ·{" "}
-              {data.source.cleanRowCount.toLocaleString("ko-KR")} ROWS
-            </div>
-            <h2 className="mt-2 text-2xl font-medium tracking-[-0.025em] text-[#181520] sm:text-4xl">
-              부산공동어시장 실측 위판 규모
+            <h2 className="font-display text-[clamp(1.9rem,3.8vw,3.25rem)] font-medium leading-[1.12] tracking-[-0.03em] text-[#181520]">
+              공공데이터로 본
+              <br />
+              부산공동어시장 21개월
             </h2>
+            <p className="mt-3 text-sm text-[#494B5C]">
+              data.go.kr 15130234 ·{" "}
+              {data.source.cleanRowCount.toLocaleString("ko-KR")}건 실측
+            </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -82,10 +77,10 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
                 key={tab.id}
                 type="button"
                 onClick={() => handleModeChange(tab.id)}
-                className={`rounded-full border border-[#181520] px-4 py-1.5 text-xs font-medium transition-colors ${
+                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
                   mode === tab.id
                     ? "bg-[#181520] text-white"
-                    : "bg-transparent text-[#181520] hover:bg-[#181520]/10"
+                    : "bg-white/40 text-[#181520] hover:bg-white/70"
                 }`}
               >
                 {tab.label}
@@ -95,10 +90,10 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
         </div>
 
         {/* Minimalist KPI Strip */}
-        <div className="grid grid-cols-2 border-b border-[#181520] sm:grid-cols-4">
-          <div className="border-b border-r border-[#181520]/20 py-4 pr-4 sm:border-b-0">
-            <div className="noomo-micro text-[11px] text-[#494B5C]">
-              2024 TRACKED
+        <div className="grid grid-cols-2 gap-y-6 border-t border-[#181520]/12 pt-6 sm:grid-cols-4">
+          <div className="pr-4">
+            <div className="text-xs text-[#494B5C]">
+              2024년 추적 어종
             </div>
             <div className="font-mono-tech mt-1 text-2xl font-medium text-[#181520] sm:text-3xl">
               {formatEok(data.source.total2024Krw, 2)}
@@ -108,9 +103,9 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
             </div>
           </div>
 
-          <div className="border-b border-[#181520]/20 py-4 pl-4 sm:border-b-0 sm:border-r sm:pr-4">
-            <div className="noomo-micro text-[11px] text-[#494B5C]">
-              2025 JAN–SEP
+          <div className="pr-4">
+            <div className="text-xs text-[#494B5C]">
+              2025년 1–9월
             </div>
             <div className="font-mono-tech mt-1 text-2xl font-medium text-[#181520] sm:text-3xl">
               {formatEok(data.source.total2025JanSepKrw, 2)}
@@ -120,9 +115,9 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
             </div>
           </div>
 
-          <div className="border-r border-[#181520]/20 py-4 pr-4 sm:pl-4">
-            <div className="noomo-micro text-[11px] text-[#494B5C]">
-              2025 MARKET
+          <div className="pr-4">
+            <div className="text-xs text-[#494B5C]">
+              연간 위판
             </div>
             <div className="font-mono-tech mt-1 text-2xl font-medium text-[#181520] sm:text-3xl">
               3,800억
@@ -132,9 +127,9 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
             </div>
           </div>
 
-          <div className="py-4 pl-4">
-            <div className="noomo-micro text-[11px] text-[#494B5C]">
-              CREDIT CAP
+          <div>
+            <div className="text-xs text-[#494B5C]">
+              외상 한도
             </div>
             <div className="font-mono-tech mt-1 text-2xl font-medium text-[#181520] sm:text-3xl">
               4억 / 88억
@@ -150,15 +145,16 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
           <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-12">
             <div className="min-w-0 lg:col-span-8">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="noomo-micro text-[#494B5C]">
-                  MONTHLY AUCTION VOLUME (KRW)
+                <span className="text-xs text-[#494B5C]">
+                  월별 위판액
                 </span>
-                <span className="font-mono-tech text-[11px] font-medium text-[#ED544D]">
-                  ■ 2024-06 (미수 사건 보도 월)
+                <span className="inline-flex items-center gap-2 text-xs text-[#181520]">
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#ED544D]" />
+                  24.06 미수 사고 보도 월
                 </span>
               </div>
               <div className="telemetry-scroll w-full min-w-0 overflow-x-auto pb-2">
-                <div className="flex h-56 min-w-[600px] items-end gap-1 border-b border-[#181520] pb-2 lg:min-w-0 lg:gap-1.5">
+                <div className="flex h-56 min-w-[600px] items-end gap-1 border-b border-[#181520]/20 pb-2 lg:min-w-0 lg:gap-1.5">
                   {data.monthly.map((m, idx) => {
                     const pct = Math.max(
                       4,
@@ -178,19 +174,19 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
                         <div className="relative flex w-full flex-1 items-end justify-center">
                           <div
                             style={{ height: `${pct}%` }}
-                            className={`w-full transition-all duration-200 ${
+                            className={`w-full rounded-t-[3px] transition-all duration-200 ${
                               isJune2024
                                 ? "bg-[#ED544D]"
                                 : isSelected
                                   ? "bg-[#181520]"
-                                  : "bg-[#181520]/30 group-hover:bg-[#181520]/70"
+                                  : "bg-[#181520]/20 group-hover:bg-[#181520]/55"
                             }`}
                           />
                         </div>
                         <span
                           className={`font-mono-tech mt-2 text-[8px] xl:text-[9px] ${
                             isJune2024
-                              ? "font-semibold text-[#ED544D]"
+                              ? "font-semibold text-[#181520]"
                               : isSelected
                                 ? "font-semibold text-[#181520]"
                                 : "text-[#494B5C]"
@@ -206,15 +202,16 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
             </div>
 
             <div className="min-w-0 lg:col-span-4">
-              <div className="flex h-full flex-col justify-between border border-[#181520] bg-white/45 p-5">
+              <div className="flex h-full flex-col justify-between lg:border-l lg:border-[#181520]/12 lg:pl-8">
                 <div>
                   <div className="flex items-center justify-between">
-                    <span className="noomo-micro text-[#494B5C]">
-                      SELECTED MONTH
+                    <span className="text-xs text-[#494B5C]">
+                      선택한 달
                     </span>
                     {activeMonthly.month === "2024-06" && (
-                      <span className="rounded-full border border-[#ED544D] px-2.5 py-0.5 text-[10px] font-medium text-[#ED544D]">
-                        사건 보도 월
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#9B1C1C]">
+                        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#ED544D]" />
+                        사고 보도 월
                       </span>
                     )}
                   </div>
@@ -264,15 +261,15 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
           <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-12">
             <div className="min-w-0 lg:col-span-7">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="noomo-micro text-[#494B5C]">
-                  JUNE 2024 DAILY ({data.june2024Daily.length} DAYS)
+                <span className="text-xs text-[#494B5C]">
+                  2024년 6월 일별 ({data.june2024Daily.length}일)
                 </span>
-                <span className="font-mono-tech font-medium text-[#ED544D]">
+                <span className="font-mono-tech font-medium text-[#181520]">
                   합계 28.25억 원
                 </span>
               </div>
               <div className="telemetry-scroll w-full min-w-0 overflow-x-auto pb-2">
-                <div className="flex h-52 min-w-[500px] items-end gap-1 border-b border-[#181520] pb-2 lg:min-w-0">
+                <div className="flex h-52 min-w-[500px] items-end gap-1 border-b border-[#181520]/20 pb-2 lg:min-w-0">
                   {data.june2024Daily.map((d, idx) => {
                     const pct = Math.max(
                       4,
@@ -290,17 +287,17 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
                         <div className="flex w-full flex-1 items-end">
                           <div
                             style={{ height: `${pct}%` }}
-                            className={`w-full transition-all ${
+                            className={`w-full rounded-t-[3px] transition-all ${
                               isSelected
-                                ? "bg-[#ED544D]"
-                                : "bg-[#181520]/35 group-hover:bg-[#181520]/75"
+                                ? "bg-[#181520]"
+                                : "bg-[#181520]/20 group-hover:bg-[#181520]/55"
                             }`}
                           />
                         </div>
                         <span
                           className={`font-mono-tech mt-2 text-[9px] ${
                             isSelected
-                              ? "font-bold text-[#ED544D]"
+                              ? "font-bold text-[#181520]"
                               : "text-[#494B5C]"
                           }`}
                         >
@@ -314,11 +311,11 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
             </div>
 
             <div className="min-w-0 lg:col-span-5">
-              <div className="border border-[#181520] bg-white/45 p-4">
+              <div className="lg:border-l lg:border-[#181520]/12 lg:pl-8">
                 <div className="flex items-center justify-between border-b border-[#181520]/20 pb-3">
                   <div>
-                    <span className="noomo-micro text-[#494B5C]">
-                      DAILY LOTS
+                    <span className="text-xs text-[#494B5C]">
+                      일별 위판
                     </span>
                     <div className="font-mono-tech text-xl font-medium text-[#181520]">
                       {activeJune.date}
@@ -361,10 +358,10 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
         )}
 
         {mode === "species" && (
-          <div className="mt-6 border border-[#181520]/25 bg-white/35 p-5">
+          <div className="mt-8">
             <div className="mb-4 flex items-center justify-between text-xs">
-              <span className="noomo-micro text-[#494B5C]">
-                SPECIES BREAKDOWN (2024–2025)
+              <span className="text-xs text-[#494B5C]">
+                어종별 위판액
               </span>
               <span className="font-mono-tech text-[#181520]">
                 {data.speciesSummary.length}개 표본 어종
@@ -392,7 +389,7 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
                         {formatEok(sp.totalKrw, 2)}
                       </span>
                     </div>
-                    <div className="h-1.5 w-full bg-[#181520]/12">
+                    <div className="h-1 w-full overflow-hidden rounded-full bg-[#181520]/10">
                       <div
                         style={{ width: `${pct}%` }}
                         className="h-full bg-[#181520]"
@@ -406,11 +403,9 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
         )}
 
         {/* Source & Formula Disclosure */}
-        <div className="mt-6 flex flex-col gap-2 border-t border-[#181520] pt-4 text-xs text-[#231B35] sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-10 flex flex-col gap-2 text-xs text-[#494B5C] sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <span className="font-mono-tech font-semibold text-[#181520]">
-              검산식:{" "}
-            </span>
+            <span className="font-medium text-[#181520]">계산 방식 </span>
             <span>{data.source.formulaNote}</span>
           </div>
           <a
@@ -419,7 +414,7 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
             rel="noreferrer"
             className="inline-flex shrink-0 items-center gap-1 font-medium text-[#181520] underline underline-offset-4 hover:opacity-70"
           >
-            <span>공공데이터포털(15130234) 원문 확인</span>
+            <span>공공데이터포털 원문</span>
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>

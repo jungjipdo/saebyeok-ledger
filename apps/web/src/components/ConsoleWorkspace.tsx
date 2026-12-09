@@ -305,7 +305,7 @@ export function ConsoleWorkspace() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <div className="noomo-micro text-[#494B5C]">
-              ROUTE 03 // LIVE SOLANA DEVNET CONSOLE (SEED: console)
+              부산공동어시장 · 4억 / 88억 표준 15일 운영 콘솔
             </div>
             <h1 className="font-display mt-2 text-[clamp(2.3rem,5vw,4.5rem)] font-medium leading-[1.04] tracking-[-0.03em] text-[#181520]">
               새벽장부 실무 콘솔

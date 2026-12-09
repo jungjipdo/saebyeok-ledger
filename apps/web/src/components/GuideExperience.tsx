@@ -229,17 +229,17 @@ export function GuideExperience() {
       <section className="space-y-8 border-b border-[#181520] pb-14">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="noomo-micro text-[#494B5C]">
-            ROUTE 02 // SETTLEMENT ARCHITECTURE & LIVE VERIFICATION WORKFLOW
+            위판·정산 전체 흐름 검증
           </span>
-          <span className="noomo-micro rounded-full border border-[#181520] px-3.5 py-1 text-[#181520]">
-            ISOLATED SEED (guide-*)
+          <span className="noomo-micro rounded-full border border-[#181520]/25 px-3.5 py-1 text-[#181520]">
+            독립 회차 검증
           </span>
         </div>
 
         <h1 className="font-display text-[clamp(2.4rem,5.4vw,5rem)] font-medium leading-[1.03] tracking-[-0.03em] text-[#181520]">
-          위판·정산 아키텍처 및
+          새벽 위판부터 15일 정산까지
           <br />
-          실시간 검증 워크플로우
+          온체인 전 과정 검증
         </h1>
 
         <p className="max-w-2xl text-sm leading-relaxed text-[#231B35] sm:text-base">

@@ -1,63 +1,89 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
-  ChevronDown,
-  ChevronUp,
-  ExternalLink,
+  ArrowUpRight,
   Loader2,
-  Play,
+  PlayCircle,
   RefreshCw,
   ShieldCheck,
   Wallet,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useWallet } from "./WalletContext";
-import type { ChainStateResponse, ProofTxRecord } from "@/lib/types";
+import type { OnChainCreditLine } from "@/lib/types";
 import {
-  explorerAddressUrl,
   explorerTxUrl,
   formatDkrw,
   formatEok,
-  formatKrw,
   sanitizeUiError,
   shortenPubkey,
 } from "@/lib/format";
-import { CreditGateVisualizer } from "./CreditGateVisualizer";
-import { NoomoButton } from "./NoomoButton";
-import { sortRevertProofs, useTwoPhaseGuideRun } from "./useTwoPhaseGuideRun";
+import { REVERT_LABEL_KO } from "@/lib/walkthrough";
+import { useWalkthroughData, type WalkProofSeed } from "./LandingLiveWorkbench";
+import { useTwoPhaseGuideRun } from "./useTwoPhaseGuideRun";
 
-type MobileTab = "status" | "run" | "proofs" | "wallet";
+type MobileTab = "status" | "walk" | "proofs" | "wallet";
 
-interface ProofsPayload {
-  status: "VERIFIED" | "UNVERIFIED" | "PENDING_DEPLOY";
-  deployment?: { programId?: string } | null;
-  proofs?: {
-    normalE2E: ProofTxRecord[];
-    revertProofs: ProofTxRecord[];
-    waterfallSummary?: {
-      seedTag?: string;
-      settlementSignature?: string;
-      juniorDepositKrw?: number;
-      seniorPrincipalKrw?: number;
-      seniorCouponKrw?: number;
-      juniorAbsorbedKrw?: number;
-      seniorRecoveredKrw?: number;
-      finalVaultBalance?: number;
-      finalSeniorSupply?: number;
-    };
-  } | null;
+const TABS = [
+  { id: "status", label: "현황", icon: Activity },
+  { id: "walk", label: "체험", icon: PlayCircle },
+  { id: "proofs", label: "증빙", icon: ShieldCheck },
+  { id: "wallet", label: "지갑", icon: Wallet },
+] as const;
+
+const FAUCET_AMOUNT = 100_000_000;
+const REVERT_IDS = ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"];
+
+/* ---------- small shared bits ---------- */
+
+function Dot({ alert }: { alert?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${
+        alert ? "bg-[#ED544D]" : "bg-[#181520]"
+      }`}
+    />
+  );
 }
 
-const FAUCET_PRESETS = [
-  { label: "1천만", value: 10_000_000 },
-  { label: "5천만", value: 50_000_000 },
-  { label: "1억", value: 100_000_000 },
-];
+function ExplorerLink({ sig, label = "Solana Explorer" }: { sig: string; label?: string }) {
+  return (
+    <a
+      href={explorerTxUrl(sig, "devnet")}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1 text-[12px] font-medium text-[#181520] underline decoration-[#181520]/30 underline-offset-4"
+    >
+      <span>{label}</span>
+      <span className="font-mono-tech text-[11px] text-[#494B5C]">
+        {sig.slice(0, 8)}…
+      </span>
+      <ArrowUpRight className="h-3 w-3" />
+    </a>
+  );
+}
 
-export function MobileFieldApp() {
+function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div
+      className={`rounded-[18px] border border-white/70 bg-white/55 shadow-[inset_1px_1px_0_rgba(255,255,255,0.9),0_16px_36px_-20px_rgba(24,21,32,0.18)] backdrop-blur-md ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/* ---------- main ---------- */
+
+export function MobileFieldApp({
+  initialProofs,
+}: {
+  initialProofs?: WalkProofSeed | null;
+}) {
   const {
     connected,
     publicKey,
@@ -69,568 +95,83 @@ export function MobileFieldApp() {
     refreshBalances,
   } = useWallet();
 
-  const [tab, setTab] = useState<MobileTab>("status");
-  const [chainState, setChainState] = useState<ChainStateResponse | null>(null);
-  const [proofData, setProofData] = useState<ProofsPayload | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [expandedProofId, setExpandedProofId] = useState<string | null>("R1");
-  const [faucetAmount, setFaucetAmount] = useState<number>(50_000_000);
-  const [faucetBusy, setFaucetBusy] = useState(false);
-  const [faucetMsg, setFaucetMsg] = useState<{
-    ok: boolean;
-    text: string;
-    sig?: string;
-  } | null>(null);
-  const [mobileUrl, setMobileUrl] = useState(
-    "https://saebyeok-ledger.local/mobile",
-  );
+  const { steps, revertProofs, verified, chain, chainLoading, refreshChain } =
+    useWalkthroughData(initialProofs);
 
-  const twoPhase = useTwoPhaseGuideRun(14);
+  const [tab, setTab] = useState<MobileTab>("status");
+  const [mobileUrl, setMobileUrl] = useState("https://saebyeok-ledger.local/mobile");
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      setMobileUrl(`${window.location.origin}/mobile`);
-    }
+    setMobileUrl(`${window.location.origin}/mobile`);
   }, []);
 
-  const refreshAll = useCallback(async () => {
-    setLoading(true);
-    try {
-      const [cRes, pRes] = await Promise.all([
-        fetch("/api/chain/state?seedTag=console", { cache: "no-store" }),
-        fetch("/api/proofs", { cache: "no-store" }),
-      ]);
-      const cJson = (await cRes.json()) as ChainStateResponse;
-      const pJson = (await pRes.json()) as ProofsPayload;
-      setChainState(cJson);
-      setProofData(pJson);
-      if (cJson.dkrwMint) setDkrwMint(cJson.dkrwMint);
-    } catch {
-      setChainState(null);
-    } finally {
-      setLoading(false);
-    }
-  }, [setDkrwMint]);
-
   useEffect(() => {
-    refreshAll();
-  }, [refreshAll]);
+    if (chain?.dkrwMint) setDkrwMint(chain.dkrwMint);
+  }, [chain?.dkrwMint, setDkrwMint]);
 
-  const isLiveMarket =
-    chainState?.status === "LIVE" && chainState.market !== null;
-  const market = isLiveMarket ? chainState?.market ?? null : null;
-  const seriesOne = isLiveMarket ? chainState?.series?.[0] ?? null : null;
+  const isLive = chain?.status === "LIVE" && chain.market !== null;
 
-  const normalE2E = proofData?.proofs?.normalE2E ?? [];
-  const revertProofs = sortRevertProofs(proofData?.proofs?.revertProofs ?? []);
-  const verifiedCount = revertProofs.filter((r) => r.rpcVerified).length;
-
-  const handleFaucet = async () => {
-    if (!isLiveMarket || !chainState?.dkrwMint) return;
-    if (!publicKey) {
-      setModalOpen(true);
-      return;
-    }
-    setFaucetBusy(true);
-    setFaucetMsg(null);
-    try {
-      const res = await fetch("/api/faucet", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ wallet: publicKey, amount: faucetAmount }),
-      });
-      const data = (await res.json()) as {
-        signature?: string;
-        amountDkrw?: number;
-        error?: string;
-      };
-      if (!res.ok) {
-        setFaucetMsg({
-          ok: false,
-          text: sanitizeUiError(data.error || "발행 실패"),
-        });
-      } else {
-        setFaucetMsg({
-          ok: true,
-          text: `${formatDkrw(data.amountDkrw)} 수령 확정`,
-          sig: data.signature,
-        });
-        await refreshBalances();
-      }
-    } catch (err) {
-      setFaucetMsg({
-        ok: false,
-        text: sanitizeUiError(
-          err instanceof Error ? err.message : "요청 실패",
-        ),
-      });
-    } finally {
-      setFaucetBusy(false);
-    }
-  };
-
-  const terminalShell = (
-    <div className="relative flex min-h-[100dvh] w-full max-w-full flex-col overflow-x-hidden bg-[#C9D2E7] md:min-h-[760px] md:border md:border-[#181520]">
-      {/* Compact 54px Top Bar */}
-      <header className="sticky top-0 z-30 flex h-[54px] shrink-0 items-center justify-between border-b border-[#181520]/15 bg-[#C9D2E7]/95 px-4 backdrop-blur-md">
-        <div className="flex items-center gap-2">
-          <span className="font-display text-base font-medium lowercase tracking-[-0.03em] text-[#181520]">
+  const shell = (
+    <div className="flex h-[100dvh] w-full flex-col justify-between overflow-hidden md:h-[min(760px,90dvh)] md:w-[390px] md:shrink-0 md:rounded-[34px] md:border md:border-[#181520]/15 md:bg-[#CDD5EA]/80 md:shadow-2xl md:backdrop-blur-xl">
+      {/* Top bar */}
+      <header className="flex h-[48px] shrink-0 items-center justify-between px-3.5">
+        <div className="flex items-baseline gap-2">
+          <span className="font-display text-[15px] font-medium lowercase tracking-[-0.03em] text-[#181520]">
             saebyeok
           </span>
-          <span className="rounded-full border border-[#181520]/40 px-2 py-0.5 font-mono-tech text-[10px] text-[#181520]">
-            {chainState?.rpcConnected
-              ? `SLOT #${chainState.slot?.toLocaleString("ko-KR") ?? "—"}`
-              : "OFFLINE"}
-          </span>
+          <span className="text-[11px] text-[#494B5C]">새벽장부</span>
         </div>
-
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/50 px-2.5 py-1 text-[10px] text-[#181520]">
+            <Dot alert={!chain?.rpcConnected} />
+            <span className="font-mono-tech">
+              {chain?.rpcConnected && chain.slot
+                ? `Devnet ${chain.slot.toLocaleString("ko-KR")}`
+                : chainLoading
+                  ? "연결 중"
+                  : "오프라인"}
+            </span>
+          </span>
           <button
             type="button"
-            onClick={refreshAll}
-            disabled={loading}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#181520]/30 text-[#181520]"
+            onClick={refreshChain}
+            disabled={chainLoading}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#181520]"
             aria-label="새로고침"
           >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
-            />
+            <RefreshCw className={`h-3.5 w-3.5 ${chainLoading ? "animate-spin" : ""}`} />
           </button>
-          <Link
-            href="/"
-            className="rounded-full border border-[#181520] px-2.5 py-1 font-mono-tech text-[10px] font-medium text-[#181520]"
-          >
-            PC
-          </Link>
         </div>
       </header>
 
-      {/* Scrollable Body */}
-      <div className="flex-1 space-y-4 px-4 pb-24 pt-4">
+      {/* Body — fixed height, never scrolls */}
+      <main className="flex min-h-0 flex-1 flex-col overflow-hidden px-3.5 pb-2">
         {tab === "status" && (
-          <>
-            {/* Market Utilization Card */}
-            <div className="noomo-slab space-y-3 p-4">
-              <div className="flex items-center justify-between">
-                <span className="noomo-micro text-[10px] text-[#494B5C]">
-                  CONSOLE MARKET UTILIZATION
-                </span>
-                <span className="font-mono-tech text-[10px] font-semibold text-[#181520]">
-                  {isLiveMarket ? "LIVE" : chainState?.status ?? "WAIT"}
-                </span>
-              </div>
-              <div className="font-mono-tech text-2xl font-medium text-[#181520]">
-                {market
-                  ? `${formatEok(market.totalExposureKrw, 2)} / ${formatEok(market.totalLimitKrw, 0)}`
-                  : "— / 88억"}
-              </div>
-              <div className="h-2 w-full bg-[#181520]/15">
-                <div
-                  style={{
-                    width: `${
-                      market && market.totalLimitKrw > 0
-                        ? Math.min(
-                            100,
-                            Math.round(
-                              (market.totalExposureKrw / market.totalLimitKrw) *
-                                100,
-                            ),
-                          )
-                        : 0
-                    }%`,
-                  }}
-                  className="h-full bg-[#181520]"
-                />
-              </div>
-              <div className="flex justify-between font-mono-tech text-[11px] text-[#494B5C]">
-                <span>
-                  후순위{" "}
-                  {seriesOne ? formatEok(seriesOne.juniorDepositedKrw, 1) : "—"}
-                </span>
-                <span>
-                  선순위{" "}
-                  {seriesOne
-                    ? formatEok(seriesOne.seniorSubscribedKrw, 1)
-                    : "—"}
-                </span>
-              </div>
-            </div>
-
-            {/* Live Buyer Credit Bars */}
-            {isLiveMarket && chainState!.lines.length > 0 && (
-              <div className="noomo-slab space-y-3 p-4">
-                <div className="noomo-micro text-[10px] text-[#494B5C]">
-                  BUYER CREDIT LINES
-                </div>
-                {chainState!.lines.map((line, i) => {
-                  const matchedRole = chainState!.roles.find(
-                    (r) => r.pubkey === line.buyer,
-                  )?.role;
-                  const buyerTag =
-                    matchedRole === "buyerA"
-                      ? "A"
-                      : matchedRole === "buyerB"
-                        ? "B"
-                        : i === 0
-                          ? "A"
-                          : "B";
-                  const nowSec =
-                    chainState?.chainNowTs ?? Math.floor(Date.now() / 1000);
-                  const expired =
-                    line.overrideExpiry > 0 &&
-                    nowSec > line.overrideExpiry &&
-                    line.baseLimitKrw > 0;
-                  const eff = expired ? line.baseLimitKrw : line.limitKrw;
-                  const pct =
-                    eff > 0
-                      ? Math.min(100, Math.round((line.exposureKrw / eff) * 100))
-                      : 0;
-                  return (
-                    <div
-                      key={line.address}
-                      className="space-y-1 border-t border-[#181520]/15 pt-2.5"
-                    >
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-mono-tech font-medium text-[#181520]">
-                          중도매인 {buyerTag} ({shortenPubkey(line.buyer, 4, 4)})
-                        </span>
-                        <span
-                          className={`font-mono-tech text-[10px] ${
-                            line.state === "Frozen"
-                              ? "text-[#ED544D]"
-                              : "text-[#494B5C]"
-                          }`}
-                        >
-                          {formatEok(line.exposureKrw, 1)} /{" "}
-                          {formatEok(eff, 1)}
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full bg-[#181520]/15">
-                        <div
-                          style={{ width: `${pct}%` }}
-                          className="h-full bg-[#181520]"
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Compact 5-Stage Gate Visualizer */}
-            <div className="noomo-slab space-y-3 p-4">
-              <div className="noomo-micro text-[10px] text-[#494B5C]">
-                5-STAGE CREDIT GATE CHECK
-              </div>
-              <CreditGateVisualizer
-                normalE2E={normalE2E}
-                revertProofs={revertProofs}
-                compact
-              />
-            </div>
-          </>
+          <StatusTab chain={chain} isLive={isLive} revertProofs={revertProofs} steps={steps} />
         )}
-
-        {tab === "run" && (
-          <div className="space-y-4">
-            <div className="noomo-slab-dense space-y-4 p-4">
-              <div className="noomo-micro text-[10px] text-[#494B5C]">
-                2-PHASE LIVE DEVNET E2E
-              </div>
-              <div className="text-base font-medium text-[#181520]">
-                원터치 새 회차 Devnet 검증 실행
-              </div>
-              <p className="text-xs leading-relaxed text-[#231B35]">
-                개설·낙찰·R1/R2 차단(Phase 1) 후 만기 경과와 R4·워터폴
-                정산(Phase 2)을 연속 실행합니다.
-              </p>
-              <NoomoButton
-                onClick={twoPhase.run}
-                disabled={twoPhase.running}
-                className="w-full"
-              >
-                {twoPhase.running ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>
-                      {twoPhase.countdownSecs !== null
-                        ? `대기 (${twoPhase.countdownSecs}s) · 정산 중`
-                        : "Phase 1 실행 중..."}
-                    </span>
-                  </>
-                ) : (
-                  <span>새 회차 Devnet 실행 →</span>
-                )}
-              </NoomoButton>
-            </div>
-
-            {twoPhase.phaseLabel && (
-              <div className="border-l-2 border-[#181520] bg-white/70 p-3 text-xs font-medium text-[#181520]">
-                {twoPhase.phaseLabel}
-              </div>
-            )}
-
-            {twoPhase.result && (
-              <div className="noomo-slab space-y-3 p-4">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-mono-tech text-[#494B5C]">
-                    {twoPhase.result.seedTag}
-                  </span>
-                  <span className="rounded-full bg-[#181520] px-2.5 py-0.5 font-mono-tech text-[10px] text-white">
-                    {twoPhase.result.status}
-                  </span>
-                </div>
-
-                {twoPhase.result.error && (
-                  <div className="text-xs text-[#ED544D]">
-                    {sanitizeUiError(twoPhase.result.error)}
-                  </div>
-                )}
-
-                {twoPhase.result.waterfall && (
-                  <div className="border border-[#181520] bg-white/60 p-3 font-mono-tech text-[11px] text-[#181520]">
-                    <div>
-                      선순위{" "}
-                      {twoPhase.result.waterfall.seniorPrincipalKrw.toLocaleString(
-                        "ko-KR",
-                      )}{" "}
-                      →{" "}
-                      {twoPhase.result.waterfall.seniorRecoveredKrw.toLocaleString(
-                        "ko-KR",
-                      )}{" "}
-                      회수 (+{twoPhase.result.waterfall.seniorCouponKrw} 쿠폰)
-                    </div>
-                    <div className="mt-1">
-                      Vault {twoPhase.result.waterfall.finalVaultBalance} ·
-                      Supply {twoPhase.result.waterfall.finalSeniorSupply ?? 0}
-                    </div>
-                  </div>
-                )}
-
-                <div className="divide-y divide-[#181520]/15">
-                  {twoPhase.result.steps.map((s) => (
-                    <div
-                      key={`${s.id}-${s.stepNumber}`}
-                      className="flex items-center justify-between gap-2 py-2.5 text-xs"
-                    >
-                      <div className="min-w-0">
-                        <div className="truncate font-medium text-[#181520]">
-                          {s.stepNumber}. {s.titleKo}
-                        </div>
-                        <div
-                          className={`font-mono-tech text-[10px] ${
-                            s.outcome === "EXPECTED_REVERT"
-                              ? "text-[#ED544D]"
-                              : "text-[#494B5C]"
-                          }`}
-                        >
-                          {s.errorCode || s.confirmationStatus}
-                        </div>
-                      </div>
-                      <a
-                        href={explorerTxUrl(s.signature, "devnet")}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="shrink-0 font-mono-tech text-[11px] text-[#181520] underline"
-                      >
-                        ↗
-                      </a>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {tab === "proofs" && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-[#181520] pb-2">
-              <span className="noomo-micro text-[11px] text-[#181520]">
-                R1 → R8 PROOFS
-              </span>
-              <span className="rounded-full bg-[#181520] px-2.5 py-0.5 font-mono-tech text-[10px] text-white">
-                VERIFIED {normalE2E.filter((n) => n.rpcVerified).length}/
-                {normalE2E.length} · {verifiedCount}/{revertProofs.length}
-              </span>
-            </div>
-
-            {revertProofs.map((rv) => {
-              const open = expandedProofId === rv.id;
-              return (
-                <div
-                  key={rv.id}
-                  className="noomo-slab border border-[#181520]/30 p-3.5"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setExpandedProofId(open ? null : rv.id)}
-                    className="flex w-full items-center justify-between gap-2 text-left"
-                  >
-                    <div className="min-w-0">
-                      <span className="font-mono-tech mr-2 text-xs font-semibold text-[#181520]">
-                        {rv.id}
-                      </span>
-                      <span className="text-xs font-medium text-[#181520]">
-                        {rv.labelKo}
-                      </span>
-                    </div>
-                    {open ? (
-                      <ChevronUp className="h-4 w-4 shrink-0 text-[#181520]" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4 shrink-0 text-[#181520]" />
-                    )}
-                  </button>
-
-                  {open && (
-                    <div className="mt-3 space-y-2 border-t border-[#181520]/15 pt-2.5 text-[11px]">
-                      <div className="flex justify-between font-mono-tech">
-                        <span className="text-[#ED544D]">
-                          Custom {rv.actualCode ?? rv.expectedCode} ·{" "}
-                          {rv.actualError || rv.expectedError}
-                        </span>
-                        <span className="text-[#494B5C]">
-                          {rv.slot ? `Slot #${rv.slot}` : "finalized"}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono-tech text-[#494B5C]">
-                          토큰 Δ = 0
-                        </span>
-                        <a
-                          href={explorerTxUrl(rv.signature, "devnet")}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-full bg-[#181520] px-3 py-1 font-mono-tech text-[11px] text-white"
-                        >
-                          <span>Explorer ↗</span>
-                        </a>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-
+        {tab === "walk" && <WalkTab steps={steps} />}
+        {tab === "proofs" && <ProofsTab revertProofs={revertProofs} verified={verified} />}
         {tab === "wallet" && (
-          <div className="space-y-4">
-            <div className="noomo-slab space-y-3 p-4">
-              <div className="flex items-center justify-between">
-                <span className="noomo-micro text-[10px] text-[#494B5C]">
-                  CONNECTED WALLET
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(true)}
-                  className="rounded-full border border-[#181520] px-3 py-1 text-[11px] font-medium text-[#181520]"
-                >
-                  {connected ? "변경" : "연결"}
-                </button>
-              </div>
-              <div className="font-mono-tech text-xs font-semibold text-[#181520]">
-                {connected && publicKey
-                  ? `${walletName} · ${shortenPubkey(publicKey, 6, 6)}`
-                  : "브라우저 지갑 미연결"}
-              </div>
-              <div className="grid grid-cols-2 gap-3 border-t border-[#181520]/15 pt-3 font-mono-tech text-xs">
-                <div>
-                  <div className="text-[10px] text-[#494B5C]">SOL</div>
-                  <div className="font-semibold text-[#181520]">
-                    {solBalance !== null ? solBalance.toFixed(4) : "—"}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[10px] text-[#494B5C]">dKRW</div>
-                  <div className="font-semibold text-[#181520]">
-                    {dkrwBalance !== null ? formatDkrw(dkrwBalance) : "—"}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="noomo-slab space-y-3 p-4">
-              <div className="text-xs font-semibold text-[#181520]">
-                시험용 dKRW 수령 (실제 원화 아님)
-              </div>
-              <div className="flex gap-2">
-                {FAUCET_PRESETS.map((p) => (
-                  <button
-                    key={p.value}
-                    type="button"
-                    onClick={() => setFaucetAmount(p.value)}
-                    className={`flex-1 rounded-full border border-[#181520] py-1.5 text-xs font-medium ${
-                      faucetAmount === p.value
-                        ? "bg-[#181520] text-white"
-                        : "text-[#181520]"
-                    }`}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </div>
-              <NoomoButton
-                variant="outline"
-                disabled={faucetBusy || !isLiveMarket}
-                onClick={handleFaucet}
-                className="w-full"
-              >
-                {faucetBusy ? "발행 중..." : "시험용 dKRW 수령 →"}
-              </NoomoButton>
-              {faucetMsg && (
-                <div
-                  className={`text-xs ${
-                    faucetMsg.ok ? "text-[#181520]" : "text-[#ED544D]"
-                  }`}
-                >
-                  {faucetMsg.text}{" "}
-                  {faucetMsg.sig && (
-                    <a
-                      href={explorerTxUrl(faucetMsg.sig, "devnet")}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="underline"
-                    >
-                      Explorer ↗
-                    </a>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {seriesOne && (
-              <div className="noomo-slab space-y-2 p-4 text-xs">
-                <div className="noomo-micro text-[10px] text-[#494B5C]">
-                  SERIES #{seriesOne.seriesId} ({seriesOne.stateKo})
-                </div>
-                <div className="font-mono-tech text-[#181520]">
-                  선순위 {formatKrw(seriesOne.seniorSubscribedKrw)} · 후순위{" "}
-                  {formatKrw(seriesOne.juniorDepositedKrw)}
-                </div>
-              </div>
-            )}
-
-            <NoomoButton href="/console" className="w-full">
-              전체 실무 콘솔로 이동 →
-            </NoomoButton>
-          </div>
+          <WalletTab
+            connected={connected}
+            publicKey={publicKey}
+            walletName={walletName}
+            solBalance={solBalance}
+            dkrwBalance={dkrwBalance}
+            isLive={isLive}
+            chain={chain}
+            openModal={() => setModalOpen(true)}
+            refreshBalances={refreshBalances}
+          />
         )}
-      </div>
+      </main>
 
-      {/* 64px Native Thumb-Zone Bottom Bar */}
+      {/* Thumb-zone tab bar */}
       <nav
-        aria-label="모바일 현장 메뉴"
-        className="fixed bottom-0 left-0 z-40 grid h-[64px] w-full grid-cols-4 border-t border-[#181520]/20 bg-[#CAD6EC]/96 backdrop-blur-md md:sticky"
+        aria-label="모바일 메뉴"
+        className="grid shrink-0 grid-cols-4 gap-1 border-t border-[#181520]/10 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
       >
-        {(
-          [
-            { id: "status", label: "현황", icon: Activity },
-            { id: "run", label: "실행", icon: Play },
-            { id: "proofs", label: "증빙", icon: ShieldCheck },
-            { id: "wallet", label: "지갑", icon: Wallet },
-          ] as const
-        ).map((item) => {
+        {TABS.map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
           return (
@@ -638,13 +179,12 @@ export function MobileFieldApp() {
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
-                active
-                  ? "bg-[#181520] text-white"
-                  : "text-[#181520] opacity-75"
+              aria-current={active ? "page" : undefined}
+              className={`flex h-[50px] flex-col items-center justify-center gap-0.5 rounded-[14px] text-[11px] font-medium transition-colors ${
+                active ? "bg-[#181520] text-white" : "text-[#181520]/70"
               }`}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-[18px] w-[18px]" />
               <span>{item.label}</span>
             </button>
           );
@@ -654,76 +194,537 @@ export function MobileFieldApp() {
   );
 
   return (
-    <div className="min-h-[100dvh] md:mx-auto md:flex md:max-w-6xl md:items-center md:justify-between md:gap-12 md:px-10 md:py-12">
-      {/* Mobile full-bleed / Desktop 410px Terminal */}
-      <div className="w-full md:w-[410px] md:shrink-0 md:shadow-2xl">
-        {terminalShell}
-      </div>
+    <div className="mobile-app-root md:mx-auto md:flex md:min-h-[100dvh] md:max-w-6xl md:items-center md:justify-center md:gap-20 md:px-10 md:py-10">
+      {shell}
 
-      {/* Desktop Right Rail Showcase */}
-      <aside className="hidden md:block md:flex-1 md:space-y-8">
-        <div>
-          <div className="noomo-micro text-[#494B5C]">
-            BUSAN FIELD TERMINAL // MOBILE HANDOFF
-          </div>
-          <h1 className="font-display mt-2 text-4xl font-medium tracking-[-0.025em] text-[#181520]">
-            새벽 위판 현장 모바일 단말
-          </h1>
-          <p className="mt-3 max-w-md text-sm leading-relaxed text-[#231B35]">
-            폰 카메라로 QR 코드를 스캔하면 별도 앱 설치 없이 현장에서 실시간
-            한도 현황, 2단계 Devnet 회차 실행, R1–R8 차단 증빙을 바로 확인할
-            수 있습니다.
-          </p>
-        </div>
+      {/* Desktop editorial side — open type + QR, no box */}
+      <aside className="hidden max-w-md md:block">
+        <h1 className="font-display text-[clamp(2.25rem,3.6vw,3.25rem)] font-medium leading-[1.1] tracking-[-0.03em] text-[#181520]">
+          경매장 바닥에서
+          <br />
+          폰 하나로 확인합니다
+        </h1>
+        <p className="mt-5 text-base leading-relaxed text-[#231B35]">
+          한도 사용량, 차단 증빙, 15일 정산까지. 앱 설치 없이 QR로 엽니다.
+        </p>
 
-        <div className="noomo-slab flex items-center gap-6 p-6">
-          <div className="border border-[#181520] bg-white p-3">
-            <QRCodeSVG
-              value={mobileUrl}
-              size={140}
-              bgColor="#FFFFFF"
-              fgColor="#181520"
-              level="M"
-            />
+        <div className="mt-10 flex items-center gap-5">
+          <div className="rounded-[14px] bg-white p-2.5 shadow-[0_16px_36px_-18px_rgba(24,21,32,0.28)]">
+            <QRCodeSVG value={mobileUrl} size={120} bgColor="#FFFFFF" fgColor="#181520" level="M" />
           </div>
-          <div className="space-y-2 text-xs">
-            <div className="font-semibold text-[#181520]">
-              폰 카메라로 스캔해 현장에서 바로 실행
+          <div className="space-y-1.5 text-sm">
+            <div className="font-medium text-[#181520]">폰 카메라로 스캔</div>
+            <div className="font-mono-tech text-xs text-[#494B5C]">
+              {chain?.rpcConnected && chain.slot
+                ? `Devnet 슬롯 ${chain.slot.toLocaleString("ko-KR")}`
+                : "Devnet 연결 중"}
             </div>
-            <div className="font-mono-tech text-[#494B5C]">
-              {chainState?.rpcConnected
-                ? `LIVE DEVNET SLOT #${chainState.slot?.toLocaleString("ko-KR") ?? "—"}`
-                : "DEVNET CONNECTING"}
-            </div>
-            {proofData?.deployment?.programId && (
-              <a
-                href={explorerAddressUrl(
-                  proofData.deployment.programId,
-                  "devnet",
-                )}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 font-mono-tech text-[#181520] underline underline-offset-4"
-              >
-                <span>
-                  Program {shortenPubkey(proofData.deployment.programId, 5, 5)}
-                </span>
-                <ExternalLink className="h-3 w-3" />
-              </a>
-            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
-          <NoomoButton href="/console">실무 콘솔로 이동 →</NoomoButton>
-          <Link
-            href="/"
-            className="noomo-micro inline-flex h-[44px] items-center rounded-full border border-[#181520] px-5 font-medium text-[#181520] hover:bg-[#181520] hover:text-white"
-          >
-            개요 페이지로 →
+        <div className="mt-10 flex items-center gap-6 text-sm font-medium text-[#181520]">
+          <Link href="/" className="noomo-nav-link">
+            개요로
+          </Link>
+          <Link href="/console" className="noomo-nav-link">
+            실무 콘솔
           </Link>
         </div>
       </aside>
+    </div>
+  );
+}
+
+/* ---------- Tab 1: 현황 ---------- */
+
+type Chain = ReturnType<typeof useWalkthroughData>["chain"];
+type Steps = ReturnType<typeof useWalkthroughData>["steps"];
+type Reverts = ReturnType<typeof useWalkthroughData>["revertProofs"];
+
+function buyerTagFor(line: OnChainCreditLine, chain: NonNullable<Chain>, idx: number) {
+  const role = chain.roles.find((r) => r.pubkey === line.buyer)?.role;
+  if (role === "buyerA") return "A";
+  if (role === "buyerB") return "B";
+  return idx === 0 ? "A" : "B";
+}
+
+function StatusTab({
+  chain,
+  isLive,
+  revertProofs,
+  steps,
+}: {
+  chain: Chain;
+  isLive: boolean;
+  revertProofs: Reverts;
+  steps: Steps;
+}) {
+  const market = isLive ? chain?.market ?? null : null;
+  const series = isLive ? chain?.series?.[0] ?? null : null;
+  const pct =
+    market && market.totalLimitKrw > 0
+      ? Math.min(100, (market.totalExposureKrw / market.totalLimitKrw) * 100)
+      : 0;
+
+  const lines = useMemo(() => {
+    if (!isLive || !chain) return [];
+    return chain.lines
+      .map((l, i) => ({ line: l, tag: buyerTagFor(l, chain, i) }))
+      .sort((a, b) => a.tag.localeCompare(b.tag))
+      .slice(0, 2);
+  }, [chain, isLive]);
+
+  const nowSec = chain?.chainNowTs ?? Math.floor(Date.now() / 1000);
+
+  const sims = useMemo(() => {
+    const byId = (id: string) => revertProofs.find((r) => r.id === id);
+    return [
+      {
+        name: "정상 낙찰",
+        pass: true,
+        result: "3중 한도 통과 · 선지급",
+        code: "",
+        sig: steps[0]?.txs[0]?.signature ?? "",
+      },
+      { name: "개인 한도 초과", tag: "R1", pass: false, result: "낙찰 거절 · 자금 이동 0원", code: "LineLimitExceeded", sig: byId("R1")?.signature ?? "" },
+      { name: "자금주 쪼개기", tag: "R2", pass: false, result: "합산 한도 초과 차단", code: "GroupLimitExceeded", sig: byId("R2")?.signature ?? steps[1]?.txs[0]?.signature ?? "" },
+      { name: "연체 동결", tag: "R4", pass: false, result: "동결 계좌 경매 불가", code: "LineFrozen", sig: byId("R4")?.signature ?? "" },
+    ];
+  }, [revertProofs, steps]);
+  const [simIdx, setSimIdx] = useState(0);
+  const sim = sims[simIdx];
+
+  return (
+    <div className="flex h-full min-h-0 flex-col justify-between gap-3 pt-1">
+      {/* Market usage — open */}
+      <div>
+        <div className="flex items-center justify-between text-[11px] text-[#494B5C]">
+          <span>어시장 외상 사용</span>
+          <span className="inline-flex items-center gap-1.5">
+            <Dot alert={!isLive} />
+            {isLive ? "실시간" : "대기"}
+          </span>
+        </div>
+        <div className="font-display mt-1 text-[clamp(1.75rem,8.5vw,2.25rem)] font-medium leading-none tracking-[-0.03em] text-[#181520]">
+          {market ? formatEok(market.totalExposureKrw, 2) : "0.00억"}
+          <span className="text-[#7E7F8F]">
+            {" "}/ {market ? formatEok(market.totalLimitKrw, 0) : "88억"}
+          </span>
+        </div>
+        <div className="mt-2.5 h-px w-full bg-[#181520]/15">
+          <div style={{ width: `${pct}%` }} className="h-px bg-[#181520]" />
+        </div>
+        <div className="mt-1.5 flex justify-between font-mono-tech text-[11px] text-[#494B5C]">
+          <span>후순위 {series ? formatEok(series.juniorDepositedKrw, 0) : "—"}</span>
+          <span>선순위 {series ? formatEok(series.seniorSubscribedKrw, 0) : "—"}</span>
+        </div>
+      </div>
+
+      {/* Buyer strip A → B */}
+      <div className="space-y-2">
+        {(lines.length > 0
+          ? lines
+          : [
+              { line: null, tag: "A" },
+              { line: null, tag: "B" },
+            ]
+        ).map(({ line, tag }) => {
+          const expired =
+            line && line.overrideExpiry > 0 && nowSec > line.overrideExpiry && line.baseLimitKrw > 0;
+          const eff = line ? (expired ? line.baseLimitKrw : line.limitKrw) : 0;
+          const p = line && eff > 0 ? Math.min(100, (line.exposureKrw / eff) * 100) : 0;
+          const frozen = line?.state === "Frozen";
+          return (
+            <div key={tag}>
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="font-medium text-[#181520]">중도매인 {tag}</span>
+                <span className="inline-flex items-center gap-2 font-mono-tech text-[11px] text-[#494B5C]">
+                  {line ? `${formatEok(line.exposureKrw, 1)} / ${formatEok(eff, 1)}` : "—"}
+                  {frozen && (
+                    <span className="inline-flex items-center gap-1 font-sans text-[#9B1C1C]">
+                      <Dot alert />
+                      동결
+                    </span>
+                  )}
+                </span>
+              </div>
+              <div className="mt-1 h-[3px] w-full overflow-hidden rounded-full bg-[#181520]/10">
+                <div
+                  style={{ width: `${p}%` }}
+                  className={`h-full rounded-full ${frozen ? "bg-[#ED544D]" : "bg-[#181520]"}`}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* 1-tap gate simulator */}
+      <Panel className="p-3.5">
+        <div className="flex items-center justify-between text-[11px] text-[#494B5C]">
+          <span>한도 게이트 시뮬레이터</span>
+          <span className="font-mono-tech">{simIdx + 1}/4</span>
+        </div>
+        <div key={simIdx} className="noomo-stage-in mt-2">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-[17px] font-medium text-[#181520]">
+              {sim.name}
+              {sim.tag && <span className="font-mono-tech ml-1.5 text-[12px] text-[#7E7F8F]">{sim.tag}</span>}
+            </span>
+            <span
+              className={`inline-flex items-center gap-1.5 text-[13px] font-medium ${
+                sim.pass ? "text-[#181520]" : "text-[#9B1C1C]"
+              }`}
+            >
+              <Dot alert={!sim.pass} />
+              {sim.pass ? "통과" : "차단"}
+            </span>
+          </div>
+          <div className="mt-1 text-[13px] text-[#231B35]">{sim.result}</div>
+          <div className="mt-2 flex min-h-[18px] items-center justify-between gap-2">
+            <span className="font-mono-tech truncate text-[10px] text-[#494B5C]">{sim.code || "finalized"}</span>
+            {sim.sig && <ExplorerLink sig={sim.sig} label="증빙" />}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setSimIdx((i) => (i + 1) % sims.length)}
+          className="mt-3 h-[42px] w-full rounded-full bg-[#181520] text-[13px] font-medium text-white active:scale-[0.99]"
+        >
+          다음: {sims[(simIdx + 1) % sims.length].name} →
+        </button>
+      </Panel>
+    </div>
+  );
+}
+
+/* ---------- Tab 2: 체험 ---------- */
+
+function WalkTab({ steps }: { steps: Steps }) {
+  const [i, setI] = useState(0);
+  const twoPhase = useTwoPhaseGuideRun(14);
+  const step = steps[i];
+  const last = i === steps.length - 1;
+  const block = step.tone === "block";
+
+  return (
+    <div className="flex h-full min-h-0 flex-col justify-between gap-3 pt-1">
+      <div>
+        <div className="flex items-center justify-between">
+          <span className="font-mono-tech text-[12px] text-[#181520]">
+            {String(step.no).padStart(2, "0")}/04
+          </span>
+          <div className="flex gap-1">
+            {steps.map((s, idx) => (
+              <button
+                key={s.no}
+                type="button"
+                onClick={() => setI(idx)}
+                aria-label={`${s.no}단계로 이동`}
+                className="flex h-6 items-center"
+              >
+                <span
+                  className={`block h-[3px] w-9 rounded-full transition-colors ${
+                    idx <= i ? "bg-[#181520]" : "bg-[#181520]/15"
+                  }`}
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div key={step.no} className="noomo-stage-in mt-3">
+          <h2 className="font-display text-[clamp(1.5rem,7vw,1.85rem)] font-medium leading-[1.15] tracking-[-0.025em] text-[#181520]">
+            {step.title}
+          </h2>
+          <p className="mt-2 line-clamp-2 text-[14px] leading-snug text-[#231B35]">{step.situation}</p>
+
+          <div
+            className={`mt-3 inline-flex max-w-full items-center gap-2 rounded-[18px] border bg-white/55 px-3.5 py-1.5 text-[13px] font-medium leading-snug ${
+              block ? "border-[#ED544D]/70 text-[#9B1C1C]" : "border-[#181520]/15 text-[#181520]"
+            }`}
+          >
+            <Dot alert={block} />
+            <span>{step.result}</span>
+          </div>
+        </div>
+      </div>
+
+      <Panel className="p-3.5">
+        <dl className="grid grid-cols-3 gap-2 [@media(max-height:600px)]:hidden">
+          {step.metrics.map((m) => (
+            <div key={m.label} className="min-w-0">
+              <dt className="truncate text-[10px] text-[#494B5C]">{m.label}</dt>
+              <dd className="font-mono-tech mt-0.5 truncate text-[13px] font-medium text-[#181520]">{m.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-3 flex flex-col gap-1.5 border-t border-[#181520]/10 pt-2.5 [@media(max-height:600px)]:mt-0 [@media(max-height:600px)]:border-t-0 [@media(max-height:600px)]:pt-0">
+          {step.txs.map((tx) => (
+            <ExplorerLink key={tx.signature} sig={tx.signature} label={tx.label} />
+          ))}
+        </div>
+      </Panel>
+
+      <div className="space-y-2">
+        {last && (
+          <button
+            type="button"
+            onClick={twoPhase.run}
+            disabled={twoPhase.running}
+            className="mx-auto flex h-[30px] items-center gap-1.5 rounded-full px-3 text-[12px] font-medium text-[#181520] underline decoration-[#181520]/30 underline-offset-4 disabled:no-underline"
+          >
+            {twoPhase.running && <Loader2 className="h-3 w-3 animate-spin" />}
+            {twoPhase.running
+              ? twoPhase.countdownSecs !== null
+                ? `새 회차 정산 대기 ${twoPhase.countdownSecs}초`
+                : "새 회차 실행 중"
+              : twoPhase.result?.status === "COMPLETED"
+                ? "새 회차 정산 마감 완료"
+                : twoPhase.result?.error
+                  ? sanitizeUiError(twoPhase.result.error).slice(0, 28)
+                  : "실제 Devnet에 새 회차 직접 실행"}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setI((v) => (v + 1) % steps.length)}
+          className="h-[52px] w-full rounded-full bg-[#181520] text-[14px] font-medium text-white active:scale-[0.99]"
+        >
+          {step.cta}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Tab 3: 증빙 ---------- */
+
+function ProofsTab({ revertProofs, verified }: { revertProofs: Reverts; verified: boolean }) {
+  const [sel, setSel] = useState("R1");
+  const rv = revertProofs.find((r) => r.id === sel);
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-4 pt-1">
+      <div className="flex items-center justify-between">
+        <h2 className="text-[17px] font-medium text-[#181520]">차단 증빙 8건</h2>
+        <span className="inline-flex items-center gap-1.5 text-[11px] text-[#494B5C]">
+          <Dot alert={!verified} />
+          {verified ? "Devnet 확인됨" : "Devnet 확정 기록"}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-4 gap-2" role="tablist" aria-label="차단 시나리오">
+        {REVERT_IDS.map((id) => {
+          const on = id === sel;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setSel(id)}
+              className={`h-[38px] rounded-full font-mono-tech text-[13px] font-medium transition-colors ${
+                on ? "bg-[#181520] text-white" : "bg-white/50 text-[#181520]"
+              }`}
+            >
+              {id}
+            </button>
+          );
+        })}
+      </div>
+
+      <Panel className="noomo-stage-in flex min-h-0 flex-1 flex-col justify-between p-3.5" key={sel}>
+        <dl className="space-y-2.5">
+          <div>
+            <dt className="text-[11px] text-[#494B5C]">시나리오</dt>
+            <dd className="mt-0.5 text-[17px] font-medium leading-snug text-[#181520]">
+              {REVERT_LABEL_KO[sel] ?? rv?.labelKo ?? "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[11px] text-[#494B5C]">Custom 에러코드</dt>
+            <dd className="mt-0.5 inline-flex items-center gap-1.5 font-mono-tech text-[13px] text-[#9B1C1C]">
+              <Dot alert />
+              {rv ? `${rv.actualCode ?? rv.expectedCode} · ${rv.actualError || rv.expectedError}` : "—"}
+            </dd>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <dt className="text-[11px] text-[#494B5C]">확정 슬롯</dt>
+              <dd className="mt-0.5 font-mono-tech text-[13px] text-[#181520]">
+                {rv?.slot ? rv.slot.toLocaleString("ko-KR") : "finalized"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[11px] text-[#494B5C]">자금 이동</dt>
+              <dd className="mt-0.5 font-mono-tech text-[13px] text-[#181520]">0원</dd>
+            </div>
+          </div>
+        </dl>
+        {rv ? (
+          <a
+            href={explorerTxUrl(rv.signature, "devnet")}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-flex h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#181520] text-[13px] font-medium text-white"
+          >
+            Solana Explorer <ArrowUpRight className="h-3.5 w-3.5" />
+          </a>
+        ) : (
+          <div className="mt-3 text-center text-[12px] text-[#494B5C]">증빙을 불러오는 중</div>
+        )}
+      </Panel>
+    </div>
+  );
+}
+
+/* ---------- Tab 4: 지갑 ---------- */
+
+function WalletTab({
+  connected,
+  publicKey,
+  walletName,
+  solBalance,
+  dkrwBalance,
+  isLive,
+  chain,
+  openModal,
+  refreshBalances,
+}: {
+  connected: boolean;
+  publicKey: string | null;
+  walletName: string | null;
+  solBalance: number | null;
+  dkrwBalance: number | null;
+  isLive: boolean;
+  chain: Chain;
+  openModal: () => void;
+  refreshBalances: () => Promise<void> | void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; sig?: string } | null>(null);
+  const series = isLive ? chain?.series?.[0] ?? null : null;
+
+  const claim = async () => {
+    if (!isLive || !chain?.dkrwMint) return;
+    if (!publicKey) {
+      openModal();
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    try {
+      const res = await fetch("/api/faucet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ wallet: publicKey, amount: FAUCET_AMOUNT }),
+      });
+      const data = (await res.json()) as { signature?: string; amountDkrw?: number; error?: string };
+      if (!res.ok) {
+        setMsg({ ok: false, text: sanitizeUiError(data.error || "발행 실패") });
+      } else {
+        setMsg({ ok: true, text: `${formatDkrw(data.amountDkrw)} 받음`, sig: data.signature });
+        await refreshBalances();
+      }
+    } catch (err) {
+      setMsg({ ok: false, text: sanitizeUiError(err instanceof Error ? err.message : "요청 실패") });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="flex h-full min-h-0 flex-col justify-between gap-3 pt-1">
+      <div>
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] text-[#494B5C]">내 지갑</span>
+          <button
+            type="button"
+            onClick={openModal}
+            className="h-[30px] rounded-full bg-white/55 px-3.5 text-[12px] font-medium text-[#181520]"
+          >
+            {connected ? "변경" : "지갑 연결"}
+          </button>
+        </div>
+        <div className="mt-1 font-mono-tech text-[14px] font-medium text-[#181520]">
+          {connected && publicKey ? `${walletName ?? "지갑"} · ${shortenPubkey(publicKey, 5, 5)}` : "연결 안 됨"}
+        </div>
+
+        <dl className="mt-4 grid grid-cols-2 gap-4">
+          <div>
+            <dt className="text-[11px] text-[#494B5C]">SOL</dt>
+            <dd className="font-display mt-0.5 text-[26px] font-medium leading-none tracking-[-0.02em] text-[#181520]">
+              {solBalance !== null ? solBalance.toFixed(3) : "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[11px] text-[#494B5C]">dKRW</dt>
+            <dd className="font-display mt-0.5 truncate text-[26px] font-medium leading-none tracking-[-0.02em] text-[#181520]">
+              {dkrwBalance !== null ? formatEok(dkrwBalance, 2) : "—"}
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <div className="space-y-2">
+        <button
+          type="button"
+          onClick={claim}
+          disabled={busy || !isLive}
+          className="flex h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#181520] text-[14px] font-medium text-white disabled:opacity-40"
+        >
+          {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+          {busy ? "받는 중" : connected ? "1억 dKRW 받기" : "지갑 연결 후 1억 dKRW 받기"}
+        </button>
+        <div className="flex min-h-[18px] items-center justify-center gap-2 text-[12px]">
+          {msg ? (
+            <>
+              <span className={msg.ok ? "text-[#181520]" : "text-[#9B1C1C]"}>{msg.text}</span>
+              {msg.sig && <ExplorerLink sig={msg.sig} label="증빙" />}
+            </>
+          ) : (
+            <span className="text-[#494B5C]">시험용 원화 토큰 · 실제 돈이 아닙니다</span>
+          )}
+        </div>
+      </div>
+
+      <Panel className="p-3.5">
+        <div className="flex items-center justify-between text-[11px] text-[#494B5C]">
+          <span>15일 회차 {series ? `#${series.seriesId}` : "#1"}</span>
+          <span className="inline-flex items-center gap-1.5">
+            <Dot alert={!series} />
+            {series ? series.stateKo : "대기"}
+          </span>
+        </div>
+        <dl className="mt-2 grid grid-cols-3 gap-2">
+          <div>
+            <dt className="text-[10px] text-[#494B5C]">선순위</dt>
+            <dd className="font-mono-tech text-[13px] font-medium text-[#181520]">
+              {series ? formatEok(series.seniorSubscribedKrw, 0) : "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[10px] text-[#494B5C]">후순위</dt>
+            <dd className="font-mono-tech text-[13px] font-medium text-[#181520]">
+              {series ? formatEok(series.juniorDepositedKrw, 0) : "—"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[10px] text-[#494B5C]">선지급</dt>
+            <dd className="font-mono-tech text-[13px] font-medium text-[#181520]">
+              {series ? formatEok(series.totalAdvancedKrw, 2) : "—"}
+            </dd>
+          </div>
+        </dl>
+        <Link
+          href="/console"
+          className="mt-3 flex items-center justify-between border-t border-[#181520]/10 pt-2.5 text-[12px] font-medium text-[#181520]"
+        >
+          <span>실무 콘솔에서 전체 보기</span>
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </Link>
+      </Panel>
     </div>
   );
 }

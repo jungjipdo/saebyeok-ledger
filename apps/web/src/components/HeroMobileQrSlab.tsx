@@ -4,41 +4,37 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 
-export function HeroMobileQrSlab() {
+/** Open, frameless QR handoff to the /mobile field terminal. */
+export function HeroMobileQrSlab({ className = "" }: { className?: string }) {
   const [mobileUrl, setMobileUrl] = useState(
     "https://saebyeok-ledger.local/mobile",
   );
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      setMobileUrl(`${window.location.origin}/mobile`);
-    }
+    setMobileUrl(`${window.location.origin}/mobile`);
   }, []);
 
   return (
-    <div className="noomo-slab-dense relative -mt-3 ml-4 flex items-center justify-between gap-4 p-5 sm:ml-10">
-      <div className="min-w-0 space-y-2">
-        <div className="noomo-micro text-[10px] text-[#494B5C]">
-          MOBILE FIELD TERMINAL
-        </div>
-        <div className="text-sm font-medium leading-snug text-[#181520]">
-          모바일 현장 단말 · QR 스캔 즉시 연결
-        </div>
-        <Link
-          href="/mobile"
-          className="inline-flex items-center gap-1 rounded-full border border-[#181520] px-3 py-1 font-mono-tech text-[11px] font-medium text-[#181520] transition-colors hover:bg-[#181520] hover:text-white"
-        >
-          모바일 뷰 열기 ↗
-        </Link>
-      </div>
-      <div className="shrink-0 border border-[#181520] bg-white p-2">
+    <div className={`flex items-center gap-4 ${className}`}>
+      <div className="shrink-0 rounded-[12px] bg-white p-2 shadow-[0_12px_28px_-16px_rgba(24,21,32,0.25)]">
         <QRCodeSVG
           value={mobileUrl}
-          size={76}
+          size={64}
           bgColor="#FFFFFF"
           fgColor="#181520"
           level="M"
         />
+      </div>
+      <div className="space-y-1">
+        <div className="text-sm font-medium text-[#181520]">
+          폰으로 바로 보기
+        </div>
+        <Link
+          href="/mobile"
+          className="noomo-nav-link text-xs text-[#494B5C] hover:text-[#181520]"
+        >
+          현장 모바일 화면 열기 ↗
+        </Link>
       </div>
     </div>
   );

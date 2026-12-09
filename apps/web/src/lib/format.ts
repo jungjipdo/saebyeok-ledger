@@ -18,6 +18,7 @@ export function rawUnitsToDkrw(raw: number | bigint | null | undefined): number 
 
 export function shortenPubkey(key: string | null | undefined, head = 4, tail = 4): string {
   if (!key) return "—";
+  if (tail <= 0) return key.length <= head + 1 ? key : `${key.slice(0, head)}…`;
   if (key.length <= head + tail + 3) return key;
   return `${key.slice(0, head)}...${key.slice(-tail)}`;
 }

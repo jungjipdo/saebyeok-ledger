@@ -57,21 +57,118 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Signature Noomo Sharp 0px Frosted Glass Slab */
+/* Soft frosted surface (used by /console and /guide) — 16px radius, light rim, no hard box */
 .noomo-slab {
-  background: rgba(255, 255, 255, 0.46);
+  background: rgba(255, 255, 255, 0.38);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.68);
-  border-radius: 0px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px -24px rgba(24, 21, 32, 0.12);
 }
 
 .noomo-slab-dense {
-  background: rgba(255, 255, 255, 0.64);
+  background: rgba(255, 255, 255, 0.56);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  border-radius: 0px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 16px;
+  box-shadow: 0 18px 40px -24px rgba(24, 21, 32, 0.14);
+}
+
+/* Matte-ceramic sculpt card (NoomoSculptCard) */
+.noomo-sculpt {
+  position: relative;
+  border-radius: 20px;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(244, 246, 252, 0.62) 48%,
+    rgba(226, 232, 245, 0.58) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset -1px -2px 0 rgba(24, 21, 32, 0.05),
+    0 2px 0 rgba(24, 21, 32, 0.04),
+    0 22px 48px -18px rgba(24, 21, 32, 0.14);
+  transform: perspective(1200px) rotateY(-4deg) rotateX(1.5deg);
+  transform-origin: center;
+  transition:
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.noomo-sculpt:hover,
+.noomo-sculpt-flat {
+  transform: perspective(1200px) rotateY(0deg) rotateX(0deg);
+}
+
+.noomo-sculpt:hover {
+  box-shadow:
+    inset 1.5px 1.5px 0 rgba(255, 255, 255, 0.95),
+    inset -1px -2px 0 rgba(24, 21, 32, 0.05),
+    0 2px 0 rgba(24, 21, 32, 0.04),
+    0 28px 56px -20px rgba(24, 21, 32, 0.16);
+}
+
+/* 3D renders melt seamlessly into the ambient canvas: radial mask reaches 0% strictly inside box edges */
+.noomo-render-mask {
+  -webkit-mask-image: radial-gradient(ellipse 46% 45% at 50% 50%, #000 50%, rgba(0, 0, 0, 0.42) 76%, transparent 100%);
+  mask-image: radial-gradient(ellipse 46% 45% at 50% 50%, #000 50%, rgba(0, 0, 0, 0.42) 76%, transparent 100%);
+}
+
+@keyframes noomo-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(0, -12px, 0) rotate(-0.6deg);
+  }
+}
+
+.noomo-render-float {
+  animation: noomo-float 7.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes noomo-stage-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.noomo-stage-in {
+  animation: noomo-stage-in 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* /mobile: lock the document to one viewport on phones (zero page scroll) */
+@media (max-width: 767px) {
+  html:has(.mobile-app-root),
+  body:has(.mobile-app-root) {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noomo-render-float,
+  .noomo-stage-in {
+    animation: none;
+  }
+  .noomo-sculpt {
+    transition: none;
+  }
 }
 
 .noomo-header-frosted {

@@ -14,7 +14,7 @@ export function SiteFooter() {
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-12">
             <div className="space-y-3 lg:col-span-5">
               <div className="noomo-micro text-[#494B5C]">
-                BUSAN COOPERATIVE FISH MARKET // RWA CREDIT INFRASTRUCTURE
+                새벽장부 · 부산공동어시장 외상 한도 원장
               </div>
               <p className="max-w-md text-xs leading-relaxed text-[#494B5C]">
                 Solana Devnet 테스트 환경 · 시험용 원화 토큰 dKRW(Token-2022)

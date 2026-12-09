@@ -167,7 +167,7 @@ export function TopNav() {
                   }`}
                 >
                   <div className="noomo-micro text-[#494B5C]">
-                    0{idx + 1} // {item.labelKo}
+                    0{idx + 1} · {item.labelKo}
                   </div>
                   <div className="font-display mt-1 text-3xl font-medium tracking-tight text-[#181520]">
                     {item.label}
@@ -178,7 +178,7 @@ export function TopNav() {
           </nav>
 
           <div className="flex items-center justify-between border-t border-[#181520] pt-4 text-xs text-[#231B35]">
-            <span>Solana Devnet · Busan RWA</span>
+            <span>Solana Devnet · 새벽장부</span>
             <button
               type="button"
               onClick={() => {

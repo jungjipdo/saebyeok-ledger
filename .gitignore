@@ -10,3 +10,5 @@ dist/
 .claude/
 *-keypair.json
 *.tsbuildinfo
+.DS_Store
+docs/*-rough-cut.mp4
