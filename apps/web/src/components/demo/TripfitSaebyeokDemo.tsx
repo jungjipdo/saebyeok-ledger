@@ -154,7 +154,7 @@ export function TripfitSaebyeokDemo({
       setApproveMeta({ mode, slot: data.slot ?? null, signature: data.signature ?? null, ms: elapsed });
       log({
         src: "CHECK",
-        text: `17번 ${eok(amount)}원 3중 한도 통과`,
+        text: `${eok(amount)}원 3중 한도 통과`,
         tone: "pass",
         kind: mode === "PRECHECK" ? "precheck" : "proof",
         signature: data.signature ?? undefined,

@@ -226,6 +226,15 @@ export function Step2({
   const add = approved ? 0 : amount;
   const inc = approved ? amount : 0;
   const netAdvance = calcNetAdvance(amount);
+  const passCardRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!approved) return;
+    const raf = requestAnimationFrame(() => {
+      passCardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [approved]);
 
   return (
     <>
@@ -258,8 +267,18 @@ export function Step2({
           <Bar label="시장 총한도" used={mktBase + inc} add={add} limit={marketLimit} />
         </div>
 
+        <div className="tf-hold-wrap">
+          <HoldButton
+            label={busy ? "검사 중" : "1초 길게 눌러 승인"}
+            doneLabel="승인 완료 (다시 눌러 재검사)"
+            done={approved}
+            disabled={busy}
+            onConfirm={onApprove}
+          />
+        </div>
+
         {approved ? (
-          <div className="tf-b lime tf-pass-card">
+          <div className="tf-b lime tf-pass-card" ref={passCardRef}>
             <div className="tf-pass-top">
               <ShieldCheck size={24} />
               <div>
@@ -286,16 +305,6 @@ export function Step2({
             </div>
           </div>
         ) : null}
-
-        <div className="tf-hold-wrap">
-          <HoldButton
-            label={busy ? "검사 중" : "1초 길게 눌러 승인"}
-            doneLabel="승인 완료 (다시 눌러 재검사)"
-            done={approved}
-            disabled={busy}
-            onConfirm={onApprove}
-          />
-        </div>
       </div>
       <Cta label="42번 명의로 더 사보면?" onClick={onNext} />
     </>
