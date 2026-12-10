@@ -49,7 +49,7 @@ interface WalletContextValue {
   demoFundingNote: string | null;
 }
 
-export const DEMO_WALLET_NAME = "데모 지갑";
+export const DEMO_WALLET_NAME = "브라우저 지갑";
 const DEMO_SECRET_KEY = "saebyeok.demoWallet.secretKey.v1";
 const DEMO_ACTIVE_KEY = "saebyeok.demoWallet.active.v1";
 
@@ -268,7 +268,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     } catch (err) {
       setWalletError(
         sanitizeUiError(
-          err instanceof Error ? err.message : "데모 지갑을 만들지 못했습니다.",
+          err instanceof Error ? err.message : "브라우저 지갑을 만들지 못했습니다.",
         ),
       );
       setConnecting(false);
@@ -400,7 +400,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       let signature: string;
       if (activeProviderId === "demo") {
         if (!demoKeypair) {
-          throw new Error("데모 지갑 키를 불러오지 못했습니다. 다시 연결해 주세요.");
+          throw new Error("브라우저 지갑 키를 불러오지 못했습니다. 다시 연결해 주세요.");
         }
         if (!tx.feePayer) tx.feePayer = demoKeypair.publicKey;
         if (!tx.recentBlockhash) {
@@ -414,7 +414,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         try {
           tx.partialSign(demoKeypair);
         } catch {
-          throw new Error("이 트랜잭션은 데모 지갑 서명 대상이 아닙니다.");
+          throw new Error("이 트랜잭션은 브라우저 지갑 서명 대상이 아닙니다.");
         }
         try {
           signature = await conn.sendRawTransaction(tx.serialize(), {
@@ -425,7 +425,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           const msg = err instanceof Error ? err.message : "";
           if (/prior credit|insufficient (funds|lamports)/i.test(msg)) {
             throw new Error(
-              "데모 지갑에 수수료용 Devnet SOL이 부족합니다. 시험용 dKRW 받기를 누르면 수수료용 SOL도 함께 받습니다.",
+              "브라우저 지갑에 수수료용 Devnet SOL이 부족합니다. 시험용 dKRW 받기를 누르면 수수료용 SOL도 함께 받습니다.",
             );
           }
           throw err;

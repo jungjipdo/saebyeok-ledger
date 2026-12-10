@@ -7,13 +7,13 @@
 export const SCENARIO_STEP_COUNT = 5;
 
 export const SCENARIO_ACTORS = {
-  noticeChip: "가상 사례 (Devnet 시험 토큰)",
-  shipowner: "태종호 선주(가상)",
+  noticeChip: "가상 사례",
+  shipowner: "태종호 선주",
   broker17Name: "해운대수산",
-  broker17Full: "해운대수산(가상 17번)",
+  broker17Full: "해운대수산 17번",
   broker17No: "17번",
   broker42Name: "남포유통",
-  broker42Full: "남포유통(가상 42번, 17번과 연계)",
+  broker42Full: "남포유통 42번",
   broker42No: "42번",
 } as const;
 

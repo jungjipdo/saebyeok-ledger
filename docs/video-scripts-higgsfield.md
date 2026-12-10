@@ -15,14 +15,14 @@
 ## [0:00 ~ 0:25] Scene 1 — 오프닝: 새벽 4시 30분 부산공동어시장 (Higgsfield 시네마틱 인트로)
 
 - Higgsfield 시각 프롬프트 (`Cinematic documentary aerial-to-dock slow dolly shot of Busan Cooperative Fish Market at 4:30 AM dawn mist, cool periwinkle-silver overcast sky (#C9D2E7) with whisper-soft warm sunrise haze, steel fishing vessels docking, crates of fresh mackerel on wet concrete auction floor, minimalist Swiss architectural color grading, realistic 35mm film grain, no text`)
-- 화면 자막 (`부산공동어시장 · 21개월 3,772억 위판 · 당일 선지급 / 15일 외상`)
+- 화면 자막 (`부산공동어시장, 21개월 위판 3,772억 원`) → (`선주는 당일, 외상은 15일 뒤`)
 - 나레이션
   > “매일 새벽 4시 30분 부산공동어시장에서는 공공데이터 21개월 누적 약 3,772억 원(2025년 3월 이상치 구간 제외 약 2,729억 원) 규모의 수산물이 초 단위로 낙찰됩니다. 어시장은 어선에 돈을 당일 먼저 주고 중도매인에게 15일 안에 외상을 회수합니다. 다만 담보 한도 밖 관행 외상으로 약 20억 원 규모의 미수 위험이 드러났고, 이는 강제 한도 엔진이 없었던 구조 문제였습니다.”
 
 ## [0:25 ~ 0:50] Scene 2 — 실제 공공데이터 및 랜딩 화면 (`/`)
 
 - 화면 구성 (라이브 웹 `/` 스크롤 — `data.go.kr/15130234` 원자료 3,634행 기반 2024~2025 월별·2024년 6월 일별 위판액 모노크롬 차트 및 `위판중량 × 위판금액` 검산 출처 표시)
-- 화면 자막 (`해양수산부 공공데이터 3,634행 검산 · 85명 중도매인 · 개인 4억 / 시장 총 88억 한도`)
+- 화면 자막 (`공공데이터 3,634행 검산`) → (`개인 4억, 시장 88억 한도`)
 - 나레이션
   > “사고 이후 어시장은 개인 4억 원과 전체 88억 원의 신용한도를 도입했습니다. 다만 한도를 묶으면 성어기 경매가 막히고 풀면 부실이 재발합니다. 새벽은 솔라나 온체인 3중 한도 엔진과 15일 회차 채권으로 이 딜레마를 동시에 해결합니다.”
 
@@ -35,23 +35,24 @@
   4. 차단 증빙 R1 (`LineLimitExceeded 6000`, `455My1kc…VroXKpk`): 중도매인 A 개인 한도 초과 시도 → `#ED544D` 차단 배지 및 Devnet Explorer `Failed` 트랜잭션 확인.
   5. 차단 증빙 R2 (`GroupLimitExceeded 6001`, `3W4iB83r…Nbi7n4A`): 개인 한도 여유 상태에서 연계 자금주 그룹 한도 초과 시도 → 온체인 차단 및 Explorer 확인.
   6. 차단 증빙 R3 (`BuyerMismatch 6003`, `3v4C3D8X…NPkSmvx`): 운영자 키가 구매자 슬롯에 유효 서명해 타인 라인 대입 시도 → 즉시 거절.
-- 화면 자막 (`물리 분리 8키 · skipPreflight 실패 트랜잭션 착지 · 토큰 변동 0`)
+- 화면 자막 (`한도를 넘는 낙찰은 기록되지 않습니다`) → (`자금 이동 0원`)
 - 나레이션
   > “지금 화면에서 실행되는 모든 거래는 시뮬레이션이 아니라 실제 솔라나 데브넷 트랜잭션입니다. 기존 관행이라면 20억 원까지 커졌을 외상 노출이 개인 한도와 동일 자금주 연계 한도에서 온체인 코드로 멈춥니다. 운영자가 중도매인을 사칭하려 해도 분리된 서명 키 검증에 걸려 체인에서 거절됩니다.”
 
 ## [1:45 ~ 2:25] Scene 4 — 연체 동결 및 선·후순위 워터폴 정산
 
 - 화면 구성 (실제 Solana `Clock` 만기·유예 경과 → 청산자 키로 미상환 건 `mark_default` 실행 → 중도매인 라인 즉시 `Frozen` 동결 → R4 `LineFrozen 6005` `4PL7aswD…qncinC6` 차단 확인 → `settle_series` `2zbYhSBW…43M93H` 및 `redeem_senior` `oWScaJCM…rwf3w5YY` 실행)
-- 핵심 수치 자막 (`후순위 손실 925 dKRW 우선 흡수 · 선순위 3,030 dKRW 100% 회수 · 최종 Vault 0 · 공급량 0`)
+- 핵심 수치 자막 (`보증금 925 부담, 투자자 3,030 전액 회수`) → (`금고 잔액 0, 지분 발행량 0`)
 - 나레이션
   > “연체가 발생하면 청산자가 즉시 해당 중도매인의 외상 한도를 동결하고 정산 시 어시장이 먼저 넣은 후순위 예치금이 손실을 최우선으로 흡수합니다. 선순위 기관투자자는 약정 원금과 쿠폰을 전액 회수하며 마지막 상환 직후 회차 금고 잔액과 발행량은 정확히 0으로 정리됩니다.”
 
-## [2:25 ~ 2:50] Scene 5 — 통합 실시간 원장(`/demo?step=5`) 및 QR 검산 클로징
+## [2:25 ~ 2:50] Scene 5 — 실제 서비스 `/app` 원장 검증 클로징
 
-- 화면 구성 (`/demo?step=5` 실시간 `stage-v1` 한도, 콘솔 회차 직접 서명, R1~R8 디렉터리, 모바일 검산 QR)
+- 화면 구성 (`/demo` 5단계 마지막의 `실제 서비스로 이동` 버튼 → `/app?tab=ledger` `원장 검증` 탭: 프로그램 주소, 시장 주소, 최근 거래 표, `새 회차 실행` 버튼과 단계별 결과 표)
+- 화면 자막 (`실제 서비스, 원장 검증`) → (`모든 기록은 Explorer에서 확인됩니다`)
 - Higgsfield 클로징 컷 (`Clean architectural studio wide shot of Busan North Port bridge emerging through cool periwinkle dawn fog into crisp morning light, minimalist monochrome slate and glass tones, institutional trust feel, no text`)
 - 나레이션
-  > “통합 데모의 마지막 화면에서 실시간 한도와 거절 증빙을 한 번에 확인할 수 있습니다. 화면에 보이는 모든 해시는 지금 바로 솔라나 데브넷 익스플로러에서 직접 검산하실 수 있습니다. 담보만큼만 열리는 부산 새벽 위판 원장, 새벽입니다.”
+  > “데모는 여기까지입니다. 실제 서비스의 원장 검증 탭에서는 프로그램 주소와 최근 거래를 그대로 보여 주고, 새 회차를 예치부터 정산까지 직접 실행할 수 있습니다. 화면의 모든 기록은 솔라나 데브넷 익스플로러에서 바로 확인됩니다. 담보만큼만 열리는 부산 새벽 위판 원장, 새벽입니다.”
 
 ---
 

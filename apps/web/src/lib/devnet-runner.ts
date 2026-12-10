@@ -533,7 +533,7 @@ export async function executeLiveGuideRun(
         [opKp],
         { deadlineMs },
       );
-      if (res.err) throw new Error(`시장·그룹·한도 초기화 실패: ${JSON.stringify(res.err)}`);
+      if (res.err) throw new Error(`시장, 그룹, 한도 초기화 실패: ${JSON.stringify(res.err)}`);
       pushStep(
         "init_market_groups_lines",
         "시장 개설(10,000) + 연계 그룹(G1/G2) + 중도매인 A/B 한도 승인",
@@ -589,10 +589,10 @@ export async function executeLiveGuideRun(
         [opKp, invKp],
         { deadlineMs },
       );
-      if (res.err) throw new Error(`회차 개설·납입·활성화 실패: ${JSON.stringify(res.err)}`);
+      if (res.err) throw new Error(`회차 개설, 납입, 활성화 실패: ${JSON.stringify(res.err)}`);
       pushStep(
         "open_fund_activate_series",
-        `회차 개설(${clampedTenor}초) · 후순위 1,000 · 선순위 3,000 · 활성화`,
+        `회차 개설(${clampedTenor}초), 후순위 1,000, 선순위 3,000, 활성화`,
         "operator",
         "운영자 + 선순위 기관투자자",
         opKp.publicKey.toBase58(),
@@ -653,7 +653,7 @@ export async function executeLiveGuideRun(
       if (salesRes.err) throw new Error(`위판 기록 실패: ${JSON.stringify(salesRes.err)}`);
       pushStep(
         "record_sales_lot1_lot2",
-        "Lot #1 (중도매인 A · 2,000) & Lot #2 (중도매인 B · 1,500) 위판 기록",
+        "Lot #1 (중도매인 A, 2,000) & Lot #2 (중도매인 B, 1,500) 위판 기록",
         "auctioneer",
         "경매사 + 중도매인 A/B",
         aucKp.publicKey.toBase58(),
@@ -701,7 +701,7 @@ export async function executeLiveGuideRun(
       }
       pushStep(
         "revert_r1",
-        "R1 · 개인 외상 한도 초과 시도 (2,000 + 1,100 > 3,000)",
+        "R1, 개인 외상 한도 초과 시도 (2,000 + 1,100 > 3,000)",
         "auctioneer",
         "경매사 + 중도매인 A",
         aucKp.publicKey.toBase58(),
@@ -739,7 +739,7 @@ export async function executeLiveGuideRun(
       }
       pushStep(
         "revert_r2",
-        "R2 · 연계 한도(동일 자금주) 초과 시도 (2,000 + 600 > 2,500)",
+        "R2, 연계 한도(동일 자금주) 초과 시도 (2,000 + 600 > 2,500)",
         "auctioneer",
         "경매사 + 중도매인 A",
         aucKp.publicKey.toBase58(),
@@ -790,7 +790,7 @@ export async function executeLiveGuideRun(
         buyAKp.publicKey.toBase58(),
         repRes.signature,
         "CONFIRMED",
-        "1,000 dKRW 미수 잔여 → 만기 후 부도·워터폴 진입",
+        "1,000 dKRW 미수 잔여 → 만기 후 부도, 워터폴 진입",
       );
     }
 
@@ -889,7 +889,7 @@ export async function executeLiveGuideRun(
       settlementSig = setRes.signature;
       pushStep(
         "settle_series",
-        "선·후순위 워터폴 정산 실행",
+        "선순위, 후순위 워터폴 정산 실행",
         "liquidator",
         "청산 관리인",
         liqKp.publicKey.toBase58(),
@@ -925,7 +925,7 @@ export async function executeLiveGuideRun(
         invKp.publicKey.toBase58(),
         redRes.signature,
         "CONFIRMED",
-        "회수 완료 · 금고/유통지분 0 검증",
+        "회수 완료, 금고/유통지분 0 검증",
       );
     }
 
@@ -1284,7 +1284,7 @@ export async function executeLiveGuidePhase2(
     }
     pushStep(
       "revert_r4",
-      "R4 · 연체 동결(Frozen) 중도매인 B 신규 위판 시도",
+      "R4, 연체 동결(Frozen) 중도매인 B 신규 위판 시도",
       "auctioneer",
       "경매사 + 중도매인 B",
       aucKp.publicKey.toBase58(),
@@ -1313,13 +1313,13 @@ export async function executeLiveGuidePhase2(
     if (setRes.err) throw new Error(`워터폴 정산 실패: ${JSON.stringify(setRes.err)}`);
     pushStep(
       "settle_series",
-      "선·후순위 워터폴 정산 실행",
+      "선순위, 후순위 워터폴 정산 실행",
       "liquidator",
       "청산 관리인",
       liqKp.publicKey.toBase58(),
       setRes.signature,
       "CONFIRMED",
-      "후순위 손실 우선 흡수 · 선순위 원리금 풀 확정",
+      "후순위 손실 우선 흡수, 선순위 원리금 풀 확정",
     );
 
     // 4) redeem_senior (investor, full 3,000 srToken)
@@ -1346,7 +1346,7 @@ export async function executeLiveGuidePhase2(
       invKp.publicKey.toBase58(),
       redRes.signature,
       "CONFIRMED",
-      "회수 완료 · 금고/유통지분 0 검증",
+      "회수 완료, 금고/유통지분 0 검증",
     );
 
     const [vaultAccount, seniorMintAccount, postSeriesInfo, statusBatch] =
@@ -1779,7 +1779,7 @@ export async function executeConsoleAction(payload: {
           body: {
             status: "UNAUTHORIZED",
             error:
-              "운영, 경매, 청산 거래는 권한 인증 또는 해당 역할 지갑 서명이 필요합니다. 새 회차 전체 실행은 /demo?step=5 에서 바로 실행할 수 있습니다.",
+              "운영, 경매, 청산 거래는 권한 인증 또는 해당 역할 지갑 서명이 필요합니다. 새 회차 전체 실행은 /app 원장 검증 탭에서 할 수 있습니다.",
           },
         };
       }
@@ -1945,7 +1945,7 @@ export async function executeConsoleAction(payload: {
           httpStatus: 400,
           body: {
             error:
-              "어종 코드(1~65535), 위판 중량(kg), kg당 단가(원), 회차·Lot 번호는 모두 유효한 정수 범위여야 합니다.",
+              "어종 코드(1~65535), 위판 중량(kg), kg당 단가(원), 회차, Lot 번호는 모두 유효한 정수 범위여야 합니다.",
           },
         };
       }

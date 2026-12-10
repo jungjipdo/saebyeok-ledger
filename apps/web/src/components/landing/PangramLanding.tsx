@@ -8,12 +8,12 @@ import { useWallet } from "@/components/WalletContext";
 import { MobileQr } from "@/components/MobileQr";
 import { Reveal } from "@/components/Reveal";
 import { BcfmChart } from "@/components/BcfmChart";
-import { explorerAddressUrl, explorerTxUrl, shortenPubkey } from "@/lib/format";
+import { explorerAddressUrl, shortenPubkey } from "@/lib/format";
 import type { BcfmDataset, DevnetProofsManifest } from "@/lib/types";
 import { LiveDemoShowcase } from "./LiveDemoShowcase";
+import { MechanismFlow } from "./MechanismFlow";
 import {
   COMPARISON,
-  COMPARISON_SPECS,
   DEMO_PUBLIC_URL,
   FALLBACK_PROGRAM_ID,
   FAQ,
@@ -21,39 +21,12 @@ import {
   HERO_METRICS,
   NAV_LINKS,
   REPO_URL,
-  buildProofRows,
-  type BadgeTone,
 } from "./landing-data";
 
 export interface PangramLandingProps {
   bcfm: BcfmDataset | null;
-  proofs: DevnetProofsManifest | null;
+  proofs?: DevnetProofsManifest | null;
   programId: string | null;
-}
-
-function Pill({ tone, children }: { tone: BadgeTone; children: React.ReactNode }) {
-  return <span className={`pp-badge pp-badge-${tone}`}>{children}</span>;
-}
-
-function GridIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-      <rect x="1" y="1" width="5" height="5" rx="1.2" fill="currentColor" />
-      <rect x="8" y="1" width="5" height="5" rx="1.2" fill="currentColor" />
-      <rect x="1" y="8" width="5" height="5" rx="1.2" fill="currentColor" />
-      <rect x="8" y="8" width="5" height="5" rx="1.2" fill="currentColor" />
-    </svg>
-  );
-}
-
-function ListIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-      <rect x="1" y="2" width="12" height="1.8" rx="0.9" fill="currentColor" />
-      <rect x="1" y="6.1" width="12" height="1.8" rx="0.9" fill="currentColor" />
-      <rect x="1" y="10.2" width="12" height="1.8" rx="0.9" fill="currentColor" />
-    </svg>
-  );
 }
 
 function Header() {
@@ -90,8 +63,11 @@ function Header() {
           >
             {connected && publicKey ? shortenPubkey(publicKey) : "지갑 연결"}
           </button>
-          <Link href="/demo" className="pp-pill pp-pill-solid">
-            라이브 데모
+          <Link href="/demo" className="pp-pill pp-pill-outline">
+            데모 체험
+          </Link>
+          <Link href="/app" className="pp-pill pp-pill-solid">
+            서비스 시작하기
           </Link>
           <button
             type="button"
@@ -116,6 +92,12 @@ function Header() {
               {l.label}
             </a>
           ))}
+          <Link href="/app" onClick={() => setMenuOpen(false)}>
+            서비스 시작하기
+          </Link>
+          <Link href="/demo" onClick={() => setMenuOpen(false)}>
+            데모 체험
+          </Link>
         </div>
       </div>
     </header>
@@ -141,12 +123,12 @@ function Hero({ programId }: { programId: string }) {
                 개인, 같은 돈줄, 시장 전체 3중 한도를 솔라나 원장이 낙찰 즉시 검사합니다.
               </p>
               <div className="pp-hero-ctas">
-                <Link href="/demo" className="pp-pill pp-pill-white">
-                  라이브 데모 체험하기
+                <Link href="/app" className="pp-pill pp-pill-white">
+                  서비스 시작하기
                 </Link>
-                <a href="#proofs" className="pp-pill pp-pill-ghost">
-                  온체인 증빙 보기
-                </a>
+                <Link href="/demo" className="pp-pill pp-pill-ghost">
+                  데모 체험
+                </Link>
               </div>
             </div>
 
@@ -170,112 +152,51 @@ function Hero({ programId }: { programId: string }) {
 }
 
 function Guards() {
-  const [view, setView] = useState<"card" | "list">("card");
-
   return (
     <section id="guards" className="pp-section" aria-labelledby="pp-guards-title">
       <div className="pp-container">
         <div className="pp-bar">
           <h2 id="pp-guards-title" className="pp-bar-title">
-            핵심 안전 장치
+            새벽이 주는 4가지
           </h2>
-          <p className="pp-bar-meta">4단계 자동 검증</p>
-          <div className="pp-switch" role="group" aria-label="보기 방식">
-            <button
-              type="button"
-              className={view === "card" ? "is-active" : ""}
-              aria-pressed={view === "card"}
-              onClick={() => setView("card")}
-            >
-              <GridIcon />
-              카드 보기
-            </button>
-            <button
-              type="button"
-              className={view === "list" ? "is-active" : ""}
-              aria-pressed={view === "list"}
-              onClick={() => setView("list")}
-            >
-              <ListIcon />
-              리스트 보기
-            </button>
-          </div>
-          <div className="pp-bar-end">
-            <Link href="/demo" className="pp-pill pp-pill-outline">
-              데모에서 해보기
-            </Link>
-          </div>
+          <p className="pp-bar-meta">선주, 어시장, 투자자 모두에게</p>
         </div>
 
-        {view === "card" ? (
-          <div className="pp-guard-grid">
-            {GUARDS.map((g, i) => (
-              <Reveal key={g.key} delay={i * 70} className="pp-guard-cell">
-                <article className="pp-guard-card" tabIndex={0}>
-                  <span className="pp-guard-badge">
-                    <Pill tone={g.tone}>{g.badge}</Pill>
-                  </span>
-                  <h3 className="pp-guard-title">{g.title}</h3>
-                  <div className="pp-guard-reveal">
-                    <p>{g.body}</p>
-                    <Link href={`/demo?step=${g.step}`} className="pp-pill pp-pill-white pp-pill-sm">
-                      {g.cta}
-                    </Link>
-                  </div>
-                  <div className="pp-guard-metric tabular-nums">{g.metric}</div>
-                </article>
-              </Reveal>
-            ))}
-          </div>
-        ) : (
-          <ul className="pp-guard-list">
-            {GUARDS.map((g) => (
-              <li key={g.key} className="pp-guard-row">
-                <div className="pp-guard-row-title">
-                  <strong>{g.title}</strong>
-                  <Pill tone={g.tone}>{g.badge}</Pill>
-                </div>
-                <p className="pp-guard-row-text">{g.oneLiner}</p>
-                <div className="pp-guard-row-metric tabular-nums">{g.metric}</div>
-                <div className="pp-bar-end">
-                  <Link href={`/demo?step=${g.step}`} className="pp-pill pp-pill-outline">
-                    확인하기
-                  </Link>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+        <div className="pp-guard-grid">
+          {GUARDS.map((g, i) => (
+            <Reveal key={g.key} delay={i * 70} className="pp-guard-cell">
+              <article className="pp-guard-card">
+                <span className="pp-tag">{g.tag}</span>
+                <h3 className="pp-guard-title">{g.title}</h3>
+                <p className="pp-guard-body">{g.body}</p>
+                <div className="pp-guard-metric tabular-nums">{g.metric}</div>
+              </article>
+            </Reveal>
+          ))}
+        </div>
       </div>
     </section>
   );
 }
 
-function Proofs({ proofs }: { proofs: DevnetProofsManifest | null }) {
-  const rows = buildProofRows(proofs);
-
+function Proofs() {
   return (
     <section id="proofs" className="pp-section" aria-labelledby="pp-proofs-title">
       <div className="pp-container">
         <div className="pp-bar pp-bar-3">
           <h2 id="pp-proofs-title" className="pp-bar-title">
-            왜 낙찰 순간 막아야 하는가
+            무엇이 달라지나
           </h2>
-          <p className="pp-bar-meta">Solana Devnet 검증 완료</p>
-          <div className="pp-bar-end">
-            <Link href="/demo?step=5" className="pp-pill pp-pill-outline">
-              실시간 원장 열기
-            </Link>
-          </div>
+          <p className="pp-bar-meta">낙찰부터 정산까지</p>
         </div>
 
         <div className="pp-dual">
           <Reveal className="pp-dual-card pp-dark-card">
-            <h3 className="pp-card-title">기존 사후 정산 vs Saebyeok 원장</h3>
+            <h3 className="pp-card-title">기존 방식과 Saebyeok</h3>
             <div className="pp-compare">
               {COMPARISON.map((row) => (
-                <div key={row.key} className={`pp-compare-row is-${row.tone}`}>
-                  <span className={`pp-badge pp-badge-${row.tone}`}>{row.label}</span>
+                <div key={row.key} className={`pp-compare-row is-${row.key}`}>
+                  <span className="pp-compare-label">{row.label}</span>
                   <ol className="pp-timeline">
                     {row.steps.map((s, i) => (
                       <li key={s}>
@@ -290,45 +211,11 @@ function Proofs({ proofs }: { proofs: DevnetProofsManifest | null }) {
                 </div>
               ))}
             </div>
-            <dl className="pp-specs">
-              {COMPARISON_SPECS.map((s) => (
-                <div key={s.label}>
-                  <dt className="tabular-nums">{s.value}</dt>
-                  <dd>{s.label}</dd>
-                </div>
-              ))}
-            </dl>
           </Reveal>
 
-          <Reveal className="pp-dual-card pp-light-card" delay={80}>
-            <h3 className="pp-card-title">Solana Devnet 실거래 기록 4건</h3>
-            <ul className="pp-proof-list">
-              {rows.map((r) => (
-                <li key={r.key}>
-                  <a
-                    href={explorerTxUrl(r.signature, "devnet")}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="pp-proof-row"
-                  >
-                    <span className="pp-proof-main">
-                      <strong>{r.title}</strong>
-                      <span className="pp-proof-detail">{r.detail}</span>
-                    </span>
-                    <Pill tone={r.tone}>{r.badge}</Pill>
-                    <span className="pp-proof-slot tabular-nums">
-                      slot {r.slot != null ? r.slot.toLocaleString("en-US") : "확인 중"}
-                    </span>
-                    <span className="pp-proof-link">Explorer ↗</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <p className="pp-caption">
-              솔라나 시험망(Devnet)에 기록된 실제 거래이며 금액은 시험용 단위인 dKRW로
-              표시합니다.
-            </p>
-          </Reveal>
+          <div className="pp-flow-col">
+            <MechanismFlow />
+          </div>
         </div>
       </div>
     </section>
@@ -344,18 +231,6 @@ function Market({ bcfm }: { bcfm: BcfmDataset | null }) {
             부산 어시장 실측 데이터
           </h2>
           <p className="pp-bar-meta">공공데이터포털 월별 경매 금액</p>
-          <div className="pp-bar-end">
-            {bcfm ? (
-              <a
-                href={bcfm.source.portalUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="pp-pill pp-pill-outline"
-              >
-                원본 데이터 ↗
-              </a>
-            ) : null}
-          </div>
         </div>
         {bcfm ? (
           <BcfmChart data={bcfm} />
@@ -376,8 +251,6 @@ function Faq() {
           <h2 id="pp-faq-title" className="pp-bar-title">
             자주 묻는 질문
           </h2>
-          <p className="pp-bar-meta">{FAQ.length}가지 질문</p>
-          <div className="pp-bar-end" />
         </div>
         <ul className="pp-faq">
           {FAQ.map((f, i) => {
@@ -415,17 +288,25 @@ function Launchpad() {
       <div className="pp-container">
         <div className="pp-launch">
           <div className="pp-launch-copy">
-            <h2 id="pp-launch-title">폰에서 바로 눌러 보세요</h2>
-            <p>QR을 찍으면 설치나 가입 없이 다섯 단계 라이브 데모가 바로 열립니다.</p>
-            <Link href="/demo" className="pp-pill pp-pill-white">
-              라이브 데모 열기
-            </Link>
+            <h2 id="pp-launch-title">지금 바로 시작하세요</h2>
+            <p>
+              지갑을 연결하면 한도 현황과 투자 청약을 바로 쓸 수 있습니다. 처음이라면 5단계 데모부터
+              보세요.
+            </p>
+            <div className="pp-launch-ctas">
+              <Link href="/app" className="pp-pill pp-pill-white">
+                서비스 시작하기
+              </Link>
+              <Link href="/demo" className="pp-pill pp-pill-ghost">
+                데모 체험
+              </Link>
+            </div>
           </div>
           <div className="pp-launch-qr">
             <div className="pp-qr-frame">
               <MobileQr value={DEMO_PUBLIC_URL} size={210} />
             </div>
-            <span className="pp-qr-url">saebyeok.web-three.net/demo</span>
+            <span className="pp-qr-url">폰으로 열기</span>
           </div>
         </div>
       </div>
@@ -447,10 +328,11 @@ function Footer({ programId }: { programId: string }) {
           </div>
           <div className="pp-footer-col">
             <h3>바로가기</h3>
-            <a href="#guards">작동 방식</a>
-            <a href="#proofs">실증 기록</a>
+            <a href="#guards">핵심 가치</a>
+            <a href="#proofs">작동 구조</a>
             <a href="#market">시장 데이터</a>
-            <Link href="/demo">라이브 데모</Link>
+            <Link href="/app">서비스 시작하기</Link>
+            <Link href="/demo">데모 체험</Link>
           </div>
           <div className="pp-footer-col">
             <h3>온체인</h3>
@@ -462,9 +344,9 @@ function Footer({ programId }: { programId: string }) {
             </a>
           </div>
           <div className="pp-footer-col">
-            <h3>검증 현황</h3>
+            <h3>프로토콜</h3>
             <span>Solana Devnet</span>
-            <span className="tabular-nums">22/22 통과</span>
+            <span className="tabular-nums">15일 단기 정산</span>
             <span className="tabular-nums">21개월(2024.01~2025.09) 누적 142,852톤</span>
           </div>
         </div>
@@ -481,8 +363,6 @@ function Footer({ programId }: { programId: string }) {
           >
             ↑ 맨 위로
           </button>
-          <span>Saebyeok</span>
-          <span>Busan RWA Track 01</span>
         </div>
       </div>
     </footer>
@@ -496,7 +376,7 @@ export function PangramLanding({ bcfm, proofs, programId }: PangramLandingProps)
       <Header />
       <Hero programId={pid} />
       <Guards />
-      <Proofs proofs={proofs} />
+      <Proofs />
       <Market bcfm={bcfm} />
       <Faq />
       <Launchpad />

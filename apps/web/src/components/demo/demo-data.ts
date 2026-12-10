@@ -20,35 +20,35 @@ export const STEP_COPY: StepCopy[] = [
     no: 1,
     tag: "경매 시작",
     title: ["새벽 4시 30분,", "경매 시작"],
-    body: "도매상이 생선을 외상으로 사고 15일 뒤에 갚는 부산 어시장입니다. 선주는 당일 정산받고, 외상 한도는 낙찰 순간 검사합니다.",
+    body: "외상으로 사고 15일 뒤 갚는 부산 어시장입니다. 새벽은 낙찰 순간 한도를 검사하고 선주에게 당일 지급합니다.",
     cta: "첫 번째 낙찰 확인하기",
   },
   {
     no: 2,
     tag: "정상 낙찰",
     title: ["한도 안이면", "당일 바로 선지급"],
-    body: "해운대수산(17번)이 고등어를 낙찰받습니다. 개인, 연계, 시장 한도를 모두 통과하면 할인 선지급금이 어시장 정산계정에 도착하고 선주에게 당일 이체됩니다.",
+    body: "해운대수산 17번이 고등어를 낙찰받습니다. 개인, 연계, 시장 한도를 통과하면 할인 뒤 대금이 당일 지급됩니다.",
     cta: "다른 이름으로 더 사면?",
   },
   {
     no: 3,
     tag: "연계 한도 차단",
     title: ["42번 명의로 더 사면", "바로 거절"],
-    body: "남포유통(42번) 혼자 한도는 2.6억으로 여유가 있지만, 17번과 합산 6억을 넘는 순간 솔라나 프로그램이 거래를 거절합니다. 토큰 이동은 0원입니다.",
+    body: "남포유통 42번 혼자 한도는 여유가 있지만 17번과 합산 6억을 넘으면 거래가 거절됩니다. 자금 이동은 0원입니다.",
     cta: "15일 뒤 연체 보호 보기",
   },
   {
     no: 4,
     tag: "투자자 보호",
     title: ["15일 뒤 연체돼도", "투자자 먼저 보호"],
-    body: "만기일에 외상이 연체되면 경매장이 미리 예치한 보증금이 손실을 먼저 떠안습니다. 선지급 투자자 원금과 약속 이자는 다음 순서로 보호됩니다.",
+    body: "15일 뒤 연체가 나면 어시장 보증금이 손실을 먼저 부담합니다. 투자자 원금과 이자는 그다음 순서로 지켜집니다.",
     cta: "실제 원장과 영수증 보기",
   },
   {
     no: 5,
     tag: "실시간 원장",
     title: ["경매 현장", "실시간 원장"],
-    body: "지금 Devnet에 올라간 실제 한도와 8건 거절 기록입니다. 아래 QR로 폰에서 바로 열거나 공개 코드를 확인할 수 있습니다.",
+    body: "지금 Devnet에 올라간 실제 한도와 거절 기록입니다. 지갑 서명과 전체 회차 실행은 실제 서비스에서 할 수 있습니다.",
     cta: "처음부터 다시 보기",
   },
 ];
@@ -67,8 +67,8 @@ export const FALLBACK_PROGRAM_ID = "6JNKQmnecZ7nsG8VM5fJxrpp7AUAq7zzUvhQE9aXGRoG
 
 /** Revert proof plain-Korean labels (`devnet-proofs.json` honest mapping). */
 export const REVERT_PLAIN: Record<string, { title: string; code: string }> = {
-  R1: { title: "17번 한도(4억) 초과 주문", code: "LineLimitExceeded" },
-  R2: { title: "연계 한도 초과 (단독/합산 6억 초과)", code: "GroupLimitExceeded" },
+  R1: { title: "17번 개인 한도 4억 초과", code: "LineLimitExceeded" },
+  R2: { title: "17번과 42번 합산 6억 초과", code: "GroupLimitExceeded" },
   R3: { title: "다른 사람 명의로 낙찰 시도", code: "BuyerMismatch" },
   R4: { title: "연체로 동결된 계좌 재주문", code: "LineFrozen" },
   R5: { title: "만기 전에 미리 연체 처리", code: "NotYetDefaultable" },

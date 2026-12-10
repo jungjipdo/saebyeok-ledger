@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { shortenPubkey } from "@/lib/format";
 import { FALLBACK_PROGRAM_ID } from "./landing-data";
@@ -16,8 +16,8 @@ const SCENES = [
 const AUTO_MS = 3200;
 
 const LIMIT_BARS = [
-  { label: "17번 개인 한도", foot: "3.8억 / 4억 (이번 2,000만 포함)", pct: 95 },
-  { label: "같은 돈줄 합산", foot: "5.4억 / 6억 (해운대+남포 합산)", pct: 90 },
+  { label: "17번 개인 한도", foot: "3.8억 / 4억", pct: 95 },
+  { label: "같은 돈줄 합산", foot: "5.4억 / 6억", pct: 90 },
   { label: "시장 전체", foot: "총한도 88억 이내", pct: 32 },
 ];
 
@@ -32,7 +32,7 @@ function SceneStart() {
   return (
     <div className="lds-scene-body">
       <div className="lds-bubble lds-bubble-left">
-        <span className="lds-bubble-who">태종호 선주(가상)</span>
+        <span className="lds-bubble-who">태종호 선주</span>
         오늘 위판 고등어 2,000만 원어치, 오늘 바로 입금되나요?
       </div>
       <div className="lds-bubble lds-bubble-right">
@@ -46,7 +46,7 @@ function SceneStart() {
       <div className="lds-card lds-card-soft">
         <div className="lds-card-kicker">한도 검사 대기</div>
         <ul className="lds-wait-list">
-          {["해운대수산(17번) 4억", "같은 돈줄 합산 6억", "시장 총한도 88억"].map((t) => (
+          {["해운대수산 17번 4억", "같은 돈줄 합산 6억", "시장 총한도 88억"].map((t) => (
             <li key={t}>
               <span>{t}</span>
               <span style={{ fontSize: 12, fontWeight: 600, color: "#5b6782" }}>대기</span>
@@ -62,7 +62,7 @@ function SceneApprove() {
   return (
     <div className="lds-scene-body">
       <div className="lds-card lds-card-white">
-        <div className="lds-card-kicker">해운대수산(가상 17번) 낙찰</div>
+        <div className="lds-card-kicker">해운대수산 17번 낙찰</div>
         <div className="lds-amount">2,000만 원</div>
       </div>
       <div className="lds-card lds-card-soft">
@@ -89,7 +89,7 @@ function SceneApprove() {
         </span>
         <div>
           <div className="lds-dark-title">태종호 선주 1,970만 원 선지급</div>
-          <div className="lds-dark-sub">정산계정 경유 당일 원화 이체(온체인 외)</div>
+          <div className="lds-dark-sub">당일 원화 입금</div>
         </div>
       </div>
     </div>
@@ -100,7 +100,7 @@ function SceneBlock() {
   return (
     <div className="lds-scene-body">
       <div className="lds-card lds-card-white lds-card-stamped">
-        <div className="lds-card-kicker">남포유통(가상 42번) 추가 구매</div>
+        <div className="lds-card-kicker">남포유통 42번 추가 구매</div>
         <div className="lds-amount">1억 원</div>
         <div className="lds-card-note">17번과 같은 자금주 합산 6.2억 / 6억</div>
         <span className="lds-stamp" aria-hidden="true">STOP</span>
@@ -193,7 +193,6 @@ function SceneLedger({ programId }: { programId: string }) {
         <div className="lds-receipt-rule" />
         <div className="lds-receipt-row">
           <span>Solana Devnet</span>
-          <span>22 / 22 통과</span>
         </div>
       </div>
     </div>
@@ -245,13 +244,26 @@ export function LiveDemoShowcase({ programId }: { programId?: string | null }) {
 
   const autoplay = playing && !reducedMotion;
 
-  const next = useCallback(() => setActive((a) => (a + 1) % SCENES.length), []);
+  const last = SCENES.length - 1;
 
+  // One-shot: 0 -> 1 -> 2 -> 3 -> 4, then stop on the last slide.
   useEffect(() => {
     if (!autoplay) return;
-    const id = window.setInterval(next, AUTO_MS);
-    return () => window.clearInterval(id);
-  }, [autoplay, next]);
+    const id = window.setTimeout(() => {
+      if (active >= last) setPlaying(false);
+      else setActive(active + 1);
+    }, AUTO_MS);
+    return () => window.clearTimeout(id);
+  }, [autoplay, active, last]);
+
+  const togglePlay = () => {
+    if (playing) {
+      setPlaying(false);
+      return;
+    }
+    if (active >= last) setActive(0);
+    setPlaying(true);
+  };
 
   const scene = SCENES[active];
   const pid = programId || FALLBACK_PROGRAM_ID;
@@ -263,9 +275,7 @@ export function LiveDemoShowcase({ programId }: { programId?: string | null }) {
         ? rpcState.slot.toLocaleString("en-US")
         : "기록 대기";
   const isLiveMeasured = scene.slot === "대기" && rpcState.slot != null && rpcState.ms != null;
-  const telemetryLead = isLiveMeasured
-    ? `${(rpcState.ms! / 1000).toFixed(1)}s`
-    : "Devnet 기록 재생";
+  const telemetryLead = isLiveMeasured ? `${(rpcState.ms! / 1000).toFixed(1)}s` : null;
 
   return (
     <div className="lds">
@@ -291,10 +301,14 @@ export function LiveDemoShowcase({ programId }: { programId?: string | null }) {
 
           <div className="lds-telemetry">
             <span className="lds-flow-bar" aria-hidden="true" />
-            <span className="lds-live">{isLiveMeasured ? "Devnet Live" : "Devnet Proof"}</span>
+            <span className="lds-live">{isLiveMeasured ? "Devnet Live" : "Devnet 기록"}</span>
             <span className="lds-telemetry-meta tabular-nums">
-              {telemetryLead}
-              <span className="lds-telemetry-sep" aria-hidden="true" />
+              {telemetryLead ? (
+                <>
+                  {telemetryLead}
+                  <span className="lds-telemetry-sep" aria-hidden="true" />
+                </>
+              ) : null}
               slot {liveSlot}
             </span>
           </div>
@@ -367,7 +381,7 @@ export function LiveDemoShowcase({ programId }: { programId?: string | null }) {
             <button
               type="button"
               className="lds-play"
-              onClick={() => setPlaying((p) => !p)}
+              onClick={togglePlay}
               aria-label={playing ? "자동 넘김 멈춤" : "자동 넘김 재생"}
             >
               {playing ? (

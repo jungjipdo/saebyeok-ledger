@@ -74,13 +74,6 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
             </div>
           ))}
         </dl>
-
-        <div className="pp-chart-sources">
-          <span>출처</span>
-          <a href={data.source.portalUrl} target="_blank" rel="noreferrer">
-            공공데이터포털 부산공동어시장 경매 정보 ↗
-          </a>
-        </div>
       </Reveal>
 
       <Reveal bare className="pp-chart-main">

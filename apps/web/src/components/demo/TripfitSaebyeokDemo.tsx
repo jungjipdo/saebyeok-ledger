@@ -6,7 +6,6 @@ import { ArrowLeft, Cpu, Pause, Play } from "lucide-react";
 import { SaebyeokLogo } from "@/components/SaebyeokLogo";
 import { useWallet } from "@/components/WalletContext";
 import { useWalkthroughData, type WalkProofSeed } from "@/components/useWalkthroughData";
-import { useTwoPhaseGuideRun } from "@/components/useTwoPhaseGuideRun";
 import { EnginePanel, WalletChip, type LogEntry } from "./EnginePanel";
 import { useDemoChain } from "./useDemoChain";
 import { Island, StatusBar, type IslandState } from "./primitives";
@@ -19,7 +18,7 @@ import {
   STEP_COUNT,
   eok,
 } from "./demo-data";
-import { ROLE_LABEL_SHORT, SCENARIO_ACTORS, calcNetAdvance } from "./scenario";
+import { calcNetAdvance } from "./scenario";
 import "./demo.css";
 
 const AUTOPLAY_MS = 3800;
@@ -78,7 +77,6 @@ export function TripfitSaebyeokDemo({
     useDemoChain("console");
   const { chain: stageChain, live: stageLive, loading: stageLoading, lastMs: stageLastMs, lastSyncAt: stageSyncAt, refresh: refreshStage } =
     useDemoChain("stage-v1");
-  const guideRun = useTwoPhaseGuideRun(14);
   const pid = programId || stageChain?.programId || consoleChain?.programId || FALLBACK_PROGRAM_ID;
   const live = stageLive || consoleLive;
   const loading = stageLoading && consoleLoading;
@@ -103,19 +101,22 @@ export function TripfitSaebyeokDemo({
   }, []);
 
   /* ---------- engine log + island ---------- */
+  // Upsert logger: a matching `key` updates the existing row in place (no duplicate rows).
   const log: OnchainLogger = useCallback((e) => {
-    logId.current += 1;
-    const entry: LogEntry = { id: logId.current, kind: e.signature ? "live" : undefined, ...e };
-    setLogs((prev) => [entry, ...prev].slice(0, 40));
-  }, []);
-  const logProof = useCallback(
-    (src: string, text: string, signature: string, tone: LogEntry["tone"], right?: string) => {
+    setLogs((prev) => {
+      if (e.key) {
+        const i = prev.findIndex((r) => r.key === e.key);
+        if (i >= 0) {
+          const next = prev.slice();
+          next[i] = { ...prev[i], ...e, id: prev[i].id };
+          return next;
+        }
+      }
       logId.current += 1;
-      const entry: LogEntry = { id: logId.current, src, text, signature, tone, right, kind: "proof" };
-      setLogs((prev) => [entry, ...prev].slice(0, 40));
-    },
-    [],
-  );
+      const entry: LogEntry = { id: logId.current, kind: e.signature ? "live" : undefined, ...e };
+      return [entry, ...prev].slice(0, 40);
+    });
+  }, []);
 
   const popIsland = useCallback((s: Omit<IslandState, "open">, ms = 2800) => {
     if (islandTimer.current) clearTimeout(islandTimer.current);
@@ -153,24 +154,19 @@ export function TripfitSaebyeokDemo({
       const net = calcNetAdvance(amount);
       setApproveMeta({ mode, slot: data.slot ?? null, signature: data.signature ?? null, ms: elapsed });
       log({
-        src: "CHECK",
-        text: `${eok(amount)}원 3중 한도 통과`,
+        key: `approve-${Date.now()}`,
+        text: `${eok(amount)}원 낙찰 승인`,
+        detail: `중도매인 17번, 선주 지급 ${eok(net)}원`,
         tone: "pass",
         kind: mode === "PRECHECK" ? "precheck" : "proof",
         signature: data.signature ?? undefined,
         right: `${elapsed}ms`,
-        roleLabelKo: ROLE_LABEL_SHORT.buyerA,
-      });
-      log({
-        src: "PAYOUT",
-        text: `${SCENARIO_ACTORS.shipowner} 선지급 ${eok(net)}원 (정산계정 경유 당일 이체)`,
-        tone: "info",
       });
       setApproved(true);
       popIsland({
         tone: "pass",
-        title: "3중 한도 통과, 선지급 확정",
-        sub: `${SCENARIO_ACTORS.shipowner} ${eok(net)}원 당일 이체`,
+        title: "3중 한도 통과",
+        sub: `선주 ${eok(net)}원 당일 지급`,
         right: `${(elapsed / 1000).toFixed(1)}s`,
       });
     } catch {
@@ -184,19 +180,27 @@ export function TripfitSaebyeokDemo({
         ms: elapsed,
       });
       if (sale) {
-        logProof("SALE", "낙찰 대금 정산 확정", sale.signature, "pass", sale.slot ? `#${sale.slot}` : undefined);
+        log({
+          key: `approve-${Date.now()}`,
+          text: `${eok(amount)}원 낙찰 승인`,
+          detail: `중도매인 17번, 선주 지급 ${eok(calcNetAdvance(amount))}원`,
+          tone: "pass",
+          kind: "proof",
+          signature: sale.signature,
+          right: `${elapsed}ms`,
+        });
       }
       setApproved(true);
       popIsland({
         tone: "pass",
-        title: "3중 한도 통과 (기록 검증)",
+        title: "3중 한도 통과",
         sub: `17번 개인, 연계, 시장 한도 모두 여유`,
         right: `${(elapsed / 1000).toFixed(1)}s`,
       });
     } finally {
       setBusy(false);
     }
-  }, [busy, amount, popIsland, log, refreshStage, walk, logProof]);
+  }, [busy, amount, popIsland, log, refreshStage, walk]);
 
   /* ---------- step 3: stop (hybrid: instant precheck + live background rejection) ---------- */
   const proofFor = useCallback(
@@ -263,21 +267,30 @@ export function TripfitSaebyeokDemo({
       });
       setBusy(false);
 
+      const stopKey = `stop-${reqId}`;
+      const stopText =
+        k === "R2" ? "1억 원 낙찰 거절" : k === "R1" ? "7,000만 원 낙찰 거절" : "동결 계좌 낙찰 거절";
+      const stopDetail =
+        k === "R2"
+          ? "중도매인 42번, GroupLimitExceeded"
+          : k === "R1"
+            ? "중도매인 17번, LineLimitExceeded"
+            : "중도매인 17번, LineFrozen";
       log({
-        src: "REVERT",
-        text: `${plain.code} (자금 이동 0원)`,
+        key: stopKey,
+        text: stopText,
+        detail: stopDetail,
         tone: "stop",
         kind: checkMode === "PRECHECK" ? "precheck" : "proof",
         signature: (checkSig ?? fallback?.signature) || undefined,
         right: `${elapsed}ms`,
-        roleLabelKo: k === "R2" ? ROLE_LABEL_SHORT.buyerB : ROLE_LABEL_SHORT.buyerA,
       });
 
       popIsland(
         {
           tone: "stop",
-          title: k === "R2" ? "연계 한도 초과로 거래 자동 차단" : `${plain.title} (자동 차단)`,
-          sub: `${plain.code} (자금 이동 0원)`,
+          title: k === "R2" ? "연계 한도 초과로 거래 차단" : `${plain.title}, 거래 차단`,
+          sub: "자금 이동 0원",
           right: `${(elapsed / 1000).toFixed(1)}s`,
         },
         3400,
@@ -302,13 +315,13 @@ export function TripfitSaebyeokDemo({
             });
             if (confirmedMode === "DEVNET_CONFIRMED" && rej.signature) {
               log({
-                src: "TX",
-                text: `${k} 거절 트랜잭션 온체인 확정`,
+                key: stopKey,
+                text: stopText,
+                detail: stopDetail,
                 tone: "stop",
                 kind: "live",
                 signature: rej.signature,
-                right: rej.slot ? `#${rej.slot}` : undefined,
-                roleLabelKo: k === "R2" ? ROLE_LABEL_SHORT.buyerB : ROLE_LABEL_SHORT.buyerA,
+                right: undefined,
               });
             }
           })
@@ -318,51 +331,42 @@ export function TripfitSaebyeokDemo({
     [busy, popIsland, proofFor, log],
   );
 
-  /* ---------- guide run → engine log ---------- */
-  const seenRunSteps = useRef(0);
-  useEffect(() => {
-    const steps = guideRun.result?.steps ?? [];
-    if (steps.length < seenRunSteps.current) seenRunSteps.current = 0;
-    for (const s of steps.slice(seenRunSteps.current)) {
-      log({
-        src: s.outcome === "EXPECTED_REVERT" ? "REVERT" : "TX",
-        text: `${s.titleKo}${s.errorCode ? ` (${s.errorCode})` : ""}`,
-        tone: s.outcome === "EXPECTED_REVERT" ? "stop" : "pass",
-        signature: s.signature || undefined,
-        right: s.slot ? `#${s.slot}` : undefined,
-        kind: s.signature ? "live" : undefined,
-        roleLabelKo: ROLE_LABEL_SHORT[s.role] ?? s.roleLabelKo,
-      });
-    }
-    seenRunSteps.current = steps.length;
-  }, [guideRun.result, log]);
-
   /* ---------- navigation ---------- */
   const go = useCallback((n: number) => {
     setStep(clamp(n));
     setEngineOpen(false);
   }, []);
-  const reset = useCallback(() => {
+  const clearRun = useCallback(() => {
     setApproved(false);
     setApproveMeta(null);
     setStopped(null);
     setStopMs(null);
     setStopMeta(null);
     setLoss(925);
+  }, []);
+  const reset = useCallback(() => {
+    clearRun();
     setAutoplay(false);
     go(1);
-  }, [go]);
+  }, [clearRun, go]);
+  const toggleAutoplay = useCallback(() => {
+    if (autoplay) {
+      setAutoplay(false);
+    } else if (step >= STEP_COUNT) {
+      clearRun();
+      go(1);
+      setAutoplay(true);
+    } else {
+      setAutoplay(true);
+    }
+  }, [autoplay, step, clearRun, go]);
 
   useEffect(() => {
     setScrolled(false);
     screenRef.current?.querySelector(".tf-scr")?.scrollTo({ top: 0 });
   }, [step]);
 
-  // Initial engine log + silent background Devnet slot refresh every 15s (header-only, zero log spam).
-  useEffect(() => {
-    log({ src: "BOOT", text: "Solana Devnet 엔진 연결됨", tone: "info" });
-  }, [log]);
-
+  // Silent background Devnet slot refresh every 15s (header-only, zero log spam).
   useEffect(() => {
     const id = window.setInterval(() => {
       if (document.hidden || busy) return;
@@ -372,7 +376,7 @@ export function TripfitSaebyeokDemo({
     return () => window.clearInterval(id);
   }, [refreshStage, refreshConsole, busy]);
 
-  /* ---------- continuous infinite autoplay (5-step cycle) ---------- */
+  /* ---------- one-shot autoplay (1 -> 5, then stop) ---------- */
   useEffect(() => {
     if (!autoplay) return;
     if (step === 2 && !approved) {
@@ -397,18 +401,10 @@ export function TripfitSaebyeokDemo({
       const tScroll = setTimeout(() => {
         scr?.scrollTo({ top: 420, behavior: "smooth" });
       }, 1100);
-      const tLoop = setTimeout(() => {
-        setApproved(false);
-        setApproveMeta(null);
-        setStopped(null);
-        setStopMs(null);
-        setStopMeta(null);
-        setLoss(waterfall.juniorAbsorbedKrw);
-        go(1);
-      }, AUTOPLAY_MS + 900);
+      const tStop = setTimeout(() => setAutoplay(false), AUTOPLAY_MS + 900);
       return () => {
         clearTimeout(tScroll);
-        clearTimeout(tLoop);
+        clearTimeout(tStop);
       };
     }
     const t = setTimeout(() => go(step + 1), AUTOPLAY_MS);
@@ -435,7 +431,7 @@ export function TripfitSaebyeokDemo({
       } else if (k === "ArrowLeft") {
         go(step - 1);
       } else if (k === "a" || k === "A") {
-        setAutoplay((v) => !v);
+        toggleAutoplay();
       } else if (k === "r" || k === "R") {
         reset();
       } else if (k === "e" || k === "E") {
@@ -449,7 +445,7 @@ export function TripfitSaebyeokDemo({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, reset, step]);
+  }, [go, reset, step, toggleAutoplay]);
 
   const copy = STEP_COPY[step - 1] ?? STEP_COPY[0];
   const next = () => go(step + 1);
@@ -489,7 +485,7 @@ export function TripfitSaebyeokDemo({
           />
         );
       case 4:
-        return <Step4 wf={waterfall} loss={loss} setLoss={setLoss} chain={consoleChain} onLog={log} onNext={next} />;
+        return <Step4 wf={waterfall} loss={loss} setLoss={setLoss} onNext={next} />;
       default:
         return (
           <Step5
@@ -497,7 +493,6 @@ export function TripfitSaebyeokDemo({
             live={live}
             revertProofs={revertProofs}
             programId={pid}
-            guideRun={guideRun}
             onRestart={reset}
           />
         );
@@ -558,7 +553,7 @@ export function TripfitSaebyeokDemo({
                 </button>
               ))}
             </nav>
-            <button type="button" className={`tf-auto ${autoplay ? "on" : ""}`} onClick={() => setAutoplay((v) => !v)}>
+            <button type="button" className={`tf-auto ${autoplay ? "on" : ""}`} onClick={toggleAutoplay}>
               {autoplay ? <Pause size={14} /> : <Play size={14} />}
               {autoplay ? "자동재생 멈추기" : "자동재생 (A)"}
             </button>

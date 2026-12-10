@@ -38,7 +38,7 @@ interface Fallback {
 
 const FB = {
   saleA: {
-    label: "낙찰·선지급",
+    label: "낙찰, 선지급",
     match: (p: ProofTxRecord) =>
       Boolean(p.step?.includes("record_sale lot1")),
     signature:
@@ -122,7 +122,7 @@ export function buildWalkthrough(
     {
       no: 1,
       title: "새벽 위판 낙찰 승인",
-      situation: "중도매인 A가 2,000 낙찰. 개인·연계·시장 3중 한도를 통과합니다.",
+      situation: "중도매인 A가 2,000 낙찰. 개인, 연계, 시장 3중 한도를 통과합니다.",
       result: "어선 당일 선지급 완료",
       tone: "pass",
       txs: [pick(all, FB.saleA)],
@@ -138,7 +138,7 @@ export function buildWalkthrough(
       title: "동일 자금주 쪼개기 차단",
       situation:
         "개인 한도는 남았지만, 같은 자금주 합산 한도를 넘는 추가 매수를 시도합니다.",
-      result: "0.4초 만에 자동 차단 · 자금 이동 0원",
+      result: "0.4초 만에 자동 차단, 자금 이동 0원",
       tone: "block",
       code: "GroupLimitExceeded",
       txs: [pick(all, FB.r2)],
@@ -169,7 +169,7 @@ export function buildWalkthrough(
       no: 4,
       title: "자동 워터폴 정산 마감",
       situation: `어시장 후순위(${n(wf.juniorDepositKrw)})가 손실 ${n(wf.juniorAbsorbedKrw)}을 먼저 흡수합니다.`,
-      result: `기관 투자자 ${n(wf.seniorRecoveredKrw)} 100% 회수 · 금고 ${n(wf.finalVaultBalance)}원 마감`,
+      result: `기관 투자자 ${n(wf.seniorRecoveredKrw)} 100% 회수, 금고 ${n(wf.finalVaultBalance)}원 마감`,
       tone: "settle",
       txs: [pick(all, FB.settle), pick(all, FB.redeem)],
       cta: "처음부터 다시 보기",

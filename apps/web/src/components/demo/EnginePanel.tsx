@@ -10,8 +10,11 @@ export type LogTone = "rpc" | "pass" | "stop" | "info" | "wallet";
 
 export interface LogEntry {
   id: number;
-  src: string;
+  /** Stable key: a new entry with the same key upserts this row. */
+  key?: string;
+  src?: string;
   text: string;
+  detail?: string;
   tone: LogTone;
   right?: string;
   signature?: string;
@@ -19,6 +22,14 @@ export interface LogEntry {
   kind?: "live" | "proof" | "precheck";
   roleLabelKo?: string;
 }
+
+const STAGE_KO: Record<NonNullable<LogEntry["kind"]>, string> = {
+  precheck: "사전 검사",
+  live: "온체인 확정",
+  proof: "기록 조회",
+};
+
+const dotClass = (tone: LogTone) => (tone === "stop" ? "is-stop" : tone === "pass" ? "is-pass" : "is-info");
 
 export function WalletChip({ compact }: { compact?: boolean }) {
   const { connected, publicKey, isDemoWallet, setModalOpen, connecting } = useWallet();
@@ -102,25 +113,23 @@ export function EnginePanel({
         </div>
         <div className="tf-eg-rows">
           {logs.length === 0 ? (
-            <p className="tf-eg-empty">버튼을 누르면 솔라나 호출이 여기에 기록됩니다.</p>
+            <p className="tf-eg-empty">아직 기록이 없습니다.</p>
           ) : (
             logs.map((l, i) => (
-              <div key={l.id} className={`tf-eg-row tone-${l.tone} ${i === 0 ? "new" : ""}`}>
-                <span className="tf-eg-src">{l.src}</span>
-                <span className="tf-eg-tx">
-                  {l.roleLabelKo ? <small className="tf-eg-role">{l.roleLabelKo}</small> : null}
-                  {l.text}
-                  {l.signature ? (
-                    <>
-                      {" "}
-                      <TxLink signature={l.signature} />
-                    </>
-                  ) : null}
-                  {l.kind === "proof" ? <small className="tf-eg-kind">기록 재생</small> : null}
-                  {l.kind === "precheck" ? <small className="tf-eg-kind is-sim">사전검증</small> : null}
-                  {l.kind === "live" ? <small className="tf-eg-kind is-live">Devnet 확정</small> : null}
+              <div key={l.id} className={`tf-eg-row ${i === 0 ? "new" : ""}`}>
+                <span className={`tf-eg-dot ${dotClass(l.tone)}`} aria-hidden="true" />
+                <span className="tf-eg-main">
+                  <p className="tf-eg-title">{l.text}</p>
+                  {l.detail ? <p className="tf-eg-meta">{l.detail}</p> : null}
                 </span>
-                {l.right ? <span className="tf-eg-ms">{l.right}</span> : <span />}
+                <span className="tf-eg-side">
+                  {l.kind ? <span className="tf-eg-stage">{STAGE_KO[l.kind]}</span> : null}
+                  {l.signature ? (
+                    <TxLink signature={l.signature} label="보기" />
+                  ) : l.right ? (
+                    <span className="tf-eg-ms">{l.right}</span>
+                  ) : null}
+                </span>
               </div>
             ))
           )}

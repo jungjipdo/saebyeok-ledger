@@ -63,8 +63,8 @@ export function WalletModal() {
               </p>
               {isDemoWallet && (
                 <p className="mt-3 text-xs leading-relaxed text-[#231B35]">
-                  이 브라우저에만 저장된 Solana Devnet 체험용 키입니다. 실제
-                  자산을 보내지 마세요.
+                  이 브라우저에만 저장된 Solana Devnet 키입니다. 실제 자산을 보내지
+                  마세요.
                   {demoFundingNote ? ` ${demoFundingNote}.` : ""}
                 </p>
               )}
@@ -81,8 +81,8 @@ export function WalletModal() {
           <div className="mt-5 space-y-4">
             <p className="text-xs leading-relaxed text-[#231B35]">
               기관투자자 선순위 청약과 시험용 원화 토큰(dKRW) 수령을 위해
-              Solana Devnet 지갑을 연결하세요. 지갑 확장이 없다면 데모 지갑으로
-              바로 체험할 수 있습니다.
+              Solana Devnet 지갑을 연결하세요. 지갑 확장이 없다면 브라우저 지갑으로
+              바로 시작할 수 있습니다.
             </p>
 
             {walletError && (
@@ -99,10 +99,10 @@ export function WalletModal() {
             >
               <span>
                 <span className="block text-base font-medium text-[#181520]">
-                  데모 지갑 연결하기
+                  브라우저 지갑 연결하기
                 </span>
                 <span className="mt-1 block text-[11px] text-[#494B5C]">
-                  확장 프로그램 없이 Solana Devnet 체험 지갑 즉시 연결
+                  확장 프로그램 없이 Solana Devnet 지갑 즉시 연결
                 </span>
               </span>
               <span className="shrink-0 text-sm font-medium text-[#181520]">

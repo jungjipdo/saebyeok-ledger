@@ -37,7 +37,7 @@ export default function RootLayout({
       </head>
       <body className="relative flex min-h-screen flex-col antialiased">
         <noscript>
-          <style>{`.reveal{opacity:1;transform:none}.bar-fill{transform:none}`}</style>
+          <style>{`.reveal{opacity:1;transform:none}.bar-fill{transform:none}.pp-flow-step{opacity:1!important;transform:none!important}`}</style>
         </noscript>
         <WalletProvider>
           <TopNav />

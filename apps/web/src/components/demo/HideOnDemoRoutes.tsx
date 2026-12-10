@@ -4,7 +4,7 @@ import type React from "react";
 import { usePathname } from "next/navigation";
 
 /** Routes rendered by the unified full-stage demo (they own their own chrome). */
-export const DEMO_ROUTES = ["/demo", "/guide", "/console", "/mobile"] as const;
+export const DEMO_ROUTES = ["/demo", "/guide", "/console", "/mobile", "/app"] as const;
 
 export function isDemoRoute(pathname: string | null | undefined): boolean {
   if (!pathname) return false;

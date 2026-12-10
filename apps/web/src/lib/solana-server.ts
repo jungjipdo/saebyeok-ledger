@@ -65,7 +65,7 @@ export const INFRA_ROLE_ORDER = ["faucet", "deploy"] as const;
 const ROLE_LABELS: Record<string, { labelKo: string; description: string }> = {
   operator: {
     labelKo: "시장 운영자 (Operator)",
-    description: "시장 초기화, 새벽 회차 개설·활성화, 후순위 예치 및 한도 재량 조정",
+    description: "시장 초기화, 새벽 회차 개설, 활성화, 후순위 예치 및 한도 재량 조정",
   },
   auctioneer: {
     labelKo: "위판 경매사 (Auctioneer)",
@@ -73,7 +73,7 @@ const ROLE_LABELS: Record<string, { labelKo: string; description: string }> = {
   },
   liquidator: {
     labelKo: "청산 관리인 (Liquidator)",
-    description: "만기·유예 경과 미수 채권 부도 처리 및 회차 최종 정산",
+    description: "만기, 유예 경과 미수 채권 부도 처리 및 회차 최종 정산",
   },
   buyerA: {
     labelKo: "중도매인 A (주 매수자)",
