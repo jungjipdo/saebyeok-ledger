@@ -1,213 +1,68 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { shortenPubkey } from "@/lib/format";
+import { useWalkthroughData } from "@/components/useWalkthroughData";
+import { useDemoChain } from "@/components/demo/useDemoChain";
+import { Island, StatusBar, type IslandState } from "@/components/demo/primitives";
+import {
+  Step1,
+  Step2,
+  Step3,
+  Step4,
+  Step5,
+  type StageCheckBadge,
+  type StopKind,
+} from "@/components/demo/steps";
+import {
+  FALLBACK_REVERTS,
+  REVERT_PLAIN,
+  STEP_COUNT,
+  eok,
+} from "@/components/demo/demo-data";
+import { SCENARIO_ACTORS, calcNetAdvance } from "@/components/demo/scenario";
+import "@/components/demo/demo.css";
 import { FALLBACK_PROGRAM_ID } from "./landing-data";
 
 const SCENES = [
-  { no: "01", tab: "시작", title: "경매 시작", slot: "대기" },
-  { no: "02", tab: "승인", title: "정상 낙찰 승인", slot: "531076554" },
-  { no: "03", tab: "차단", title: "쪼개기 0원 차단", slot: "531468862" },
-  { no: "04", tab: "보호", title: "투자자 100% 보호", slot: "531076914" },
-  { no: "05", tab: "원장", title: "실시간 Devnet 원장", slot: "531076904" },
+  { no: "01", tab: "시작" },
+  { no: "02", tab: "승인" },
+  { no: "03", tab: "차단" },
+  { no: "04", tab: "보호" },
+  { no: "05", tab: "원장" },
 ] as const;
 
-const AUTO_MS = 3200;
+const AUTO_MS = 3800;
+const ISLAND_IDLE: IslandState = { open: false, tone: "info", title: "", sub: "" };
 
-const LIMIT_BARS = [
-  { label: "17번 개인 한도", foot: "3.8억 / 4억", pct: 95 },
-  { label: "같은 돈줄 합산", foot: "5.4억 / 6억", pct: 90 },
-  { label: "시장 전체", foot: "총한도 88억 이내", pct: 32 },
-];
-
-const BLOCK_LOG = [
-  { id: "R1", label: "해운대수산 개인 4억 초과", code: "LineLimitExceeded" },
-  { id: "R2", label: "남포유통 합산 6억 초과", code: "GroupLimitExceeded" },
-  { id: "R3", label: "타인 명의 낙찰 시도", code: "BuyerMismatch" },
-  { id: "R4", label: "연체 동결 계좌 구매", code: "LineFrozen" },
-];
-
-function SceneStart() {
-  return (
-    <div className="lds-scene-body">
-      <div className="lds-bubble lds-bubble-left">
-        <span className="lds-bubble-who">태종호 선주</span>
-        오늘 위판 고등어 2,000만 원어치, 오늘 바로 입금되나요?
-      </div>
-      <div className="lds-bubble lds-bubble-right">
-        <span className="lds-bubble-who">부산 어시장</span>
-        새벽 4시 30분 경매 시작합니다. 한도 내 낙찰이면 당일 선지급됩니다
-      </div>
-      <div className="lds-bubble lds-bubble-left lds-bubble-ledger">
-        <span className="lds-bubble-who">새벽 장부</span>
-        낙찰 순간 개인, 같은 돈줄, 시장 3중 한도를 검사합니다
-      </div>
-      <div className="lds-card lds-card-soft">
-        <div className="lds-card-kicker">한도 검사 대기</div>
-        <ul className="lds-wait-list">
-          {["해운대수산 17번 4억", "같은 돈줄 합산 6억", "시장 총한도 88억"].map((t) => (
-            <li key={t}>
-              <span>{t}</span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: "#5b6782" }}>대기</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
-}
-
-function SceneApprove() {
-  return (
-    <div className="lds-scene-body">
-      <div className="lds-card lds-card-white">
-        <div className="lds-card-kicker">해운대수산 17번 낙찰</div>
-        <div className="lds-amount">2,000만 원</div>
-      </div>
-      <div className="lds-card lds-card-soft">
-        {LIMIT_BARS.map((b) => (
-          <div key={b.label} className="lds-bar-row">
-            <div className="lds-bar-head">
-              <span>{b.label}</span>
-              <span className="lds-pass">통과</span>
-            </div>
-            <div className="lds-bar-track">
-              <div className="lds-bar-fill" style={{ width: `${Math.max(b.pct, 4)}%` }} />
-            </div>
-            <div className="lds-bar-foot">
-              {b.foot}
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="lds-card lds-card-dark">
-        <span className="lds-check" aria-hidden="true">
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-            <path d="M2.5 6.2 5 8.5l4.5-5" stroke="#000" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </span>
-        <div>
-          <div className="lds-dark-title">태종호 선주 1,970만 원 선지급</div>
-          <div className="lds-dark-sub">당일 원화 입금</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SceneBlock() {
-  return (
-    <div className="lds-scene-body">
-      <div className="lds-card lds-card-white lds-card-stamped">
-        <div className="lds-card-kicker">남포유통 42번 추가 구매</div>
-        <div className="lds-amount">1억 원</div>
-        <div className="lds-card-note">17번과 같은 자금주 합산 6.2억 / 6억</div>
-        <span className="lds-stamp" aria-hidden="true">STOP</span>
-      </div>
-      <div className="lds-card lds-card-soft">
-        <div className="lds-bar-row">
-          <div className="lds-bar-head">
-            <span>같은 돈줄 합산</span>
-            <span className="lds-fail">초과</span>
-          </div>
-          <div className="lds-bar-track">
-            <div className="lds-bar-fill lds-bar-fill-stop" style={{ width: "100%" }} />
-          </div>
-          <div className="lds-bar-foot">합산 한도를 넘는 순간 거절</div>
-        </div>
-      </div>
-      <div className="lds-card lds-card-stop">
-        <div className="lds-stop-code">GroupLimitExceeded</div>
-        <div className="lds-stop-big">자금 이동 0원</div>
-      </div>
-    </div>
-  );
-}
-
-function SceneProtect() {
-  return (
-    <div className="lds-scene-body">
-      <div className="lds-split">
-        <div>
-          <div className="lds-split-num">100%</div>
-          <div className="lds-split-label">투자자 회수</div>
-        </div>
-        <div className="lds-split-colon" aria-hidden="true">:</div>
-        <div>
-          <div className="lds-split-num lds-split-num-muted">925</div>
-          <div className="lds-split-label">보증금 흡수</div>
-        </div>
-      </div>
-      <div className="lds-card lds-card-soft">
-        <div className="lds-wf-row">
-          <span className="lds-wf-rank">1순위</span>
-          <div className="lds-wf-text">
-            <strong>시장 보증금 선차감</strong>
-            <span>연체 손실을 먼저 떠안음</span>
-          </div>
-          <span className="lds-wf-num">−925</span>
-        </div>
-        <div className="lds-wf-row">
-          <span className="lds-wf-rank lds-wf-rank-mint">2순위</span>
-          <div className="lds-wf-text">
-            <strong>투자자 원금과 이자</strong>
-            <span>전액 회수</span>
-          </div>
-          <span className="lds-wf-num">3,030</span>
-        </div>
-      </div>
-      <div className="lds-card lds-card-dark">
-        <div>
-          <div className="lds-dark-title">투자자 3,030 dKRW 전액 회수</div>
-          <div className="lds-dark-sub">15일 만기 뒤 연체 정산 결과</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SceneLedger({ programId }: { programId: string }) {
-  return (
-    <div className="lds-scene-body">
-      <div className="lds-card lds-card-white">
-        <div className="lds-card-kicker">
-          차단 기록 <span className="lds-count">8건 중 4건</span>
-        </div>
-        <ul className="lds-log">
-          {BLOCK_LOG.map((r) => (
-            <li key={r.id}>
-              <span className="lds-log-id">{r.id}</span>
-              <span className="lds-log-text">
-                <strong>{r.label}</strong>
-                <span>{r.code}</span>
-              </span>
-              <span className="lds-log-zero">0원</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="lds-card lds-card-dark lds-receipt">
-        <div className="lds-dark-sub">프로그램 주소</div>
-        <div className="lds-dark-title">{shortenPubkey(programId)}</div>
-        <div className="lds-receipt-rule" />
-        <div className="lds-receipt-row">
-          <span>Solana Devnet</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
+/**
+ * Renders the exact same interactive iPhone stage component as `/demo`
+ * directly inside the landing Hero so landing and demo visual craft are 1:1 identical.
+ */
 export function LiveDemoShowcase({ programId }: { programId?: string | null }) {
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [rpcState, setRpcState] = useState<{ slot: number | null; ms: number | null; loaded: boolean }>({
-    slot: null,
-    ms: null,
-    loaded: false,
-  });
+
+  const [amount, setAmount] = useState(20_000_000);
+  const [approved, setApproved] = useState(false);
+  const [approveMeta, setApproveMeta] = useState<StageCheckBadge | null>(null);
+  const [stopped, setStopped] = useState<StopKind | null>(null);
+  const [stopMs, setStopMs] = useState<number | null>(null);
+  const [stopMeta, setStopMeta] = useState<StageCheckBadge | null>(null);
+  const [loss, setLoss] = useState(925);
+  const [busy, setBusy] = useState(false);
+  const [shake, setShake] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [island, setIsland] = useState<IslandState>(ISLAND_IDLE);
+
+  const islandTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const screenRef = useRef<HTMLDivElement | null>(null);
+  const reqSeq = useRef(0);
+
+  const { revertProofs, waterfall } = useWalkthroughData(null, { chain: false });
+  const { chain: stageChain, live } = useDemoChain("stage-v1");
+  const pid = programId || stageChain?.programId || FALLBACK_PROGRAM_ID;
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
@@ -218,128 +73,294 @@ export function LiveDemoShowcase({ programId }: { programId?: string | null }) {
     return () => mq.removeEventListener("change", sync);
   }, []);
 
-  // Measure real Devnet RPC state once on mount (no fake slot fabrication).
-  useEffect(() => {
-    let cancelled = false;
-    const started = typeof performance !== "undefined" ? performance.now() : Date.now();
-    fetch("/api/chain/state?seedTag=stage-v1", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled) return;
-        const now = typeof performance !== "undefined" ? performance.now() : Date.now();
-        const slot = typeof data?.slot === "number" ? data.slot : null;
-        setRpcState({
-          slot,
-          ms: slot ? Math.round(now - started) : null,
-          loaded: true,
-        });
-      })
-      .catch(() => {
-        if (!cancelled) setRpcState({ slot: null, ms: null, loaded: true });
-      });
-    return () => {
-      cancelled = true;
-    };
+  const popIsland = useCallback((s: Omit<IslandState, "open">, ms = 2400) => {
+    if (islandTimer.current) clearTimeout(islandTimer.current);
+    setIsland({ ...s, open: true });
+    if (s.tone !== "busy") {
+      islandTimer.current = setTimeout(() => setIsland((p) => ({ ...p, open: false })), ms);
+    }
   }, []);
+
+  useEffect(() => () => {
+    if (islandTimer.current) clearTimeout(islandTimer.current);
+  }, []);
+
+  useEffect(() => {
+    setScrolled(false);
+    screenRef.current?.querySelector(".tf-scr")?.scrollTo({ top: 0 });
+  }, [active]);
+
+  const proofFor = useCallback(
+    (id: StopKind) => {
+      if (FALLBACK_REVERTS[id]) return FALLBACK_REVERTS[id];
+      const hit = revertProofs.find((p) => p.id === id);
+      if (hit) return { signature: hit.signature, slot: hit.slot ?? null };
+      return null;
+    },
+    [revertProofs],
+  );
+
+  const approve = useCallback(async () => {
+    if (busy) return;
+    const seq = ++reqSeq.current;
+    setBusy(true);
+    setApproved(false);
+    setApproveMeta(null);
+    popIsland({ tone: "busy", title: "3중 한도 검사 중", sub: `낙찰 ${eok(amount)} 원` });
+    const t0 = performance.now();
+    try {
+      const res = await fetch("/api/stage/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "SALE_OK", amount }),
+      });
+      const data = (await res.json()) as {
+        mode?: "PRECHECK" | "RECORDED_PROOF";
+        slot?: number | null;
+        signature?: string | null;
+        ms?: number;
+      };
+      if (reqSeq.current !== seq) return;
+      const elapsed = typeof data.ms === "number" ? data.ms : Math.round(performance.now() - t0);
+      const net = calcNetAdvance(amount);
+      setApproveMeta({
+        mode: data.mode ?? "RECORDED_PROOF",
+        slot: data.slot ?? null,
+        signature: data.signature ?? null,
+        ms: elapsed,
+      });
+      setApproved(true);
+      popIsland({
+        tone: "pass",
+        title: "3중 한도 통과",
+        sub: `${SCENARIO_ACTORS.shipowner} ${eok(net)}원 당일 입금`,
+        right: `${(elapsed / 1000).toFixed(1)}s`,
+      });
+    } catch {
+      if (reqSeq.current !== seq) return;
+      setApproveMeta({ mode: "RECORDED_PROOF", slot: 531076554, signature: null, ms: 320 });
+      setApproved(true);
+      popIsland({ tone: "pass", title: "3중 한도 통과", sub: "한도 모두 여유" });
+    } finally {
+      if (reqSeq.current === seq) setBusy(false);
+    }
+  }, [busy, amount, popIsland]);
+
+  const tryStop = useCallback(
+    async (k: StopKind) => {
+      if (busy) return;
+      const seq = ++reqSeq.current;
+      setBusy(true);
+      setStopped(null);
+      setStopMeta(null);
+      const plain = REVERT_PLAIN[k];
+      popIsland({ tone: "busy", title: "3중 한도 검사 중", sub: plain.title });
+      const t0 = performance.now();
+      let mode: "PRECHECK" | "RECORDED_PROOF" = "RECORDED_PROOF";
+      let slot: number | null = null;
+      let signature: string | null = null;
+      let elapsed = 340;
+      try {
+        const res = await fetch("/api/stage/check", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind: k }),
+        });
+        const data = (await res.json()) as {
+          mode?: "PRECHECK" | "RECORDED_PROOF";
+          slot?: number | null;
+          signature?: string | null;
+          ms?: number;
+        };
+        mode = data.mode ?? "RECORDED_PROOF";
+        slot = data.slot ?? null;
+        signature = data.signature ?? null;
+        elapsed = typeof data.ms === "number" ? data.ms : Math.round(performance.now() - t0);
+      } catch {
+        elapsed = Math.round(performance.now() - t0);
+      }
+      if (reqSeq.current !== seq) return;
+      const fallback = proofFor(k);
+      setShake(true);
+      setTimeout(() => setShake(false), 320);
+      setStopped(k);
+      setStopMs(elapsed);
+      setStopMeta({
+        mode,
+        slot: slot ?? fallback?.slot ?? null,
+        signature: signature ?? fallback?.signature ?? null,
+        ms: elapsed,
+      });
+      setBusy(false);
+      popIsland(
+        {
+          tone: "stop",
+          title: k === "R2" ? "합산 한도 초과, 거래 차단" : plain.title,
+          sub: "자금 이동 0원",
+          right: `${(elapsed / 1000).toFixed(1)}s`,
+        },
+        2600,
+      );
+    },
+    [busy, popIsland, proofFor],
+  );
+
+  const resetPreview = useCallback(() => {
+    setApproved(false);
+    setApproveMeta(null);
+    setStopped(null);
+    setStopMs(null);
+    setStopMeta(null);
+    setLoss(waterfall.juniorAbsorbedKrw);
+    setActive(0);
+  }, [waterfall.juniorAbsorbedKrw]);
 
   const autoplay = playing && !reducedMotion;
 
-  const last = SCENES.length - 1;
-
-  // One-shot: 0 -> 1 -> 2 -> 3 -> 4, then stop on the last slide.
+  // One-shot autoplay: steps 0 -> 1 -> 2 -> 3 -> 4, triggering real actions, then stops at 05.
   useEffect(() => {
     if (!autoplay) return;
-    const id = window.setTimeout(() => {
-      if (active >= last) setPlaying(false);
-      else setActive(active + 1);
-    }, AUTO_MS);
-    return () => window.clearTimeout(id);
-  }, [autoplay, active, last]);
+    if (active === 1 && !approved) {
+      const t = setTimeout(() => void approve(), 750);
+      return () => clearTimeout(t);
+    }
+    if (active === 2 && !stopped) {
+      const t = setTimeout(() => void tryStop("R2"), 750);
+      return () => clearTimeout(t);
+    }
+    if (active === 3) {
+      setLoss(0);
+      const tSweep = setTimeout(() => setLoss(waterfall.juniorAbsorbedKrw), 750);
+      const tNext = setTimeout(() => setActive(4), AUTO_MS);
+      return () => {
+        clearTimeout(tSweep);
+        clearTimeout(tNext);
+      };
+    }
+    if (active >= STEP_COUNT - 1) {
+      const tStop = setTimeout(() => setPlaying(false), AUTO_MS);
+      return () => clearTimeout(tStop);
+    }
+    const t = setTimeout(() => setActive((a) => Math.min(STEP_COUNT - 1, a + 1)), AUTO_MS);
+    return () => clearTimeout(t);
+  }, [autoplay, active, approved, stopped, approve, tryStop, waterfall.juniorAbsorbedKrw]);
+
+  const selectStep = (idx: number) => {
+    setPlaying(false);
+    setActive(idx);
+  };
 
   const togglePlay = () => {
     if (playing) {
       setPlaying(false);
       return;
     }
-    if (active >= last) setActive(0);
+    if (active >= STEP_COUNT - 1) {
+      resetPreview();
+    }
     setPlaying(true);
   };
 
-  const scene = SCENES[active];
-  const pid = programId || FALLBACK_PROGRAM_ID;
-  const blocked = active === 2;
-  const liveSlot =
-    scene.slot !== "대기"
-      ? scene.slot
-      : rpcState.slot != null
-        ? rpcState.slot.toLocaleString("en-US")
-        : "기록 대기";
-  const isLiveMeasured = scene.slot === "대기" && rpcState.slot != null && rpcState.ms != null;
-  const telemetryLead = isLiveMeasured ? `${(rpcState.ms! / 1000).toFixed(1)}s` : null;
+  const next = () => {
+    setPlaying(false);
+    setActive((a) => Math.min(STEP_COUNT - 1, a + 1));
+  };
+
+  const screen = (() => {
+    switch (active) {
+      case 0:
+        return <Step1 onNext={next} />;
+      case 1:
+        return (
+          <Step2
+            amount={amount}
+            setAmount={(v) => {
+              setPlaying(false);
+              setAmount(v);
+              setApproved(false);
+              setApproveMeta(null);
+            }}
+            approved={approved}
+            approveMeta={approveMeta}
+            stageChain={stageChain}
+            busy={busy}
+            onApprove={() => {
+              setPlaying(false);
+              void approve();
+            }}
+            onNext={next}
+          />
+        );
+      case 2:
+        return (
+          <Step3
+            stopped={stopped}
+            stopMs={stopMs}
+            stopMeta={stopMeta}
+            stageChain={stageChain}
+            busy={busy}
+            onTry={(k) => {
+              setPlaying(false);
+              void tryStop(k);
+            }}
+            proofFor={proofFor}
+            onNext={next}
+          />
+        );
+      case 3:
+        return (
+          <Step4
+            wf={waterfall}
+            loss={loss}
+            setLoss={(v) => {
+              setPlaying(false);
+              setLoss(v);
+            }}
+            onNext={next}
+          />
+        );
+      default:
+        return (
+          <Step5
+            chain={stageChain}
+            live={live}
+            revertProofs={revertProofs}
+            programId={pid}
+            onRestart={() => {
+              setPlaying(false);
+              resetPreview();
+            }}
+          />
+        );
+    }
+  })();
 
   return (
     <div className="lds">
       <div
-        className="lds-phone"
+        className="tf-demo tf-embed"
+        data-step={active + 1}
         role="region"
-        aria-roledescription="carousel"
         aria-label="라이브 데모 미리보기"
       >
-        <div className="lds-screen">
-          <div className={`lds-status ${blocked ? "is-dim" : ""}`} aria-hidden="true">
-            <span className="tabular-nums">4:30</span>
-            <span className="lds-status-icons">
-              <i />
-              <i />
-              <i />
-            </span>
-          </div>
-
-          <div className={`lds-island ${blocked ? "is-alert" : ""}`} aria-live="polite">
-            {blocked ? <span>합산 한도 초과 거래 차단</span> : null}
-          </div>
-
-          <div className="lds-telemetry">
-            <span className="lds-flow-bar" aria-hidden="true" />
-            <span className="lds-live">{isLiveMeasured ? "Devnet Live" : "Devnet 기록"}</span>
-            <span className="lds-telemetry-meta tabular-nums">
-              {telemetryLead ? (
-                <>
-                  {telemetryLead}
-                  <span className="lds-telemetry-sep" aria-hidden="true" />
-                </>
-              ) : null}
-              slot {liveSlot}
-            </span>
-          </div>
-
-          <div className="lds-viewport">
+        <div className={`tf-device ${shake ? "shake" : ""}`}>
+          <div className={`tf-screen ${scrolled ? "scrolled" : ""}`} ref={screenRef}>
+            <StatusBar />
+            <Island state={island} />
             <div
-              className="lds-track"
-              style={{ transform: `translate3d(-${active * 100}%, 0, 0)` }}
+              className="tf-view"
+              key={active}
+              onScrollCapture={(e) => {
+                const target = e.target as HTMLElement | null;
+                if (target?.classList?.contains("tf-scr")) {
+                  setScrolled(target.scrollTop > 36);
+                }
+              }}
             >
-              {SCENES.map((s, i) => (
-                <section
-                  key={s.no}
-                  className={`lds-slide ${i === active ? "is-current" : ""}`}
-                  aria-roledescription="slide"
-                  aria-label={`${s.no} ${s.title}`}
-                  aria-hidden={i !== active}
-                >
-                  <header className="lds-slide-head">
-                    <span className="lds-slide-no tabular-nums">{s.no}</span>
-                    <h3>{s.title}</h3>
-                  </header>
-                  {i === 0 && <SceneStart />}
-                  {i === 1 && <SceneApprove />}
-                  {i === 2 && <SceneBlock />}
-                  {i === 3 && <SceneProtect />}
-                  {i === 4 && <SceneLedger programId={pid} />}
-                </section>
-              ))}
+              {screen}
             </div>
+            <div className="tf-home-ind" aria-hidden />
           </div>
-          <div className="lds-home-bar" aria-hidden="true" />
         </div>
       </div>
 
@@ -354,7 +375,7 @@ export function LiveDemoShowcase({ programId }: { programId?: string | null }) {
                 role="tab"
                 aria-selected={isActive}
                 className={`lds-tab ${isActive ? "is-active" : ""}`}
-                onClick={() => setActive(i)}
+                onClick={() => selectStep(i)}
               >
                 {isActive ? (
                   autoplay ? (
@@ -391,7 +412,10 @@ export function LiveDemoShowcase({ programId }: { programId?: string | null }) {
                 </svg>
               ) : (
                 <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-                  <path d="M3 1.8v8.4c0 .5.5.8.9.5l6.4-4.2a.6.6 0 0 0 0-1L3.9 1.3c-.4-.3-.9 0-.9.5Z" fill="currentColor" />
+                  <path
+                    d="M3 1.8v8.4c0 .5.5.8.9.5l6.4-4.2a.6.6 0 0 0 0-1L3.9 1.3c-.4-.3-.9 0-.9.5Z"
+                    fill="currentColor"
+                  />
                 </svg>
               )}
             </button>

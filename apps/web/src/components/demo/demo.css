@@ -4,8 +4,8 @@
    Flat colour, no blur, no gradient soup.
    ========================================================= */
 
-html:has(.tf-demo),
-body:has(.tf-demo) {
+html:has(.tf-demo:not(.tf-embed)),
+body:has(.tf-demo:not(.tf-embed)) {
   height: 100%;
   min-height: 0;
   overflow: hidden;
@@ -40,6 +40,23 @@ body:has(.tf-demo) {
   word-break: keep-all;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
+}
+.tf-demo.tf-embed {
+  position: relative;
+  inset: auto;
+  z-index: 1;
+  background: transparent;
+  overflow: visible;
+  width: calc(417px * var(--tf-embed-scale, 0.74));
+  height: calc(876px * var(--tf-embed-scale, 0.74));
+  margin-inline: auto;
+}
+.tf-demo.tf-embed .tf-device {
+  transform: scale(var(--tf-embed-scale, 0.74));
+  transform-origin: top left;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.14),
+    0 28px 70px rgba(0, 0, 0, 0.55);
 }
 .tf-demo *,
 .tf-demo *::before,
@@ -1579,28 +1596,28 @@ body:has(.tf-demo) {
    (TripFit body.mobile adaptation)
    ========================================================= */
 @media (max-width: 1024px) {
-  .tf-demo {
+  .tf-demo:not(.tf-embed) {
     background: var(--navy);
   }
-  .tf-demo .tf-cap,
-  .tf-demo .tf-dots,
-  .tf-demo .tf-sb,
-  .tf-demo .tf-home-ind,
-  .tf-demo .tf-eng-col {
+  .tf-demo:not(.tf-embed) .tf-cap,
+  .tf-demo:not(.tf-embed) .tf-dots,
+  .tf-demo:not(.tf-embed) .tf-sb,
+  .tf-demo:not(.tf-embed) .tf-home-ind,
+  .tf-demo:not(.tf-embed) .tf-eng-col {
     display: none !important;
   }
-  .tf-demo .tf-stage,
-  .tf-demo .tf-rig,
-  .tf-demo .tf-dev-wrap {
+  .tf-demo:not(.tf-embed) .tf-stage,
+  .tf-demo:not(.tf-embed) .tf-rig,
+  .tf-demo:not(.tf-embed) .tf-dev-wrap {
     display: block;
     width: 100vw;
     height: 100dvh;
   }
-  .tf-demo .tf-rig {
+  .tf-demo:not(.tf-embed) .tf-rig {
     transform: none !important;
   }
-  .tf-demo .tf-device,
-  .tf-demo .tf-screen {
+  .tf-demo:not(.tf-embed) .tf-device,
+  .tf-demo:not(.tf-embed) .tf-screen {
     width: 100vw;
     height: 100dvh;
     padding: 0;
@@ -1608,7 +1625,7 @@ body:has(.tf-demo) {
     box-shadow: none;
     background: var(--navy);
   }
-  .tf-demo .tf-m-head {
+  .tf-demo:not(.tf-embed) .tf-m-head {
     position: absolute;
     top: 0;
     left: 0;
@@ -1622,12 +1639,12 @@ body:has(.tf-demo) {
     background: var(--navy);
     color: var(--cream);
   }
-  .tf-demo .tf-m-head .tf-brand {
+  .tf-demo:not(.tf-embed) .tf-m-head .tf-brand {
     color: var(--cream);
     white-space: nowrap;
     flex: none;
   }
-  .tf-demo .tf-m-home {
+  .tf-demo:not(.tf-embed) .tf-m-home {
     margin-right: auto;
     font: 600 12px var(--kr);
     color: rgba(250, 251, 253, 0.84);
@@ -1638,25 +1655,25 @@ body:has(.tf-demo) {
     white-space: nowrap;
     flex: none;
   }
-  .tf-demo .tf-m-n {
+  .tf-demo:not(.tf-embed) .tf-m-n {
     display: none;
   }
-  .tf-demo .tf-m-head .tf-wallet-chip {
+  .tf-demo:not(.tf-embed) .tf-m-head .tf-wallet-chip {
     background: var(--navy-2);
     height: 34px;
     max-width: 122px;
     overflow: hidden;
     flex-shrink: 1;
   }
-  .tf-demo .tf-m-head .tf-wallet-chip span {
+  .tf-demo:not(.tf-embed) .tf-m-head .tf-wallet-chip span {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .tf-demo .tf-m-head .tf-wallet-chip.on {
+  .tf-demo:not(.tf-embed) .tf-m-head .tf-wallet-chip.on {
     background: var(--cream);
   }
-  .tf-demo .tf-eng-fab {
+  .tf-demo:not(.tf-embed) .tf-eng-fab {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -1669,7 +1686,7 @@ body:has(.tf-demo) {
     font: 700 12px var(--kr);
     flex: none;
   }
-  .tf-demo .tf-m-steps {
+  .tf-demo:not(.tf-embed) .tf-m-steps {
     position: absolute;
     top: calc(56px + env(safe-area-inset-top));
     left: 0;
@@ -1681,7 +1698,7 @@ body:has(.tf-demo) {
     padding: 2px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
     background: var(--navy);
   }
-  .tf-demo .tf-m-steps button {
+  .tf-demo:not(.tf-embed) .tf-m-steps button {
     min-height: 44px;
     border-radius: 99px;
     background: var(--navy-2);
@@ -1691,30 +1708,30 @@ body:has(.tf-demo) {
     align-items: center;
     justify-content: center;
   }
-  .tf-demo .tf-m-steps button.done {
+  .tf-demo:not(.tf-embed) .tf-m-steps button.done {
     color: var(--cream);
     background: rgba(155, 184, 255, 0.2);
   }
-  .tf-demo .tf-m-steps button.on {
+  .tf-demo:not(.tf-embed) .tf-m-steps button.on {
     background: var(--cream);
     color: var(--navy);
   }
-  .tf-demo .tf-scr {
+  .tf-demo:not(.tf-embed) .tf-scr {
     padding: calc(108px + env(safe-area-inset-top)) max(4px, env(safe-area-inset-right))
       calc(176px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
   }
-  .tf-demo .tf-end.tf-scr {
+  .tf-demo:not(.tf-embed) .tf-end.tf-scr {
     padding-bottom: calc(24px + env(safe-area-inset-bottom));
   }
-  .tf-demo .tf-top {
+  .tf-demo:not(.tf-embed) .tf-top {
     border-radius: 30px;
     padding-top: 22px;
   }
-  .tf-demo .tf-cta-wrap {
+  .tf-demo:not(.tf-embed) .tf-cta-wrap {
     padding: 20px max(10px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom))
       max(10px, env(safe-area-inset-left));
   }
-  .tf-demo .tf-island {
+  .tf-demo:not(.tf-embed) .tf-island {
     position: fixed;
     top: calc(8px + env(safe-area-inset-top));
     width: calc(100vw - 24px) !important;
@@ -1724,47 +1741,47 @@ body:has(.tf-demo) {
     visibility: hidden;
     pointer-events: none;
   }
-  .tf-demo .tf-island.open {
+  .tf-demo:not(.tf-embed) .tf-island.open {
     visibility: visible;
   }
-  .tf-demo .tf-is-c {
+  .tf-demo:not(.tf-embed) .tf-is-c {
     padding: 0 14px 0 12px;
     gap: 8px;
   }
-  .tf-demo .tf-is-tx b {
+  .tf-demo:not(.tf-embed) .tf-is-tx b {
     font-size: 13px;
   }
-  .tf-demo .tf-is-tx small {
+  .tf-demo:not(.tf-embed) .tf-is-tx small {
     font-size: 12px;
   }
-  .tf-demo .tf-bn {
+  .tf-demo:not(.tf-embed) .tf-bn {
     font-size: clamp(56px, 18vw, 76px);
   }
-  .tf-demo .tf-split-num .tf-bn {
+  .tf-demo:not(.tf-embed) .tf-split-num .tf-bn {
     font-size: clamp(38px, 12.5vw, 58px);
   }
-  .tf-demo .tf-colon {
+  .tf-demo:not(.tf-embed) .tf-colon {
     font-size: clamp(30px, 9vw, 46px);
   }
-  .tf-demo .tf-stop-t {
+  .tf-demo:not(.tf-embed) .tf-stop-t {
     padding-right: 84px;
     font-size: 18px;
   }
-  .tf-demo .tf-stop-stamp {
+  .tf-demo:not(.tf-embed) .tf-stop-stamp {
     font-size: 22px;
   }
-  .tf-demo .tf-end-link {
+  .tf-demo:not(.tf-embed) .tf-end-link {
     min-height: 0;
   }
-  .tf-demo .tf-end-qr svg {
+  .tf-demo:not(.tf-embed) .tf-end-qr svg {
     width: 84px;
     height: 84px;
   }
-  .tf-demo .tf-btn {
+  .tf-demo:not(.tf-embed) .tf-btn {
     font-size: 15px;
     padding-left: 20px;
   }
-  .tf-demo .tf-eng-drawer {
+  .tf-demo:not(.tf-embed) .tf-eng-drawer {
     display: block;
     position: fixed;
     inset: 0;
@@ -1774,37 +1791,37 @@ body:has(.tf-demo) {
       calc(6px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
     animation: tf-up 0.35s var(--ease) both;
   }
-  .tf-demo .tf-eng-drawer .tf-engine {
+  .tf-demo:not(.tf-embed) .tf-eng-drawer .tf-engine {
     width: 100%;
     height: 100%;
     border-radius: 30px;
     padding: 0;
   }
-  .tf-demo .tf-eng-drawer .tf-eg-hero {
+  .tf-demo:not(.tf-embed) .tf-eng-drawer .tf-eg-hero {
     border-radius: 30px;
   }
-  .tf-demo .tf-eng-drawer .tf-eg-big {
+  .tf-demo:not(.tf-embed) .tf-eng-drawer .tf-eg-big {
     font-size: 56px;
   }
-  .tf-demo .tf-eng-drawer .tf-eg-keys {
+  .tf-demo:not(.tf-embed) .tf-eng-drawer .tf-eg-keys {
     display: none;
   }
 }
 
 @media (max-width: 380px) {
-  .tf-demo .tf-m-n {
+  .tf-demo:not(.tf-embed) .tf-m-n {
     display: none;
   }
-  .tf-demo .tf-b {
+  .tf-demo:not(.tf-embed) .tf-b {
     padding: 16px 14px;
   }
-  .tf-demo .tf-top {
+  .tf-demo:not(.tf-embed) .tf-top {
     padding-top: 20px;
   }
-  .tf-demo .tf-split {
+  .tf-demo:not(.tf-embed) .tf-split {
     grid-template-columns: minmax(0, 1fr);
   }
-  .tf-demo .tf-marks button {
+  .tf-demo:not(.tf-embed) .tf-marks button {
     padding: 0 7px;
     font-size: 12px;
   }

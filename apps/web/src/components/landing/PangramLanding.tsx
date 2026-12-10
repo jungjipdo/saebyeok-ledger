@@ -32,6 +32,7 @@ export interface PangramLandingProps {
 function Header() {
   const { connected, publicKey, setModalOpen } = useWallet();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [overHero, setOverHero] = useState(true);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -40,8 +41,27 @@ function Header() {
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
+  useEffect(() => {
+    const sync = () => {
+      const hero = document.getElementById("pp-hero-section");
+      if (!hero) {
+        setOverHero(false);
+        return;
+      }
+      const rect = hero.getBoundingClientRect();
+      setOverHero(rect.bottom > 56);
+    };
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    return () => {
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, []);
+
   return (
-    <header className="pp-header">
+    <header className={`pp-header ${overHero ? "is-over-hero" : ""}`}>
       <div className="pp-container pp-header-inner">
         <Link href="/" className="pp-header-logo" aria-label="Saebyeok 홈">
           <SaebyeokLogo size="md" />
@@ -106,7 +126,7 @@ function Header() {
 
 function Hero({ programId }: { programId: string }) {
   return (
-    <section className="pp-section pp-hero-section" aria-labelledby="pp-hero-title">
+    <section id="pp-hero-section" className="pp-section pp-hero-section" aria-labelledby="pp-hero-title">
       <div className="pp-container">
         <div className="pp-hero">
           <div className="pp-hero-copy">
