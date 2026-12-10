@@ -231,7 +231,8 @@ export function Step2({
   useEffect(() => {
     if (!approved) return;
     const raf = requestAnimationFrame(() => {
-      passCardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const scr = passCardRef.current?.closest(".tf-scr");
+      if (scr) scr.scrollTo({ top: scr.scrollHeight, behavior: "smooth" });
     });
     return () => cancelAnimationFrame(raf);
   }, [approved]);
@@ -350,7 +351,8 @@ export function Step3({
   useEffect(() => {
     if (!stopped) return;
     const raf = requestAnimationFrame(() => {
-      stopCardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const scr = stopCardRef.current?.closest(".tf-scr");
+      if (scr) scr.scrollTo({ top: scr.scrollHeight, behavior: "smooth" });
     });
     return () => cancelAnimationFrame(raf);
   }, [stopped]);
