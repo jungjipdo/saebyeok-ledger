@@ -5,7 +5,6 @@ import { Reveal } from "./Reveal";
 
 const ACCIDENT_MONTH = "2024-06";
 const EOK = 100_000_000;
-const NEWS_URL = "https://www.newsis.com/view/NISX20260220_0003520521";
 
 const eok = (krw: number, digits = 2) =>
   (krw / EOK).toLocaleString("ko-KR", {
@@ -36,10 +35,15 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
   const accident = months.find((m) => m.month === ACCIDENT_MONTH) ?? null;
   const totalWeightKg = months.reduce((sum, m) => sum + m.weightKg, 0);
 
+  const outlierKrw = outlier?.totalKrw ?? 0;
+  const totalMonthsKrw = months.reduce((sum, m) => sum + m.totalKrw, 0);
+  const exOutlierKrw = totalMonthsKrw - outlierKrw;
+
   const stats: [string, string][] = [
     ["2024년 경매 금액", formatEok(data.source.total2024Krw, 0)],
-    ["2025년 1–9월 경매 금액", formatEok(data.source.total2025JanSepKrw, 0)],
-    ["누적 거래 물량", `${tons(totalWeightKg)}톤`],
+    ["2025년 1~9월 경매 금액", formatEok(data.source.total2025JanSepKrw, 0)],
+    ["2025년 3월 제외 합계(20개월)", formatEok(exOutlierKrw, 0)],
+    ["21개월(2024.01~2025.09) 물량", `${tons(totalWeightKg)}톤`],
     ["검산한 경매 기록", `${data.source.cleanRowCount.toLocaleString("ko-KR")}건`],
   ];
 
@@ -53,11 +57,11 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
       <Reveal className="pp-chart-side">
         {accident && (
           <div className="pp-chart-accident">
-            <div className="pp-chart-kicker">2024년 6월, 미수 사고가 보도된 달</div>
+            <div className="pp-chart-kicker">2024년 6월 최저 위판월</div>
             <div className="pp-chart-big tabular-nums">{eok(accident.totalKrw)}억</div>
             <p>
-              한 달 경매 금액이 {eok(accident.totalKrw)}억 원이던 달에 약 20억 원의 외상이
-              회수되지 못했습니다.
+              한 달 경매 금액이 {eok(accident.totalKrw)}억 원 수준이던 시기에도
+              외상 한도 통제가 빠지면 20억 원 규모의 미수 사고 위험이 생깁니다.
             </p>
           </div>
         )}
@@ -75,9 +79,6 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
           <span>출처</span>
           <a href={data.source.portalUrl} target="_blank" rel="noreferrer">
             공공데이터포털 부산공동어시장 경매 정보 ↗
-          </a>
-          <a href={NEWS_URL} target="_blank" rel="noreferrer">
-            미수 사고 보도 ↗
           </a>
         </div>
       </Reveal>
@@ -147,9 +148,9 @@ export function BcfmChart({ data }: { data: BcfmDataset }) {
         </div>
 
         <p className="pp-chart-note">
-          단위 억 원, 월별 경매 금액
+          단위 억 원, 21개월(2024.01~2025.09) 월별 경매 금액
           {outlier
-            ? `. ${Number(outlier.month.split("-")[0])}년 ${Number(outlier.month.split("-")[1])}월은 ${eok(outlier.totalKrw)}억 원으로 축을 넘어 상단에서 잘라 표시했습니다.`
+            ? `. ${Number(outlier.month.split("-")[0])}년 ${Number(outlier.month.split("-")[1])}월(${eok(outlier.totalKrw)}억 원, 물량 ${Math.round(outlier.weightKg / 1000).toLocaleString("ko-KR")}톤)은 원천 단가 이상치 의심(kg당 약 1.5만 원) 구간으로 빗금 표시 및 상단 축 절단 적용`
             : "."}
         </p>
       </Reveal>

@@ -17,7 +17,7 @@ export const NAV_LINKS = [
 ] as const;
 
 export const HERO_METRICS = [
-  { value: "20억 원", label: "2024년 6월 부산 어시장 미수 사고" },
+  { value: "20억 원", label: "부산 수산물 시장 외상 미수 위험 규모" },
   { value: "0원", label: "한도 초과 시 실제 자금 이동" },
   { value: "22 / 22", label: "Solana Devnet 전 항목 통과" },
 ] as const;
@@ -43,18 +43,18 @@ export const GUARDS: GuardCard[] = [
     badge: "상인별 상한",
     tone: "blue",
     metric: "4억",
-    body: "상인 한 명이 외상으로 살 수 있는 최대 한도를 낙찰 전에 막습니다.",
+    body: "해운대수산(가상 17번) 같은 개별 상인이 외상으로 살 수 있는 4억 원 상한을 낙찰 전에 막습니다.",
     oneLiner: "상인 한 명당 외상 상한을 낙찰 전에 검사합니다.",
     step: 2,
     cta: "2단계 보기",
   },
   {
     key: "group",
-    title: "합산 한도",
+    title: "연계 합산 한도",
     badge: "쪼개기 차단",
     tone: "red",
     metric: "0원",
-    body: "같은 자금주로 묶인 다른 이름으로 쪼개 사도 합산 한도를 넘으면 거래를 거절합니다.",
+    body: "해운대수산(17번)과 남포유통(가상 42번)처럼 같은 자금주로 묶이면 이름을 바꿔도 합산 6억 원에서 거절합니다.",
     oneLiner: "다른 이름으로 나눠 사도 같은 돈줄이면 합쳐서 막습니다.",
     step: 3,
     cta: "3단계 보기",
@@ -65,7 +65,7 @@ export const GUARDS: GuardCard[] = [
     badge: "전체 관리",
     tone: "amber",
     metric: "88억",
-    body: "경매장 전체에 풀린 외상 총량을 실시간으로 묶어 연쇄 미수를 막습니다.",
+    body: "경매장 전체 외상 총량을 88억 원으로 실시간 관리해 성어기 과열과 연쇄 미수를 막습니다.",
     oneLiner: "경매장 전체 외상 총량을 실시간으로 묶어 둡니다.",
     step: 5,
     cta: "5단계 보기",
@@ -76,7 +76,7 @@ export const GUARDS: GuardCard[] = [
     badge: "100% 회수",
     tone: "mint",
     metric: "100%",
-    body: "15일 뒤 연체가 나면 시장 보증금이 먼저 손실을 떠안고 투자자 원금을 지킵니다.",
+    body: "15일 뒤 연체가 나면 경매장 보증금이 먼저 손실을 떠안고 투자자 원금과 이자를 지킵니다.",
     oneLiner: "연체가 나면 시장 보증금이 먼저 손실을 떠안습니다.",
     step: 4,
     cta: "4단계 보기",
@@ -88,20 +88,20 @@ export const COMPARISON = [
     key: "legacy",
     label: "기존 방식",
     tone: "rose" as const,
-    steps: ["낙찰 시 제한 없음", "15일 뒤 연체 확인", "2024년 6월 약 20억 원 미수 발생"],
+    steps: ["낙찰 시 외상 한도 검사 없음", "이름 빌린 중복 외상 누적", "15일 뒤 연체 시 대규모 미수 위험"],
   },
   {
     key: "saebyeok",
     label: "Saebyeok",
     tone: "mint" as const,
-    steps: ["낙찰 즉시 3중 한도 판정", "초과 거래 0원 차단", "어선 당일 입금, 보증금 우선 흡수"],
+    steps: ["낙찰 즉시 3중 한도 판정", "초과 거래 0원 차단", "선주 선지급 1,970만 원, 보증금 우선 흡수"],
   },
 ];
 
 export const COMPARISON_SPECS = [
-  { value: "925 dKRW", label: "실증 보증금 손실 흡수" },
-  { value: "3,030 dKRW", label: "투자자 원금과 이자 회수" },
-  { value: "22 / 22", label: "전체 시나리오 통과" },
+  { value: "925 dKRW", label: "시뮬레이션 보증금 손실 흡수" },
+  { value: "3,030 dKRW", label: "선순위 원금과 이자 회수" },
+  { value: "22 / 22", label: "전체 Devnet 시나리오 통과" },
 ];
 
 export interface ProofRow {
@@ -139,14 +139,14 @@ const PROOF_FALLBACKS: ProofFallback[] = [
   },
   {
     key: "split",
-    title: "이름 빌린 쪼개기 구매",
+    title: "연계 한도 초과 쪼개기 차단",
     badge: "0원 차단",
     tone: "red",
-    detail: "GroupLimitExceeded",
+    detail: "GroupLimitExceeded (6001)",
     match: (p) => p.id === "R2",
     signature:
-      "3W4iB83rsCoBs53r8AEZER7FdK3GDACzNmZDGpXZnHQ1XPM2hqTkpxgMFzfGYXUHcAyoJodtpgwb6TyFjNbi7n4A",
-    slot: 531076581,
+      "21upLxMjn6tfXHy4VuU1dkXphWCJX81ggv1xsx5UWrL4RFUiDsBjjaWWXykHjo2wDL8xjPJDN5o6qhZMY5h3T4gM",
+    slot: 531468862,
   },
   {
     key: "settle",
@@ -200,6 +200,18 @@ export const FAQ = [
   },
   {
     q: "지갑이 없어도 라이브 데모를 체험할 수 있나요?",
-    a: "네. 라이브 데모는 브라우저 안에서 바로 쓰는 데모 지갑을 제공합니다. 설치나 가입 없이 휴대폰이나 노트북에서 다섯 단계를 직접 눌러 볼 수 있습니다.",
+    a: "네. 라이브 데모는 브라우저 안에서 바로 쓰는 데모 지갑과 가상 사례(해운대수산 17번, 남포유통 42번, 태종호 선주)를 제공합니다. 설치나 가입 없이 휴대폰이나 노트북에서 다섯 단계를 직접 눌러 볼 수 있습니다.",
+  },
+  {
+    q: "금융규제나 가상자산(토큰증권) 이슈는 어떻게 다루나요?",
+    a: "새벽은 실물 어획물 위판대금 정산에 연결되는 15일 만기 사모 단기사채(토큰증권 1단계 구조 검토 중) 모델을 전제로 설계했습니다. 일반 가상자산이 아닌 B2B 매출채권 정산 장부로, 상용화 단계에서 자본시장법상 STO 규율 체계 안에서 금융당국 협의 및 인가 요건을 검토합니다.",
+  },
+  {
+    q: "기존 전자어음(B2B 외상매출채권)과는 무엇이 다른가요?",
+    a: "전자어음은 거래가 끝난 뒤 사후 발행되는 지급 수단이라 낙찰 현장에서 상인의 연계 한도와 쪼개기 시도를 즉시 막지 못합니다. 새벽은 낙찰 직전 3중 한도 게이트로 한도를 넘긴 부실 채권 발생 자체를 차단합니다.",
+  },
+  {
+    q: "선주 원화 입금과 투자자 지분 토큰은 어떻게 연결되나요?",
+    a: "온체인 장부는 한도 판정과 채권 원장 무결성을 담당하며, 태종호 선주가 받는 선지급 1,970만 원은 제휴 정산 계좌에서 원화로 당일 이체됩니다. 향후 투자자 지분(srToken)은 Token-2022 TransferHook과 연동해 적격 투자자 화이트리스트 내에서만 양도되도록 확장할 수 있습니다.",
   },
 ];

@@ -465,9 +465,13 @@ function Footer({ programId }: { programId: string }) {
             <h3>검증 현황</h3>
             <span>Solana Devnet</span>
             <span className="tabular-nums">22/22 통과</span>
-            <span className="tabular-nums">142,852톤 실측</span>
+            <span className="tabular-nums">21개월(2024.01~2025.09) 누적 142,852톤</span>
           </div>
         </div>
+
+        <p className="pp-footer-disclaimer">
+          본 사이트와 라이브 데모는 Solana Devnet(시험 토큰 dKRW) 기반 실증 환경이며 실제 원화 예치나 투자 권유를 수행하지 않습니다. 상용 모델은 15일 만기 사모 단기사채(토큰증권 1단계 구조 검토 중)로 자본시장법 규율 체계 내 협의 및 검토를 전제로 합니다.
+        </p>
 
         <div className="pp-utility">
           <button

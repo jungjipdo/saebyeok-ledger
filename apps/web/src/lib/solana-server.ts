@@ -796,6 +796,45 @@ export interface SignatureVerificationDetail {
 }
 
 const FINALIZED_TX_CACHE = new Map<string, SignatureVerificationDetail>();
+const CHAIN_STATE_CACHE = new Map<
+  string,
+  { cachedAtMs: number; state: ChainStateResponse }
+>();
+const CHAIN_CACHE_TTL_MS = 3_000;
+const ALLOWED_MARKET_SEEDS = new Set(["console", "stage-v1"]);
+
+export interface StageProofEntry {
+  signature: string;
+  slot: number;
+  blockTime?: number | null;
+  expectedError: string;
+  expectedCode: number;
+  customCode: number;
+  tokenDeltaZero: boolean;
+  lamportsOnlyFee?: boolean;
+  explorer: string;
+}
+
+export interface StageProofsManifest {
+  generatedAt?: string;
+  cluster?: string;
+  programId?: string;
+  seedTag?: string;
+  market?: string;
+  seriesPda?: string;
+  line17Pda?: string;
+  line42Pda?: string;
+  group1Pda?: string;
+  rejections: {
+    R2?: StageProofEntry;
+    R1?: StageProofEntry;
+  };
+}
+
+export function loadStageProofs(): StageProofsManifest | null {
+  const filePath = findDataFile("stage-proofs.json");
+  return filePath ? readJsonIfExists<StageProofsManifest>(filePath) : null;
+}
 
 function extractFailingIxIndex(err: unknown): number | null {
   if (!err || typeof err !== "object") return null;
@@ -1037,15 +1076,16 @@ export async function verifySignaturesOnDevnet(
 }
 
 /**
- * Single verified `console` Market resolver.
- * Strictly derives `["market", operator, "console"]`, checks owner == programId,
- * seedTag === "console", operator === operatorPubkey, and settlementMint === dkrwMint.
- * Never scans arbitrary getProgramAccounts markets.
+ * Verified Market resolver for allow-listed seeds (`console` or `stage-v1`).
+ * Strictly derives `["market", operator, seedTag]`, checks owner == programId,
+ * seedTag match, operator === operatorPubkey, and settlementMint === dkrwMint.
  */
 export async function resolveVerifiedConsoleMarket(
   conn: Connection,
   manifest: DeploymentManifest,
+  seedTag = "console",
 ): Promise<OnChainMarket | null> {
+  const normalizedSeed = ALLOWED_MARKET_SEEDS.has(seedTag) ? seedTag : "console";
   const roles = loadRoleDirectory(manifest);
   const operatorPubkeyStr = roles.find((r) => r.role === "operator")?.pubkey;
   if (!operatorPubkeyStr) return null;
@@ -1056,7 +1096,7 @@ export async function resolveVerifiedConsoleMarket(
     [
       Buffer.from("market"),
       operatorPubkey.toBuffer(),
-      Buffer.from("console", "utf-8"),
+      Buffer.from(normalizedSeed, "utf-8"),
     ],
     programId,
   );
@@ -1071,7 +1111,7 @@ export async function resolveVerifiedConsoleMarket(
     Buffer.from(info.data),
   );
   if (!decoded) return null;
-  if (decoded.seedTag !== "console") return null;
+  if (decoded.seedTag !== normalizedSeed) return null;
   if (decoded.operator !== operatorPubkey.toBase58()) return null;
   if (decoded.settlementMint !== manifest.dkrwMint) return null;
 
@@ -1080,7 +1120,16 @@ export async function resolveVerifiedConsoleMarket(
 
 export async function fetchLiveConsoleChainState(
   seedTag = "console",
+  bypassCache = false,
 ): Promise<ChainStateResponse> {
+  const normalizedSeed = ALLOWED_MARKET_SEEDS.has(seedTag) ? seedTag : "console";
+  if (!bypassCache) {
+    const cached = CHAIN_STATE_CACHE.get(normalizedSeed);
+    if (cached && Date.now() - cached.cachedAtMs < CHAIN_CACHE_TTL_MS) {
+      return cached.state;
+    }
+  }
+
   const manifest = loadDeploymentManifest();
   const rpcUrl = getRpcUrl(manifest);
   const roles = loadRoleDirectory(manifest);
@@ -1117,7 +1166,7 @@ export async function fetchLiveConsoleChainState(
       programId: manifest?.programId ?? null,
       dkrwMint: manifest?.dkrwMint ?? null,
       dkrwDecimals: manifest?.dkrwDecimals ?? TOKEN_DECIMALS,
-      seedTag,
+      seedTag: normalizedSeed,
       market: null,
       groups: [],
       lines: [],
@@ -1144,7 +1193,7 @@ export async function fetchLiveConsoleChainState(
       programId: manifest?.programId ?? null,
       dkrwMint: manifest?.dkrwMint ?? null,
       dkrwDecimals: manifest?.dkrwDecimals ?? TOKEN_DECIMALS,
-      seedTag,
+      seedTag: normalizedSeed,
       market: null,
       groups: [],
       lines: [],
@@ -1168,7 +1217,7 @@ export async function fetchLiveConsoleChainState(
       programId: null,
       dkrwMint: null,
       dkrwDecimals: TOKEN_DECIMALS,
-      seedTag,
+      seedTag: normalizedSeed,
       market: null,
       groups: [],
       lines: [],
@@ -1193,7 +1242,7 @@ export async function fetchLiveConsoleChainState(
       programId: manifest.programId,
       dkrwMint: manifest.dkrwMint ?? null,
       dkrwDecimals: manifest.dkrwDecimals ?? TOKEN_DECIMALS,
-      seedTag,
+      seedTag: normalizedSeed,
       market: null,
       groups: [],
       lines: [],
@@ -1207,7 +1256,7 @@ export async function fetchLiveConsoleChainState(
   }
 
   try {
-    const market = await resolveVerifiedConsoleMarket(conn, manifest);
+    const market = await resolveVerifiedConsoleMarket(conn, manifest, normalizedSeed);
     if (!market) {
       return {
         status: "UNINITIALIZED",
@@ -1218,7 +1267,7 @@ export async function fetchLiveConsoleChainState(
         programId: manifest.programId,
         dkrwMint: manifest.dkrwMint ?? null,
         dkrwDecimals: manifest.dkrwDecimals ?? TOKEN_DECIMALS,
-        seedTag,
+        seedTag: normalizedSeed,
         market: null,
         groups: [],
         lines: [],
@@ -1230,14 +1279,17 @@ export async function fetchLiveConsoleChainState(
       };
     }
 
-    const programAccounts = await conn.getProgramAccounts(programPubkey);
+    // Filtered RPC query: only accounts whose offset-8 field equals this Market PDA
+    const marketOwnedAccounts = await conn.getProgramAccounts(programPubkey, {
+      filters: [{ memcmp: { offset: 8, bytes: market.address } }],
+    });
 
     const groups: OnChainGroup[] = [];
     const lines: OnChainCreditLine[] = [];
     const series: OnChainSeries[] = [];
-    const rawReceivables: OnChainReceivable[] = [];
+    const effectiveNowTs = chainNowTs ?? Math.floor(Date.now() / 1000);
 
-    for (const acc of programAccounts) {
+    for (const acc of marketOwnedAccounts) {
       const addr = acc.pubkey.toBase58();
       const buf = Buffer.from(acc.account.data);
       const g = decodeGroupAccount(addr, buf);
@@ -1247,24 +1299,48 @@ export async function fetchLiveConsoleChainState(
       }
       const l = decodeLineAccount(addr, buf);
       if (l && l.market === market.address) {
+        if (l.overrideExpiry > 0 && effectiveNowTs > l.overrideExpiry && l.baseLimitKrw > 0) {
+          l.limitKrw = l.baseLimitKrw;
+        }
         lines.push(l);
         continue;
       }
       const s = decodeSeriesAccount(addr, buf);
       if (s && s.market === market.address) {
         series.push(s);
-        continue;
-      }
-      const rec = decodeReceivableAccount(addr, buf);
-      if (rec) {
-        rawReceivables.push(rec);
       }
     }
 
-    const consoleSeriesSet = new Set(series.map((s) => s.address));
-    const receivables = rawReceivables.filter((r) =>
-      consoleSeriesSet.has(r.series),
+    // Filtered RPC query for Receivables scoped per Series PDA (size=160, offset 8 = series)
+    const receivableBatches = await Promise.all(
+      series.map((s) =>
+        conn.getProgramAccounts(programPubkey, {
+          filters: [
+            { dataSize: 160 },
+            { memcmp: { offset: 8, bytes: s.address } },
+          ],
+        }),
+      ),
     );
+    const receivables: OnChainReceivable[] = [];
+    for (const batch of receivableBatches) {
+      for (const acc of batch) {
+        const rec = decodeReceivableAccount(
+          acc.pubkey.toBase58(),
+          Buffer.from(acc.account.data),
+        );
+        if (rec) receivables.push(rec);
+      }
+    }
+
+    const buyerAPubkey = roles.find((r) => r.role === "buyerA")?.pubkey ?? "";
+    const buyerBPubkey = roles.find((r) => r.role === "buyerB")?.pubkey ?? "";
+    const roleOrder = (buyer: string) =>
+      buyer === buyerAPubkey ? 0 : buyer === buyerBPubkey ? 1 : 2;
+    lines.sort((a, b) => {
+      const diff = roleOrder(a.buyer) - roleOrder(b.buyer);
+      return diff !== 0 ? diff : a.buyer.localeCompare(b.buyer);
+    });
 
     groups.sort((a, b) => a.groupId - b.groupId);
     series.sort((a, b) => a.seriesId - b.seriesId);
@@ -1282,7 +1358,7 @@ export async function fetchLiveConsoleChainState(
       memo: s.memo ?? null,
     }));
 
-    return {
+    const out: ChainStateResponse = {
       status: "LIVE",
       rpcUrl,
       rpcConnected: true,
@@ -1291,7 +1367,7 @@ export async function fetchLiveConsoleChainState(
       programId: manifest.programId,
       dkrwMint: manifest.dkrwMint ?? null,
       dkrwDecimals: manifest.dkrwDecimals ?? TOKEN_DECIMALS,
-      seedTag,
+      seedTag: normalizedSeed,
       market,
       groups,
       lines,
@@ -1301,6 +1377,8 @@ export async function fetchLiveConsoleChainState(
       recentSignatures,
       checkedAt,
     };
+    CHAIN_STATE_CACHE.set(normalizedSeed, { cachedAtMs: Date.now(), state: out });
+    return out;
   } catch (err) {
     return {
       status: "RPC_ERROR",
@@ -1311,7 +1389,7 @@ export async function fetchLiveConsoleChainState(
       programId: manifest.programId,
       dkrwMint: manifest.dkrwMint ?? null,
       dkrwDecimals: manifest.dkrwDecimals ?? TOKEN_DECIMALS,
-      seedTag,
+      seedTag: normalizedSeed,
       market: null,
       groups: [],
       lines: [],

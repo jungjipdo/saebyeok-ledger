@@ -15,8 +15,9 @@ export interface LogEntry {
   tone: LogTone;
   right?: string;
   signature?: string;
-  /** "live" = this browser just did it, "proof" = canonical recorded Devnet tx. */
-  kind?: "live" | "proof";
+  /** "live" = this browser just did it, "proof" = canonical recorded Devnet tx, "precheck" = Devnet preflight sim. */
+  kind?: "live" | "proof" | "precheck";
+  roleLabelKo?: string;
 }
 
 export function WalletChip({ compact }: { compact?: boolean }) {
@@ -47,6 +48,7 @@ export function EnginePanel({
   loading,
   logs,
   autoplay,
+  lastSyncAt,
   onClose,
 }: {
   slot: number | null;
@@ -55,9 +57,11 @@ export function EnginePanel({
   loading: boolean;
   logs: LogEntry[];
   autoplay?: boolean;
+  lastSyncAt?: number | null;
   onClose?: () => void;
 }) {
-  const sec = latencyMs !== null ? (latencyMs / 1000).toFixed(1) : "0.4";
+  const sec = latencyMs !== null ? (latencyMs / 1000).toFixed(1) : "—";
+  const syncAgeSec = lastSyncAt ? Math.max(0, Math.round((Date.now() - lastSyncAt) / 1000)) : null;
   return (
     <aside className="tf-engine" aria-label="솔라나 Devnet 실시간 엔진">
       <div className="tf-eg-hero">
@@ -76,10 +80,14 @@ export function EnginePanel({
         </div>
         <div className="tf-eg-big">
           <Odo value={sec} />
-          <em>s</em>
+          <em>{sec === "—" ? "" : "s"}</em>
         </div>
         <div className="tf-eg-cap">
-          {latencyMs !== null ? "Devnet 왕복 응답" : "한도 판정 응답"}
+          {latencyMs !== null
+            ? "Devnet 왕복 응답"
+            : slot
+              ? `Devnet 동기화${syncAgeSec != null ? ` (${syncAgeSec}초 전)` : ""}`
+              : "한도 판정 대기"}
           <span className="tf-eg-slot">
             Slot #<Odo value={slot ? slot.toLocaleString("en-US") : "—"} />
           </span>
@@ -100,14 +108,17 @@ export function EnginePanel({
               <div key={l.id} className={`tf-eg-row tone-${l.tone} ${i === 0 ? "new" : ""}`}>
                 <span className="tf-eg-src">{l.src}</span>
                 <span className="tf-eg-tx">
+                  {l.roleLabelKo ? <small className="tf-eg-role">{l.roleLabelKo}</small> : null}
                   {l.text}
                   {l.signature ? (
                     <>
                       {" "}
                       <TxLink signature={l.signature} />
-                      {l.kind === "proof" ? <small className="tf-eg-kind">검증 기록</small> : null}
                     </>
                   ) : null}
+                  {l.kind === "proof" ? <small className="tf-eg-kind">기록 재생</small> : null}
+                  {l.kind === "precheck" ? <small className="tf-eg-kind is-sim">사전검증</small> : null}
+                  {l.kind === "live" ? <small className="tf-eg-kind is-live">Devnet 확정</small> : null}
                 </span>
                 {l.right ? <span className="tf-eg-ms">{l.right}</span> : <span />}
               </div>
@@ -120,7 +131,7 @@ export function EnginePanel({
         한도를 1원이라도 넘기면 자금이 움직이지 않습니다.
       </div>
       <div className="tf-eg-keys">
-        <span><kbd>1</kbd>~<kbd>6</kbd> 이동</span>
+        <span><kbd>1</kbd>~<kbd>5</kbd> 이동</span>
         <span><kbd>←</kbd> <kbd>→</kbd> 이전/다음</span>
         <span><kbd>A</kbd> 자동재생</span>
         <span><kbd>R</kbd> 처음</span>

@@ -456,7 +456,7 @@
   padding: 7px 12px;
   border-radius: 999px;
   background: #ffffff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   flex-shrink: 0;
 }
@@ -727,7 +727,7 @@
 
 .pp-landing .lds-dark-sub {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   color: #8e9ab3;
 }
 
@@ -746,7 +746,7 @@
 }
 
 .pp-landing .lds-stop-code {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -785,7 +785,7 @@
 
 .pp-landing .lds-split-label {
   margin-top: 5px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #5b6782;
 }
@@ -863,7 +863,7 @@
 .pp-landing .lds-log-text strong { font-size: 12px; font-weight: 600; }
 
 .pp-landing .lds-log-text span {
-  font-size: 10px;
+  font-size: 12px;
   color: #5b6782;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -871,7 +871,7 @@
 }
 
 .pp-landing .lds-log-zero {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   color: var(--pp-stop);
 }
@@ -894,7 +894,7 @@
 .pp-landing .lds-receipt-row {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
   color: #b8c3d9;
 }
 
@@ -1567,6 +1567,17 @@
 
 .pp-landing .pp-chart-col.is-accident .pp-chart-bar { background: var(--pp-red); }
 
+.pp-landing .pp-chart-col.is-outlier .pp-chart-bar {
+  background: repeating-linear-gradient(
+    -45deg,
+    #111111,
+    #111111 6px,
+    #6c758d 6px,
+    #6c758d 10px
+  );
+  border-top: 2px dashed #ffffff;
+}
+
 .pp-landing .pp-chart-axis {
   display: flex;
   gap: clamp(3px, 0.6vw, 8px);
@@ -1577,7 +1588,7 @@
   flex: 1;
   min-width: 0;
   text-align: center;
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.3;
   color: var(--pp-muted);
   white-space: nowrap;
@@ -1599,7 +1610,7 @@
     visibility: hidden;
   }
   .pp-landing .pp-chart-axis > div.is-major {
-    font-size: 10px;
+    font-size: 12px;
   }
 }
 
@@ -1797,6 +1808,13 @@
 }
 
 .pp-landing .pp-utility > :last-child { justify-self: end; }
+
+.pp-landing .pp-footer-disclaimer {
+  margin: 16px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--pp-muted);
+}
 
 .pp-landing .pp-totop {
   justify-self: start;

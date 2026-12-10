@@ -1,0 +1,35 @@
+{
+  "generatedAt": "2026-12-10T07:33:16.245Z",
+  "cluster": "devnet",
+  "programId": "6JNKQmnecZ7nsG8VM5fJxrpp7AUAq7zzUvhQE9aXGRoG",
+  "seedTag": "stage-v1",
+  "market": "FpDvJGkMjWvcX3YvRMXWpffAB9Ve9jaHUV3FZFrLSmK1",
+  "seriesPda": "8xkhYCdid4YutyyvDASG7gNzCQu8efJ9JXippDyy1Eqr",
+  "line17Pda": "4QTfVLffixToXJFg3PqdcD7Un84NDFJyWbV4Pg1aYA3i",
+  "line42Pda": "B1HR9PQVhKViwDm3HYRXLycozzAsFMj9PgitVnv6qXFg",
+  "group1Pda": "35J8ifdyqBQiVHDz65AWQzM8Taxbvijwv9r98Mv7Rgii",
+  "rejections": {
+    "R2": {
+      "signature": "21upLxMjn6tfXHy4VuU1dkXphWCJX81ggv1xsx5UWrL4RFUiDsBjjaWWXykHjo2wDL8xjPJDN5o6qhZMY5h3T4gM",
+      "slot": 531468862,
+      "blockTime": 1796887992,
+      "expectedError": "GroupLimitExceeded",
+      "expectedCode": 6001,
+      "customCode": 6001,
+      "tokenDeltaZero": true,
+      "lamportsOnlyFee": true,
+      "explorer": "https://explorer.solana.com/tx/21upLxMjn6tfXHy4VuU1dkXphWCJX81ggv1xsx5UWrL4RFUiDsBjjaWWXykHjo2wDL8xjPJDN5o6qhZMY5h3T4gM?cluster=devnet"
+    },
+    "R1": {
+      "signature": "3tKu1XRs8kmdg9ayi3hdVGLAQ7JLtGidRWxzjEd7dgLeyygFumUdVi34kxivjw99gsvXw2eDRswL1WnzsVy784vW",
+      "slot": 531468870,
+      "blockTime": 1796887994,
+      "expectedError": "LineLimitExceeded",
+      "expectedCode": 6000,
+      "customCode": 6000,
+      "tokenDeltaZero": true,
+      "lamportsOnlyFee": true,
+      "explorer": "https://explorer.solana.com/tx/3tKu1XRs8kmdg9ayi3hdVGLAQ7JLtGidRWxzjEd7dgLeyygFumUdVi34kxivjw99gsvXw2eDRswL1WnzsVy784vW?cluster=devnet"
+    }
+  }
+}

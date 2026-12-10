@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mintTestDkrwToWallet } from "@/lib/devnet-runner";
 import { topUpFeeSol } from "@/lib/faucet-sol";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,18 @@ export const dynamic = "force-dynamic";
  * HTTP status follows the dKRW mint result exactly as before.
  */
 export async function POST(req: NextRequest) {
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(`faucet:${ip}`, 6, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      {
+        error: `잠시 후(${rl.retryAfterSecs}초) 다시 요청해 주세요.`,
+        retryAfterSecs: rl.retryAfterSecs,
+      },
+      { status: 429 },
+    );
+  }
+
   let body: { wallet?: string; amount?: number; mode?: string };
   try {
     body = (await req.json()) as typeof body;

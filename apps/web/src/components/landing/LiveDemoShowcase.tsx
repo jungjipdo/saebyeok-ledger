@@ -8,7 +8,7 @@ import { FALLBACK_PROGRAM_ID } from "./landing-data";
 const SCENES = [
   { no: "01", tab: "시작", title: "경매 시작", slot: "대기" },
   { no: "02", tab: "승인", title: "정상 낙찰 승인", slot: "531076554" },
-  { no: "03", tab: "차단", title: "쪼개기 0원 차단", slot: "531076581" },
+  { no: "03", tab: "차단", title: "쪼개기 0원 차단", slot: "531468862" },
   { no: "04", tab: "보호", title: "투자자 100% 보호", slot: "531076914" },
   { no: "05", tab: "원장", title: "실시간 Devnet 원장", slot: "531076904" },
 ] as const;
@@ -16,15 +16,15 @@ const SCENES = [
 const AUTO_MS = 3200;
 
 const LIMIT_BARS = [
-  { label: "개인 한도", foot: "2,000만 / 4억", pct: 5 },
-  { label: "같은 돈줄 합산", foot: "합산 한도 이내", pct: 12 },
-  { label: "시장 전체", foot: "총한도 88억 이내", pct: 30 },
+  { label: "17번 개인 한도", foot: "3.8억 / 4억 (이번 2,000만 포함)", pct: 95 },
+  { label: "같은 돈줄 합산", foot: "5.4억 / 6억 (해운대+남포 합산)", pct: 90 },
+  { label: "시장 전체", foot: "총한도 88억 이내", pct: 32 },
 ];
 
 const BLOCK_LOG = [
-  { id: "R1", label: "개인 한도 4억 초과", code: "LineLimitExceeded" },
-  { id: "R2", label: "같은 돈줄 쪼개기", code: "GroupLimitExceeded" },
-  { id: "R3", label: "다른 사람 명의 낙찰", code: "BuyerMismatch" },
+  { id: "R1", label: "해운대수산 개인 4억 초과", code: "LineLimitExceeded" },
+  { id: "R2", label: "남포유통 합산 6억 초과", code: "GroupLimitExceeded" },
+  { id: "R3", label: "타인 명의 낙찰 시도", code: "BuyerMismatch" },
   { id: "R4", label: "연체 동결 계좌 구매", code: "LineFrozen" },
 ];
 
@@ -32,24 +32,24 @@ function SceneStart() {
   return (
     <div className="lds-scene-body">
       <div className="lds-bubble lds-bubble-left">
-        <span className="lds-bubble-who">선주</span>
-        고등어 40상자 방금 올렸습니다
+        <span className="lds-bubble-who">태종호 선주(가상)</span>
+        오늘 위판 고등어 2,000만 원어치, 오늘 바로 입금되나요?
       </div>
       <div className="lds-bubble lds-bubble-right">
-        <span className="lds-bubble-who">경매장</span>
-        새벽 4시 30분 경매 시작합니다
+        <span className="lds-bubble-who">부산 어시장</span>
+        새벽 4시 30분 경매 시작합니다. 한도 내 낙찰이면 당일 선지급됩니다
       </div>
       <div className="lds-bubble lds-bubble-left lds-bubble-ledger">
-        <span className="lds-bubble-who">장부</span>
-        낙찰이 들어오면 3중 한도를 바로 검사합니다
+        <span className="lds-bubble-who">새벽 장부</span>
+        낙찰 순간 개인, 같은 돈줄, 시장 3중 한도를 검사합니다
       </div>
       <div className="lds-card lds-card-soft">
         <div className="lds-card-kicker">한도 검사 대기</div>
         <ul className="lds-wait-list">
-          {["개인 한도", "같은 돈줄 합산", "시장 전체"].map((t) => (
+          {["해운대수산(17번) 4억", "같은 돈줄 합산 6억", "시장 총한도 88억"].map((t) => (
             <li key={t}>
               <span>{t}</span>
-              <span style={{ fontSize: 11, fontWeight: 600, color: "#5b6782" }}>대기</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: "#5b6782" }}>대기</span>
             </li>
           ))}
         </ul>
@@ -62,7 +62,7 @@ function SceneApprove() {
   return (
     <div className="lds-scene-body">
       <div className="lds-card lds-card-white">
-        <div className="lds-card-kicker">고등어 낙찰 상인 A</div>
+        <div className="lds-card-kicker">해운대수산(가상 17번) 낙찰</div>
         <div className="lds-amount">2,000만 원</div>
       </div>
       <div className="lds-card lds-card-soft">
@@ -88,8 +88,8 @@ function SceneApprove() {
           </svg>
         </span>
         <div>
-          <div className="lds-dark-title">어선 당일 입금 완료</div>
-          <div className="lds-dark-sub">선주 계좌로 2,000만 원 지급</div>
+          <div className="lds-dark-title">태종호 선주 1,970만 원 선지급</div>
+          <div className="lds-dark-sub">정산계정 경유 당일 원화 이체(온체인 외)</div>
         </div>
       </div>
     </div>
@@ -100,9 +100,9 @@ function SceneBlock() {
   return (
     <div className="lds-scene-body">
       <div className="lds-card lds-card-white lds-card-stamped">
-        <div className="lds-card-kicker">상인 B 이름 빌린 추가 구매</div>
-        <div className="lds-amount">3,500만 원</div>
-        <div className="lds-card-note">상인 A와 같은 돈줄로 묶인 계좌</div>
+        <div className="lds-card-kicker">남포유통(가상 42번) 추가 구매</div>
+        <div className="lds-amount">1억 원</div>
+        <div className="lds-card-note">17번과 같은 자금주 합산 6.2억 / 6억</div>
         <span className="lds-stamp" aria-hidden="true">STOP</span>
       </div>
       <div className="lds-card lds-card-soft">
@@ -204,7 +204,11 @@ export function LiveDemoShowcase({ programId }: { programId?: string | null }) {
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [tick, setTick] = useState(0);
+  const [rpcState, setRpcState] = useState<{ slot: number | null; ms: number | null; loaded: boolean }>({
+    slot: null,
+    ms: null,
+    loaded: false,
+  });
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
@@ -215,31 +219,53 @@ export function LiveDemoShowcase({ programId }: { programId?: string | null }) {
     return () => mq.removeEventListener("change", sync);
   }, []);
 
+  // Measure real Devnet RPC state once on mount (no fake slot fabrication).
+  useEffect(() => {
+    let cancelled = false;
+    const started = typeof performance !== "undefined" ? performance.now() : Date.now();
+    fetch("/api/chain/state?seedTag=stage-v1", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+        const slot = typeof data?.slot === "number" ? data.slot : null;
+        setRpcState({
+          slot,
+          ms: slot ? Math.round(now - started) : null,
+          loaded: true,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setRpcState({ slot: null, ms: null, loaded: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const autoplay = playing && !reducedMotion;
 
   const next = useCallback(() => setActive((a) => (a + 1) % SCENES.length), []);
 
-  // Continuous, unstoppable auto-glide unless the user explicitly pauses.
   useEffect(() => {
     if (!autoplay) return;
     const id = window.setInterval(next, AUTO_MS);
     return () => window.clearInterval(id);
   }, [autoplay, next]);
 
-  // Subtle continuous heartbeat ticker so the right telemetry always feels live.
-  useEffect(() => {
-    if (reducedMotion) return;
-    const id = window.setInterval(() => setTick((n) => (n + 1) % 60), 1400);
-    return () => window.clearInterval(id);
-  }, [reducedMotion]);
-
   const scene = SCENES[active];
   const pid = programId || FALLBACK_PROGRAM_ID;
   const blocked = active === 2;
   const liveSlot =
-    scene.slot === "대기"
-      ? `${(531_382_200 + tick * 2).toLocaleString("en-US")}`
-      : scene.slot;
+    scene.slot !== "대기"
+      ? scene.slot
+      : rpcState.slot != null
+        ? rpcState.slot.toLocaleString("en-US")
+        : "기록 대기";
+  const isLiveMeasured = scene.slot === "대기" && rpcState.slot != null && rpcState.ms != null;
+  const telemetryLead = isLiveMeasured
+    ? `${(rpcState.ms! / 1000).toFixed(1)}s`
+    : "Devnet 기록 재생";
 
   return (
     <div className="lds">
@@ -265,9 +291,9 @@ export function LiveDemoShowcase({ programId }: { programId?: string | null }) {
 
           <div className="lds-telemetry">
             <span className="lds-flow-bar" aria-hidden="true" />
-            <span className="lds-live">Devnet Live</span>
+            <span className="lds-live">{isLiveMeasured ? "Devnet Live" : "Devnet Proof"}</span>
             <span className="lds-telemetry-meta tabular-nums">
-              0.4s
+              {telemetryLead}
               <span className="lds-telemetry-sep" aria-hidden="true" />
               slot {liveSlot}
             </span>

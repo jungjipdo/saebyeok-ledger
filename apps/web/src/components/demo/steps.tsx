@@ -34,8 +34,22 @@ import {
   eok,
   num,
 } from "./demo-data";
+import { SCENARIO_ACTORS, calcNetAdvance } from "./scenario";
 import { SaebyeokLogo } from "@/components/SaebyeokLogo";
 import { HoldButton, Odo, TxLink } from "./primitives";
+
+export interface StageCheckBadge {
+  mode: "PRECHECK" | "DEVNET_CONFIRMED" | "RECORDED_PROOF";
+  signature: string | null;
+  slot: number | null;
+  ms: number | null;
+}
+
+const MODE_LABEL_KO: Record<StageCheckBadge["mode"], string> = {
+  PRECHECK: "Devnet 사전검증",
+  DEVNET_CONFIRMED: "Devnet 확정",
+  RECORDED_PROOF: "Devnet 기록 재생",
+};
 
 /* ---------- shared bits ---------- */
 
@@ -67,7 +81,7 @@ function TopHead({ no, tag, heading }: { no: number; tag: string; heading: React
         <span className="tf-cap-up">
           <span className="tf-step-no">{String(no).padStart(2, "0")}</span> <span>{tag}</span>
         </span>
-        <span className="tf-cap-up">Saebyeok</span>
+        <span className="tf-scenario-chip">{SCENARIO_ACTORS.noticeChip}</span>
       </div>
       <h2 className="tf-h">{heading}</h2>
     </>
@@ -115,29 +129,29 @@ export function Step1({ onNext }: { onNext: () => void }) {
     <>
       <div className="tf-scr">
         <div className="tf-b tf-top lime tf-cut">
-          <TopHead no={1} tag="경매 시작" heading={<>새벽 4시 30분,<br />부산 경매 시작</>} />
-          <p className="tf-lead">15일 외상 거래, 낙찰 순간 검증합니다.</p>
+          <TopHead no={1} tag="경매 시작" heading={<>새벽 4시 30분,<br />어시장 경매 시작</>} />
+          <p className="tf-lead">15일 외상 거래, 낙찰 순간 한도를 검사합니다.</p>
         </div>
 
         <div className="tf-b cream tf-tab tf-chat">
           <div className="tf-msg">
             <span className="tf-av sky"><Ship size={18} /></span>
             <div>
-              <small>선주</small>
-              <p>고등어 2,000만 원, 오늘 입금되나요?</p>
+              <small>{SCENARIO_ACTORS.shipowner}</small>
+              <p>고등어 2,000만 원어치, 오늘 바로 입금되나요?</p>
             </div>
           </div>
           <div className="tf-msg">
             <span className="tf-av peach"><Store size={18} /></span>
             <div>
-              <small>경매장</small>
-              <p>예전엔 이름 빌린 쪼개기로 20억 사고가 났어요.</p>
+              <small>부산 어시장</small>
+              <p>한도 내 낙찰이면 오늘 선지급됩니다. 예전엔 이름 빌린 외상으로 큰 미수 사고가 났습니다.</p>
             </div>
           </div>
           <div className="tf-msg me">
             <div>
-              <small>Saebyeok</small>
-              <p>이제 낙찰 순간 3중 한도로 바로 막습니다.</p>
+              <small>새벽 장부</small>
+              <p>이제 낙찰 순간 개인, 연계, 시장 3중 한도를 자동으로 막습니다.</p>
             </div>
             <span className="tf-av lime"><ShieldCheck size={18} /></span>
           </div>
@@ -176,7 +190,7 @@ export function Step1({ onNext }: { onNext: () => void }) {
           )}
         </div>
       </div>
-      <Cta label="정상 낙찰 해보기" onClick={onNext} />
+      <Cta label="첫 번째 낙찰 확인하기" onClick={onNext} />
     </>
   );
 }
@@ -187,6 +201,8 @@ export function Step2({
   amount,
   setAmount,
   approved,
+  approveMeta,
+  stageChain,
   busy,
   onApprove,
   onNext,
@@ -194,17 +210,28 @@ export function Step2({
   amount: number;
   setAmount: (v: number) => void;
   approved: boolean;
+  approveMeta?: StageCheckBadge | null;
+  stageChain?: ChainStateResponse | null;
   busy: boolean;
   onApprove: () => void;
   onNext: () => void;
 }) {
+  const b17Base = stageChain?.lines?.[0]?.exposureKrw ?? LIMITS.broker17UsedBeforeSale;
+  const grpBase = stageChain?.groups?.[0]?.exposureKrw ?? LIMITS.groupUsedBeforeSplit;
+  const mktBase = stageChain?.market?.totalExposureKrw ?? LIMITS.marketUsedBase;
+  const personalLimit = stageChain?.lines?.[0]?.limitKrw ?? LIMITS.personal;
+  const groupLimit = stageChain?.groups?.[0]?.limitKrw ?? LIMITS.group;
+  const marketLimit = stageChain?.market?.totalLimitKrw ?? LIMITS.market;
+
   const add = approved ? 0 : amount;
-  const used = approved ? amount : 0;
+  const inc = approved ? amount : 0;
+  const netAdvance = calcNetAdvance(amount);
+
   return (
     <>
       <div className="tf-scr">
         <div className={`tf-b tf-top ${approved ? "mint" : "sky"} tf-cut tf-cr`}>
-          <TopHead no={2} tag="정상 낙찰" heading="상인 A 고등어 낙찰" />
+          <TopHead no={2} tag="정상 낙찰" heading={`${SCENARIO_ACTORS.broker17Full} 낙찰`} />
           <div className="tf-bn tf-gr">
             <Odo value={num(amount / 10_000)} />
             <em>만 원</em>
@@ -225,18 +252,37 @@ export function Step2({
         </div>
 
         <div className="tf-b cream tf-tab tf-tr">
-          <span className="tf-cap-up">3중 한도 검사</span>
-          <Bar label="개인 한도" used={used} add={add} limit={LIMITS.personal} />
-          <Bar label="같은 돈줄 합산" used={used} add={add} limit={LIMITS.group} />
-          <Bar label="시장 총한도" used={LIMITS.marketUsed + used} add={add} limit={LIMITS.market} />
+          <span className="tf-cap-up">3중 한도 검사 (가상 사례 누적 포함)</span>
+          <Bar label="17번 개인 한도" used={b17Base + inc} add={add} limit={personalLimit} />
+          <Bar label="17번과 42번 연계 합산" used={grpBase + inc} add={add} limit={groupLimit} />
+          <Bar label="시장 총한도" used={mktBase + inc} add={add} limit={marketLimit} />
         </div>
 
         {approved ? (
           <div className="tf-b lime tf-pass-card">
-            <ShieldCheck size={26} />
-            <div>
-              <b>3중 한도 통과</b>
-              <small>어선에 {eok(amount)} 원 당일 입금 완료</small>
+            <div className="tf-pass-top">
+              <ShieldCheck size={24} />
+              <div>
+                <div className="tf-row" style={{ gap: 6 }}>
+                  <b>3중 한도 통과</b>
+                  {approveMeta ? (
+                    <span className="tf-mode-pill">{MODE_LABEL_KO[approveMeta.mode]}</span>
+                  ) : null}
+                </div>
+                <small>할인율 1.5% 차감 뒤 당일 선지급 확정</small>
+              </div>
+            </div>
+            <div className="tf-payout-strip">
+              <div className="tf-payout-seg is-onchain">
+                <span className="tf-cap-up">온체인 풀 지급</span>
+                <b>투자 금고 → 어시장 정산계정</b>
+                <small className="tf-gr">{eok(netAdvance)} dKRW 이체 확정</small>
+              </div>
+              <div className="tf-payout-seg is-offchain">
+                <span className="tf-cap-up">원화 정산 (온체인 외)</span>
+                <b>어시장 정산계정 → {SCENARIO_ACTORS.shipowner}</b>
+                <small className="tf-gr">선지급 {eok(netAdvance)} 원 당일 계좌 입금</small>
+              </div>
             </div>
           </div>
         ) : null}
@@ -251,7 +297,7 @@ export function Step2({
           />
         </div>
       </div>
-      <Cta label="이름 빌려 더 사보면?" onClick={onNext} />
+      <Cta label="42번 명의로 더 사보면?" onClick={onNext} />
     </>
   );
 }
@@ -262,16 +308,18 @@ export type StopKind = "R2" | "R1" | "R4";
 
 const STOP_SCEN: Record<StopKind, { label: string; desc: string }> = {
   R2: {
-    label: "쪼개기 구매 시도하기",
-    desc: "같은 돈줄 상인 B로 1억 추가",
+    label: "연계 한도 초과 쪼개기 시도",
+    desc: "같은 돈줄 42번으로 1억 추가",
   },
-  R1: { label: "개인 한도 초과", desc: "4억 초과 구매 시도" },
+  R1: { label: "17번 개인 한도 초과", desc: "4억 초과 구매 시도" },
   R4: { label: "동결 계좌 차단", desc: "연체 계좌 구매 시도" },
 };
 
 export function Step3({
   stopped,
   stopMs,
+  stopMeta,
+  stageChain,
   busy,
   onTry,
   proofFor,
@@ -279,6 +327,8 @@ export function Step3({
 }: {
   stopped: StopKind | null;
   stopMs: number | null;
+  stopMeta?: StageCheckBadge | null;
+  stageChain?: ChainStateResponse | null;
   busy: boolean;
   onTry: (k: StopKind) => void;
   proofFor: (id: StopKind) => { signature: string; slot: number | null } | null;
@@ -286,40 +336,61 @@ export function Step3({
 }) {
   const proof = stopped ? proofFor(stopped) : null;
   const plain = stopped ? REVERT_PLAIN[stopped] : null;
+  const stopCardRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!stopped) return;
+    const raf = requestAnimationFrame(() => {
+      stopCardRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [stopped]);
+
+  const b42Used = stageChain?.lines?.[1]?.exposureKrw ?? LIMITS.broker42UsedBeforeSplit;
+  const b42Limit = stageChain?.lines?.[1]?.limitKrw ?? LIMITS.personal;
+  const grpUsed = stageChain?.groups?.[0]?.exposureKrw ?? LIMITS.groupUsedBeforeSplit;
+  const grpLimit = stageChain?.groups?.[0]?.limitKrw ?? LIMITS.group;
+
+  const displaySig = stopMeta?.signature || proof?.signature || null;
+  const displaySlot = stopMeta?.slot ?? proof?.slot ?? null;
+  const displayMs = stopMeta?.ms ?? stopMs;
+
   return (
     <>
       <div className="tf-scr">
         <div className={`tf-b tf-top ${stopped ? "red" : "peach"} tf-cut tf-cl`}>
-          <TopHead no={3} tag="쪼개기 차단" heading="이름 빌려 더 사면?" />
+          <TopHead no={3} tag="연계 한도 차단" heading="42번 명의로 더 사면?" />
           <p className="tf-lead">
-            같은 돈줄 <b>상인 B 이름으로 1억 추가 구매</b>를 시도합니다.
+            같은 돈줄 <b>{SCENARIO_ACTORS.broker42Full} 명의로 1억 추가 주문</b>을 넣습니다.
           </p>
         </div>
 
         <div className="tf-b cream tf-tab tf-tl">
           <span className="tf-cap-up">구매 직전 장부</span>
-          <Bar label="상인 B 개인 한도" used={LIMITS.bPersonalUsed} add={LIMITS.splitAttempt} limit={LIMITS.personal} />
-          <Bar
-            label="A와 B 합산 한도"
-            used={LIMITS.groupUsedBeforeSplit}
-            add={LIMITS.splitAttempt}
-            limit={LIMITS.group}
-          />
-          <p className="tf-small">개인은 여유지만 합산 10억을 2,000만 원 넘습니다.</p>
+          <Bar label="42번 개인 한도" used={b42Used} add={LIMITS.splitAttempt} limit={b42Limit} />
+          <Bar label="17번과 42번 연계 합산" used={grpUsed} add={LIMITS.splitAttempt} limit={grpLimit} />
+          <p className="tf-small">
+            42번 개인은 2.6억으로 여유지만, 17번과 합산 6억을 2,000만 원 넘습니다.
+          </p>
         </div>
 
         {stopped && plain ? (
-          <div className="tf-b red tf-stop-card" key={stopped}>
+          <div className="tf-b red tf-stop-card" key={stopped} ref={stopCardRef}>
             <span className="tf-stop-stamp">Stop</span>
-            <span className="tf-cap-up">거래 자동 차단</span>
+            <div className="tf-row" style={{ gap: 6 }}>
+              <span className="tf-cap-up">거래 자동 차단</span>
+              {stopMeta ? (
+                <span className="tf-mode-pill dark">{MODE_LABEL_KO[stopMeta.mode]}</span>
+              ) : null}
+            </div>
             <b className="tf-stop-t">{plain.title}</b>
             <div className="tf-stop-meta tf-gr">
-              {plain.code} (자금 이동 0원) {stopMs ? `${(stopMs / 1000).toFixed(1)}초 차단` : "즉시 차단"}
+              {plain.code} (자금 이동 0원) {displayMs ? `${(displayMs / 1000).toFixed(1)}초 판정` : "즉시 차단"}
             </div>
-            {proof ? (
+            {displaySig ? (
               <div className="tf-stop-proof">
-                Slot {proof.slot ? proof.slot.toLocaleString("en-US") : "—"}{" "}
-                <TxLink signature={proof.signature} label={`sig ${proof.signature.slice(0, 6)}…`} />
+                Slot {displaySlot ? displaySlot.toLocaleString("en-US") : "—"}{" "}
+                <TxLink signature={displaySig} label={`sig ${displaySig.slice(0, 6)}…`} />
               </div>
             ) : null}
           </div>
@@ -348,7 +419,7 @@ export function Step3({
           </div>
         </div>
       </div>
-      <Cta label="투자자 보호 보기" onClick={onNext} />
+      <Cta label="15일 뒤 연체 보호 보기" onClick={onNext} />
     </>
   );
 }
@@ -484,6 +555,8 @@ export type OnchainLogger = (e: {
   tone: "rpc" | "pass" | "stop" | "info" | "wallet";
   signature?: string;
   right?: string;
+  kind?: "live" | "proof" | "precheck";
+  roleLabelKo?: string;
 }) => void;
 
 function OnchainTest({ chain, onLog }: { chain: ChainStateResponse | null; onLog: OnchainLogger }) {
@@ -501,6 +574,10 @@ function OnchainTest({ chain, onLog }: { chain: ChainStateResponse | null; onLog
   const [busy, setBusy] = useState<null | "faucet" | "sub">(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; sig?: string } | null>(null);
   const live = chain?.status === "LIVE" && chain.market !== null;
+  const activeSeries = useMemo(
+    () => chain?.series.find((s) => s.state === "Active") ?? null,
+    [chain],
+  );
   const fundingSeries = useMemo(
     () => chain?.series.find((s) => s.state === "Funding") ?? null,
     [chain],
@@ -519,10 +596,10 @@ function OnchainTest({ chain, onLog }: { chain: ChainStateResponse | null; onLog
       const data = (await res.json()) as { signature?: string; amountDkrw?: number; error?: string };
       if (!res.ok) {
         setMsg({ ok: false, text: data.error || "테스트 원화를 받지 못했습니다." });
-        onLog({ src: "FAUCET", text: "테스트 원화 발급 실패", tone: "stop" });
+        onLog({ src: "FAUCET", text: "테스트 원화 발급 실패", tone: "stop", roleLabelKo: "발행기" });
       } else {
         setMsg({ ok: true, text: `테스트 원화 ${num(data.amountDkrw ?? 10_000_000)} dKRW를 받았습니다. 실제 돈이 아닙니다.`, sig: data.signature });
-        onLog({ src: "FAUCET", text: "테스트 원화(dKRW) 발급 확정", tone: "pass", signature: data.signature });
+        onLog({ src: "FAUCET", text: "테스트 원화(dKRW) 발급 확정", tone: "pass", signature: data.signature, kind: "live", roleLabelKo: "발행기" });
         await refreshBalances();
       }
     } catch {
@@ -549,21 +626,21 @@ function OnchainTest({ chain, onLog }: { chain: ChainStateResponse | null; onLog
       const data = (await res.json()) as { txBase64?: string; signature?: string; error?: string; message?: string };
       if (!res.ok) {
         setMsg({ ok: false, text: data.error || "청약 트랜잭션을 만들지 못했습니다." });
-        onLog({ src: "INVEST", text: "청약 요청 거절", tone: "stop" });
+        onLog({ src: "INVEST", text: "청약 요청 거절", tone: "stop", roleLabelKo: "투자자" });
         return;
       }
       let sig = data.signature;
       if (data.txBase64) {
-        onLog({ src: "WALLET", text: "지갑 서명 요청", tone: "wallet" });
+        onLog({ src: "WALLET", text: "지갑 서명 요청", tone: "wallet", roleLabelKo: "투자자" });
         sig = await signAndSendBase64Tx(data.txBase64);
       }
       setMsg({ ok: true, text: `${fundingSeries.seriesId}회차에 100만 dKRW 청약 서명이 확정되었습니다.`, sig });
-      onLog({ src: "INVEST", text: `${fundingSeries.seriesId}회차 투자 청약 확정`, tone: "pass", signature: sig });
+      onLog({ src: "INVEST", text: `${fundingSeries.seriesId}회차 투자 청약 확정`, tone: "pass", signature: sig, kind: "live", roleLabelKo: "투자자" });
       await refreshBalances();
     } catch (err) {
       const text = err instanceof Error ? err.message : "서명 중 오류가 발생했습니다.";
       setMsg({ ok: false, text });
-      onLog({ src: "WALLET", text: "서명 실패 또는 취소", tone: "stop" });
+      onLog({ src: "WALLET", text: "서명 실패 또는 취소", tone: "stop", roleLabelKo: "투자자" });
     } finally {
       setBusy(null);
     }
@@ -571,6 +648,14 @@ function OnchainTest({ chain, onLog }: { chain: ChainStateResponse | null; onLog
 
   return (
     <div className="tf-otest">
+      <div className="tf-accel-note">
+        <b>가속 시연 회차 안내</b>
+        <span>
+          실거래 서명용 콘솔 회차는 현장 시연을 위해 <b>75초 단축 만기</b>(쿠폰 0.5%, 연율 환산 아님)로 운용됩니다.
+          {activeSeries ? ` ${activeSeries.seriesId}회차 운용 중(후순위 ${num(activeSeries.juniorDepositedKrw)}, 선순위 ${num(activeSeries.seniorSubscribedKrw)} dKRW)` : ""}
+          {fundingSeries ? `, ${fundingSeries.seriesId}회차 청약 가능(현재 선순위 ${num(fundingSeries.seniorSubscribedKrw)} dKRW)` : ""}
+        </span>
+      </div>
       {!live ? (
         <p className="tf-small">Devnet 연결을 확인하는 중이거나 연결되지 않아 실거래 버튼이 잠겨 있습니다.</p>
       ) : null}
@@ -605,8 +690,11 @@ function OnchainTest({ chain, onLog }: { chain: ChainStateResponse | null; onLog
               ? "서명 확인 중"
               : fundingSeries
                 ? `② ${fundingSeries.seriesId}회차 투자 청약 서명 (100만)`
-                : "② 지금 청약 받는 회차 없음"}
+                : "② 현재 청약 가능한 Funding 회차 없음"}
           </button>
+          {live && !fundingSeries ? (
+            <p className="tf-small">청약 마감 또는 대기 회차가 없어 ②번 버튼이 비활성화되어 있습니다.</p>
+          ) : null}
         </>
       )}
       {msg ? (
@@ -618,7 +706,7 @@ function OnchainTest({ chain, onLog }: { chain: ChainStateResponse | null; onLog
   );
 }
 
-/* ---------- 05 ---------- */
+/* ---------- 05 (원장 + QR 마무리 통합) ---------- */
 
 export function Step5({
   chain,
@@ -626,19 +714,31 @@ export function Step5({
   revertProofs,
   programId,
   guideRun,
-  onNext,
+  onRestart,
 }: {
   chain: ChainStateResponse | null;
   live: boolean;
   revertProofs: ProofTxRecord[];
   programId: string;
   guideRun: TwoPhaseState;
-  onNext: () => void;
+  onRestart: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const lines = chain?.lines ?? [];
   const group = chain?.groups?.[0] ?? null;
   const market = chain?.market ?? null;
+
+  const buyerAPk = chain?.roles?.find((r) => r.role === "buyerA")?.pubkey;
+  const buyerBPk = chain?.roles?.find((r) => r.role === "buyerB")?.pubkey;
+  const labelForLine = (buyer: string, idx: number, frozen: boolean) => {
+    const base =
+      buyer === buyerAPk || (idx === 0 && buyer !== buyerBPk)
+        ? `${SCENARIO_ACTORS.broker17Name}(${SCENARIO_ACTORS.broker17No})`
+        : buyer === buyerBPk || idx === 1
+          ? `${SCENARIO_ACTORS.broker42Name}(${SCENARIO_ACTORS.broker42No})`
+          : `중도매인 ${idx + 1}`;
+    return `${base}${frozen ? " (동결)" : ""}`;
+  };
 
   const copy = async () => {
     try {
@@ -651,125 +751,108 @@ export function Step5({
   };
 
   return (
-    <>
-      <div className="tf-scr">
-        <div className="tf-b tf-top sky tf-cut tf-cr">
-          <TopHead no={5} tag="실시간 원장" heading="Devnet 실시간 한도" />
-          <div className="tf-row between tf-small" style={{ marginTop: 6 }}>
-            <span className={`tf-badge dark ${live ? "live" : ""}`}>
-              {live ? "Live" : "검증 기록"}
-            </span>
-            <span className="tf-gr">Slot #{chain?.slot ? chain.slot.toLocaleString("en-US") : "—"}</span>
-          </div>
+    <div className="tf-scr tf-end">
+      <div className="tf-b tf-top sky tf-cut tf-cr">
+        <TopHead no={5} tag="실시간 원장" heading="Devnet 실시간 한도" />
+        <div className="tf-row between tf-small" style={{ marginTop: 6 }}>
+          <span className={`tf-badge dark ${live ? "live" : ""}`}>
+            {live ? "Live" : "검증 기록"}
+          </span>
+          <span className="tf-gr">Slot #{chain?.slot ? chain.slot.toLocaleString("en-US") : "—"}</span>
         </div>
+      </div>
 
-        <div className="tf-b cream tf-tab tf-tr">
-          <span className="tf-cap-up">3중 한도 현황 (dKRW)</span>
-          {live && market ? (
-            <>
-              {lines.slice(0, 2).map((l, i) => (
-                <LiveBar key={l.address} label={`상인 ${i === 0 ? "A" : "B"}${l.state === "Frozen" ? " (동결)" : ""}`} used={l.exposureKrw} limit={l.limitKrw} />
-              ))}
-              {group ? <LiveBar label="합산 한도" used={group.exposureKrw} limit={group.limitKrw} /> : null}
-              <LiveBar label="시장 총한도" used={market.totalExposureKrw} limit={market.totalLimitKrw} />
-            </>
-          ) : (
-            <p className="tf-small">Devnet 상태 조회 중</p>
-          )}
+      <div className="tf-b cream tf-tab tf-tr">
+        <span className="tf-cap-up">3중 한도 현황 (stage-v1 원화 기준 dKRW)</span>
+        {live && market ? (
+          <>
+            {lines.slice(0, 2).map((l, i) => (
+              <LiveBar
+                key={l.address}
+                label={labelForLine(l.buyer, i, l.state === "Frozen")}
+                used={l.exposureKrw}
+                limit={l.limitKrw}
+              />
+            ))}
+            {group ? <LiveBar label="17번과 42번 연계 합산" used={group.exposureKrw} limit={group.limitKrw} /> : null}
+            <LiveBar label="시장 총한도" used={market.totalExposureKrw} limit={market.totalLimitKrw} />
+          </>
+        ) : (
+          <p className="tf-small">Devnet 상태 조회 중</p>
+        )}
+      </div>
+
+      <div className="tf-b navy2">
+        <div className="tf-row between">
+          <span className="tf-cap-up">거절 기록 8건</span>
+          <span className="tf-gr tf-small">{revertProofs.length}/8</span>
         </div>
+        <ul className="tf-rlist">
+          {revertProofs.map((p) => {
+            const plain = REVERT_PLAIN[p.id];
+            return (
+              <li key={p.id}>
+                <span className="tf-rid tf-gr">{p.id}</span>
+                <span className="tf-rbody">
+                  <b>{plain?.title ?? p.labelKo}</b>
+                  <small className="tf-gr">{plain?.code ?? p.expectedError}</small>
+                </span>
+                <TxLink signature={p.signature} label="보기" />
+              </li>
+            );
+          })}
+        </ul>
+      </div>
 
-        <div className="tf-b navy2">
-          <div className="tf-row between">
-            <span className="tf-cap-up">거절 기록 8건</span>
-            <span className="tf-gr tf-small">{revertProofs.length}/8</span>
-          </div>
-          <ul className="tf-rlist">
-            {revertProofs.map((p) => {
-              const plain = REVERT_PLAIN[p.id];
-              return (
-                <li key={p.id}>
-                  <span className="tf-rid tf-gr">{p.id}</span>
-                  <span className="tf-rbody">
-                    <b>{plain?.title ?? p.labelKo}</b>
-                    <small className="tf-gr">{plain?.code ?? p.expectedError}</small>
-                  </span>
-                  <TxLink signature={p.signature} label="보기" />
-                </li>
-              );
-            })}
-          </ul>
+      <div className="tf-b cream tf-receipt">
+        <div className="tf-receipt-head">
+          <Receipt size={18} />
+          <strong>온체인 영수증</strong>
+          <small>Solana 프로그램 주소</small>
         </div>
-
-        <div className="tf-b cream tf-receipt">
-          <div className="tf-receipt-head">
-            <Receipt size={18} />
-            <strong>온체인 영수증</strong>
-            <small>Solana 프로그램 주소</small>
-          </div>
-          <div className="tf-receipt-line">
-            <code className="tf-gr">{shortenPubkey(programId, 4, 4)}</code>
-            <button type="button" className="tf-copy" onClick={copy}>
-              <Copy size={12} /> {copied ? "복사됨" : "복사"}
-            </button>
-          </div>
-          <a className="tf-pill-btn fill" href={explorerAddressUrl(programId, "devnet")} target="_blank" rel="noreferrer">
-            Solana Explorer <ExternalLink size={13} />
-          </a>
-          <div className="tf-receipt-live">
+        <div className="tf-receipt-line">
+          <code className="tf-gr">{shortenPubkey(programId, 4, 4)}</code>
+          <button type="button" className="tf-copy" onClick={copy}>
+            <Copy size={12} /> {copied ? "복사됨" : "복사"}
+          </button>
+        </div>
+        <a className="tf-pill-btn fill" href={explorerAddressUrl(programId, "devnet")} target="_blank" rel="noreferrer">
+          Solana Explorer <ExternalLink size={13} />
+        </a>
+        <div className="tf-receipt-live">
+          {guideRun.resumableSeedTag && !guideRun.running ? (
             <button
               type="button"
-              className="tf-pill-btn"
-              onClick={() => guideRun.run()}
-              disabled={guideRun.running}
+              className="tf-pill-btn fill"
+              onClick={() => guideRun.resumePhase2()}
+              style={{ marginBottom: 6 }}
             >
-              <Play size={13} />
-              {guideRun.running
-                ? guideRun.countdownSecs !== null
-                  ? `만기 대기 ${guideRun.countdownSecs}초`
-                  : "새 회차 실행 중"
-                : "Devnet 새 회차 실행 (40초)"}
+              <Play size={13} /> 정산 2단계 이어서 실행 ({guideRun.resumableSeedTag})
             </button>
-            {guideRun.phaseLabel ? <p className="tf-small">{guideRun.phaseLabel}</p> : null}
-            {guideRun.result?.status === "FAILED" || guideRun.result?.status === "PENDING_DEPLOY" ? (
-              <p className="tf-small bad">{guideRun.result.error ?? "실행하지 못했습니다."}</p>
-            ) : null}
-            {guideRun.result?.status === "COMPLETED" ? (
-              <p className="tf-small">새 회차 {guideRun.result.steps.length}건 확정 완료</p>
-            ) : null}
-          </div>
+          ) : null}
+          <button
+            type="button"
+            className="tf-pill-btn"
+            onClick={() => guideRun.run()}
+            disabled={guideRun.running}
+          >
+            <Play size={13} />
+            {guideRun.running
+              ? guideRun.countdownSecs !== null
+                ? `만기 대기 ${guideRun.countdownSecs}초`
+                : "새 회차 실행 중"
+              : "Devnet 새 회차 전체 실행 (40초)"}
+          </button>
+          {guideRun.phaseLabel ? <p className="tf-small">{guideRun.phaseLabel}</p> : null}
+          {guideRun.result?.status === "FAILED" || guideRun.result?.status === "PENDING_DEPLOY" ? (
+            <p className="tf-small bad">{guideRun.result.error ?? "실행하지 못했습니다."}</p>
+          ) : null}
+          {guideRun.result?.status === "COMPLETED" ? (
+            <p className="tf-small">새 회차 {guideRun.result.steps.length}건 확정 완료</p>
+          ) : null}
         </div>
       </div>
-      <Cta label="폰으로 열기 (QR)" onClick={onNext} />
-    </>
-  );
-}
 
-function LiveBar({ label, used, limit }: { label: string; used: number; limit: number }) {
-  const pct = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
-  return (
-    <div className="tf-bar">
-      <div className="tf-row between tf-bar-h">
-        <span>{label}</span>
-        <span className="tf-gr">
-          <Odo value={num(used)} /> / {num(limit)}
-        </span>
-      </div>
-      <div className="tf-track">
-        <i style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  );
-}
-
-/* ---------- 06 ---------- */
-
-export function Step6({ onRestart }: { onRestart: () => void }) {
-  return (
-    <div className="tf-scr tf-end">
-      <div className="tf-b tf-top lime">
-        <div className="tf-end-logo"><SaebyeokLogo size="lg" /></div>
-        <p className="tf-end-intro">한도 초과 외상을 낙찰 순간 막고 15일 정산까지 지킵니다.</p>
-      </div>
       <a className="tf-b cream tf-end-link" href={DEMO_URL} target="_blank" rel="noreferrer">
         <div>
           <h3>폰에서 바로 열기</h3>
@@ -790,13 +873,16 @@ export function Step6({ onRestart }: { onRestart: () => void }) {
           <QRCodeSVG value={REPO_URL} size={96} bgColor="#FFFFFF" fgColor="#0B1528" level="M" />
         </span>
       </a>
+
       <div className="tf-end-credits">
-        {["Solana Devnet", "22/22 검증 통과", "142,852톤 실데이터", "Busan RWA"].map((t) => (
+        <div className="tf-end-logo"><SaebyeokLogo size="md" /></div>
+        {["Solana Devnet", "22/22 검증 통과", "21개월 142,852톤", "Busan RWA"].map((t) => (
           <span key={t} className="tf-pill on-dark">
             {t}
           </span>
         ))}
       </div>
+
       <button type="button" className="tf-btn lime tf-end-btn" onClick={onRestart}>
         <span>처음부터 다시 보기</span>
         <span className="go">
@@ -806,6 +892,23 @@ export function Step6({ onRestart }: { onRestart: () => void }) {
       <Link href="/" className="tf-end-restart">
         <ArrowLeft size={13} /> 소개 페이지로 돌아가기
       </Link>
+    </div>
+  );
+}
+
+function LiveBar({ label, used, limit }: { label: string; used: number; limit: number }) {
+  const pct = limit > 0 ? Math.min(100, (used / limit) * 100) : 0;
+  return (
+    <div className="tf-bar">
+      <div className="tf-row between tf-bar-h">
+        <span>{label}</span>
+        <span className="tf-gr">
+          <Odo value={num(used)} /> / {num(limit)}
+        </span>
+      </div>
+      <div className="tf-track">
+        <i style={{ width: `${pct}%` }} />
+      </div>
     </div>
   );
 }

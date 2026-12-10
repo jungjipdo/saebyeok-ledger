@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import {
   Connection,
   Keypair,
+  LAMPORTS_PER_SOL,
   PublicKey,
   SYSVAR_CLOCK_PUBKEY,
   Transaction,
@@ -401,6 +402,27 @@ export async function executeLiveGuideRun(
 
     const rpcUrl = getRpcUrl(manifest);
     const conn = createDevnetConnection(rpcUrl);
+    const [opLamports, aucLamports] = await Promise.all([
+      conn.getBalance(opKp.publicKey, "confirmed"),
+      conn.getBalance(aucKp.publicKey, "confirmed"),
+    ]);
+    const MIN_RUN_LAMPORTS = Math.round(0.03 * LAMPORTS_PER_SOL);
+    if (opLamports < MIN_RUN_LAMPORTS || aucLamports < MIN_RUN_LAMPORTS) {
+      return {
+        httpStatus: 503,
+        body: {
+          status: "PENDING_DEPLOY",
+          seedTag,
+          tenorSecs: clampedTenor,
+          programId: manifest.programId,
+          startedAt,
+          steps: [],
+          error:
+            "서버 역할 키의 Devnet SOL 잔액이 부족해 새 회차를 실행할 수 없습니다. 충전 후 다시 시도해 주세요.",
+        },
+      };
+    }
+
     const programId = new PublicKey(manifest.programId);
     const mint = new PublicKey(manifest.dkrwMint);
 
@@ -1122,6 +1144,28 @@ export async function executeLiveGuidePhase2(
   try {
     const rpcUrl = getRpcUrl(manifest);
     const conn = createDevnetConnection(rpcUrl);
+    const [opLamports, aucLamports] = await Promise.all([
+      conn.getBalance(opKp.publicKey, "confirmed"),
+      conn.getBalance(aucKp.publicKey, "confirmed"),
+    ]);
+    const MIN_RUN_LAMPORTS = Math.round(0.03 * LAMPORTS_PER_SOL);
+    if (opLamports < MIN_RUN_LAMPORTS || aucLamports < MIN_RUN_LAMPORTS) {
+      return {
+        httpStatus: 503,
+        body: {
+          status: "PENDING_DEPLOY",
+          phase: "phase2",
+          seedTag,
+          tenorSecs: 14,
+          programId: manifest.programId,
+          startedAt,
+          steps: [],
+          error:
+            "서버 역할 키의 Devnet SOL 잔액이 부족해 새 회차를 실행할 수 없습니다. 충전 후 다시 시도해 주세요.",
+        },
+      };
+    }
+
     const programId = new PublicKey(manifest.programId);
     const mint = new PublicKey(manifest.dkrwMint);
 
@@ -1735,7 +1779,7 @@ export async function executeConsoleAction(payload: {
           body: {
             status: "UNAUTHORIZED",
             error:
-              "실사용 콘솔의 운영·경매·청산 거래는 권한 인증 또는 해당 역할 지갑 서명이 필요합니다. 심사위원 라이브 전체 검증은 격리된 /guide 페이지에서 원클릭으로 실행할 수 있습니다.",
+              "운영, 경매, 청산 거래는 권한 인증 또는 해당 역할 지갑 서명이 필요합니다. 새 회차 전체 실행은 /demo?step=5 에서 바로 실행할 수 있습니다.",
           },
         };
       }

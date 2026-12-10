@@ -279,19 +279,21 @@ body:has(.tf-demo) {
   display: flex;
   gap: 5px;
 }
-.tf-demo .tf-dots i {
-  width: 6px;
-  height: 6px;
-  border-radius: 4px;
+.tf-demo .tf-dots button {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border-radius: 6px;
   background: rgba(11, 21, 40, 0.2);
   transition: width 0.5s var(--spring), background 0.3s;
   cursor: pointer;
 }
-.tf-demo .tf-dots i.on {
-  width: 26px;
+.tf-demo .tf-dots button.on {
+  width: 28px;
   background: var(--navy);
 }
-.tf-demo .tf-m-head {
+.tf-demo .tf-m-head,
+.tf-demo .tf-m-steps {
   display: none;
 }
 
@@ -784,12 +786,41 @@ body:has(.tf-demo) {
   background: rgba(246, 244, 238, 0.18);
 }
 
-/* pass card */
+/* pass card + scenario chips + 2-segment payout */
+.tf-demo .tf-scenario-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: rgba(17, 24, 43, 0.1);
+  color: var(--navy);
+  font: 600 11.5px var(--kr);
+  white-space: nowrap;
+}
+.tf-demo .tf-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--navy);
+  color: var(--cream);
+  font: 600 11.5px var(--kr);
+  white-space: nowrap;
+}
+.tf-demo .tf-mode-pill.dark {
+  background: rgba(250, 251, 253, 0.92);
+  color: var(--navy);
+}
 .tf-demo .tf-pass-card {
   display: flex;
-  gap: 12px;
-  align-items: center;
+  flex-direction: column;
+  gap: 10px;
   animation: tf-up 0.5s var(--spring) both;
+}
+.tf-demo .tf-pass-top {
+  display: flex;
+  gap: 10px;
+  align-items: center;
 }
 .tf-demo .tf-pass-card b {
   display: block;
@@ -800,6 +831,42 @@ body:has(.tf-demo) {
   display: block;
   font: 500 12px var(--kr);
   margin-top: 2px;
+  opacity: 0.78;
+}
+.tf-demo .tf-payout-strip {
+  display: grid;
+  gap: 6px;
+}
+.tf-demo .tf-payout-seg {
+  padding: 10px 12px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tf-demo .tf-payout-seg.is-onchain {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1.5px solid var(--navy);
+}
+.tf-demo .tf-payout-seg.is-offchain {
+  background: rgba(255, 255, 255, 0.45);
+  border: 1.5px dashed rgba(17, 24, 43, 0.55);
+}
+.tf-demo .tf-payout-seg b {
+  font: 700 13px var(--kr);
+}
+.tf-demo .tf-accel-note {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(17, 24, 43, 0.06);
+  border: 1px solid rgba(17, 24, 43, 0.14);
+  font: 500 12px/1.5 var(--kr);
+  color: var(--navy);
+}
+.tf-demo .tf-accel-note b {
+  display: block;
+  font: 700 12.5px var(--kr);
+  margin-bottom: 2px;
 }
 
 /* hold-to-approve (pay/.hold) */
@@ -1342,6 +1409,17 @@ body:has(.tf-demo) {
 .tf-demo .tf-eg-tx .tf-txlink {
   color: var(--accent-soft);
 }
+.tf-demo .tf-eg-role {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: rgba(155, 184, 255, 0.18);
+  color: var(--accent-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 16px;
+}
 .tf-demo .tf-eg-kind {
   display: inline-block;
   margin-left: 4px;
@@ -1350,6 +1428,14 @@ body:has(.tf-demo) {
   border: 1px solid rgba(250, 251, 253, 0.28);
   font-size: 12px;
   line-height: 16px;
+}
+.tf-demo .tf-eg-kind.is-sim {
+  border-color: rgba(155, 184, 255, 0.45);
+  color: var(--accent-soft);
+}
+.tf-demo .tf-eg-kind.is-live {
+  border-color: rgba(126, 227, 184, 0.55);
+  color: #7ee3b8;
 }
 .tf-demo .tf-eg-ms {
   font: 600 12px var(--gr);
@@ -1441,6 +1527,62 @@ body:has(.tf-demo) {
 }
 
 /* =========================================================
+   Presentation Mode (?present=1 or P key)
+   ========================================================= */
+@media (min-width: 1025px) {
+  .tf-demo.is-present {
+    overflow-y: auto;
+  }
+  .tf-demo.is-present .tf-stage {
+    position: relative;
+    min-height: 100%;
+    padding: 20px 28px;
+  }
+  .tf-demo.is-present .tf-rig {
+    transform: none;
+    display: grid;
+    grid-template-columns: auto minmax(340px, 420px);
+    gap: 18px 28px;
+    align-items: start;
+  }
+  .tf-demo.is-present .tf-cap {
+    grid-column: 1 / -1;
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    padding: 14px 20px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.65);
+  }
+  .tf-demo.is-present .tf-cap-brand {
+    gap: 12px;
+  }
+  .tf-demo.is-present .tf-cap-t {
+    font-size: 24px;
+    line-height: 1.15;
+    display: flex;
+    gap: 6px;
+  }
+  .tf-demo.is-present .tf-cap-s {
+    display: none;
+  }
+  .tf-demo.is-present .tf-prog {
+    width: 220px;
+    margin-left: auto;
+  }
+  .tf-demo.is-present .tf-device {
+    max-height: min(820px, calc(100vh - 150px));
+  }
+  .tf-demo.is-present .tf-eng-col,
+  .tf-demo.is-present .tf-engine {
+    width: 100%;
+    height: min(820px, calc(100vh - 150px));
+  }
+}
+
+/* =========================================================
    Phone view (<= 1024px): the viewport IS the phone
    (TripFit body.mobile adaptation)
    ========================================================= */
@@ -1483,14 +1625,23 @@ body:has(.tf-demo) {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px
+    padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 6px
       max(14px, env(safe-area-inset-left));
     background: var(--navy);
     color: var(--cream);
   }
   .tf-demo .tf-m-head .tf-brand {
     color: var(--cream);
+    white-space: nowrap;
+  }
+  .tf-demo .tf-m-home {
     margin-right: auto;
+    font: 600 12px var(--kr);
+    color: rgba(250, 251, 253, 0.78);
+    text-decoration: none;
+    padding: 6px 8px;
+    border-radius: 99px;
+    background: var(--navy-2);
     white-space: nowrap;
   }
   .tf-demo .tf-m-n {
@@ -1517,8 +1668,38 @@ body:has(.tf-demo) {
     font: 700 12px var(--kr);
     flex: none;
   }
+  .tf-demo .tf-m-steps {
+    position: absolute;
+    top: calc(52px + env(safe-area-inset-top));
+    left: 0;
+    right: 0;
+    z-index: 29;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    padding: 2px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
+    background: var(--navy);
+  }
+  .tf-demo .tf-m-steps button {
+    min-height: 44px;
+    border-radius: 99px;
+    background: var(--navy-2);
+    color: rgba(250, 251, 253, 0.72);
+    font: 700 12px var(--gr);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tf-demo .tf-m-steps button.done {
+    color: var(--cream);
+    background: rgba(155, 184, 255, 0.2);
+  }
+  .tf-demo .tf-m-steps button.on {
+    background: var(--cream);
+    color: var(--navy);
+  }
   .tf-demo .tf-scr {
-    padding: calc(58px + env(safe-area-inset-top)) max(4px, env(safe-area-inset-right))
+    padding: calc(102px + env(safe-area-inset-top)) max(4px, env(safe-area-inset-right))
       calc(176px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
   }
   .tf-demo .tf-end.tf-scr {

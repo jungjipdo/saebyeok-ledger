@@ -5,7 +5,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   const seedTag = req.nextUrl.searchParams.get("seedTag") || "console";
-  const state = await fetchLiveConsoleChainState(seedTag);
+  const bypassCache = req.nextUrl.searchParams.get("fresh") === "1";
+  const state = await fetchLiveConsoleChainState(seedTag, bypassCache);
 
   if (state.status === "RPC_ERROR") {
     return NextResponse.json(state, { status: 503 });
