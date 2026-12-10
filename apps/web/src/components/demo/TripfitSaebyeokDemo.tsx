@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Cpu, Pause, Play } from "lucide-react";
+import { SaebyeokLogo } from "@/components/SaebyeokLogo";
 import { useWallet } from "@/components/WalletContext";
 import { useWalkthroughData, type WalkProofSeed } from "@/components/useWalkthroughData";
 import { useTwoPhaseGuideRun } from "@/components/useTwoPhaseGuideRun";
@@ -34,9 +35,12 @@ export interface TripfitSaebyeokDemoProps {
 
 const ISLAND_IDLE: IslandState = { open: false, tone: "info", title: "", sub: "" };
 
+const clamp = (n: number) => Math.min(STEP_COUNT, Math.max(1, Math.round(n) || 1));
+
 export function TripfitSaebyeokDemo({ initialStep = 1, initialProofs = null, programId }: TripfitSaebyeokDemoProps) {
-  const clamp = (n: number) => Math.min(STEP_COUNT, Math.max(1, Math.round(n) || 1));
   const [step, setStep] = useState(() => clamp(initialStep));
+  useEffect(() => setStep(clamp(initialStep)), [initialStep]);
+
   const [autoplay, setAutoplay] = useState(false);
   const [engineOpen, setEngineOpen] = useState(false);
   const [scale, setScale] = useState(1);
@@ -107,7 +111,7 @@ export function TripfitSaebyeokDemo({ initialStep = 1, initialProofs = null, pro
     const ok = r.chain?.status === "LIVE";
     log({
       src: "RPC",
-      text: ok ? `getSlot · 시장 장부 조회 #${(r.chain?.slot ?? 0).toLocaleString("en-US")}` : "Devnet 응답 없음 · 검증 기록으로 표시",
+      text: ok ? `getSlot 시장 장부 조회 #${(r.chain?.slot ?? 0).toLocaleString("en-US")}` : "Devnet 응답이 없어 검증 기록을 표시합니다",
       tone: ok ? "rpc" : "info",
       right: `${Math.round(r.ms)}ms`,
     });
@@ -125,13 +129,13 @@ export function TripfitSaebyeokDemo({ initialStep = 1, initialProofs = null, pro
     log({ src: "LIMIT", text: `합산 한도 ${eok(amount)} / 10억 통과`, tone: "pass" });
     log({ src: "LIMIT", text: `시장 총한도 ${eok(LIMITS.marketUsed + amount)} / 88억 통과`, tone: "pass" });
     const sale = walk[0]?.txs[0];
-    if (sale) logProof("SALE", "낙찰·당일 입금 확정", sale.signature, "pass", sale.slot ? `#${sale.slot}` : undefined);
+    if (sale) logProof("SALE", "낙찰 대금 당일 입금 확정", sale.signature, "pass", sale.slot ? `#${sale.slot}` : undefined);
     setApproved(true);
     setBusy(false);
     popIsland({
       tone: "pass",
-      title: "3중 한도 통과 · 어선 당일 입금 완료",
-      sub: `개인·합산·시장 모두 여유`,
+      title: "3중 한도 통과, 어선 당일 입금 완료",
+      sub: `개인, 합산, 시장 한도 모두 여유`,
       right: `${(r.ms / 1000).toFixed(1)}s`,
     });
   }, [busy, amount, popIsland, rpcPing, log, logProof, walk]);
@@ -159,14 +163,14 @@ export function TripfitSaebyeokDemo({ initialStep = 1, initialProofs = null, pro
       setStopped(k);
       setStopMs(r.ms);
       setBusy(false);
-      log({ src: "REVERT", text: `${plain.code} · 자금 이동 0원`, tone: "stop" });
+      log({ src: "REVERT", text: `${plain.code} (자금 이동 0원)`, tone: "stop" });
       const p = proofFor(k);
       if (p) logProof("PROOF", `${k} 거절 기록`, p.signature, "stop", p.slot ? `#${p.slot}` : undefined);
       popIsland(
         {
           tone: "stop",
-          title: k === "R2" ? "합산 한도 초과 · 거래 자동 차단" : `${plain.title} · 자동 차단`,
-          sub: `${plain.code} · 자금 이동 0원`,
+          title: k === "R2" ? "합산 한도 초과로 거래 자동 차단" : `${plain.title} (자동 차단)`,
+          sub: `${plain.code} (자금 이동 0원)`,
           right: `${(r.ms / 1000).toFixed(1)}s`,
         },
         3400,
@@ -183,7 +187,7 @@ export function TripfitSaebyeokDemo({ initialStep = 1, initialProofs = null, pro
     for (const s of steps.slice(seenRunSteps.current)) {
       log({
         src: s.outcome === "EXPECTED_REVERT" ? "REVERT" : "TX",
-        text: `${s.titleKo}${s.errorCode ? ` · ${s.errorCode}` : ""}`,
+        text: `${s.titleKo}${s.errorCode ? ` (${s.errorCode})` : ""}`,
         tone: s.outcome === "EXPECTED_REVERT" ? "stop" : "pass",
         signature: s.signature || undefined,
         right: s.slot ? `#${s.slot}` : undefined,
@@ -194,7 +198,7 @@ export function TripfitSaebyeokDemo({ initialStep = 1, initialProofs = null, pro
 
   /* ---------- navigation ---------- */
   const go = useCallback((n: number) => {
-    setStep(Math.min(STEP_COUNT, Math.max(1, n)));
+    setStep(clamp(n));
     setEngineOpen(false);
   }, []);
   const reset = useCallback(() => {
@@ -213,7 +217,7 @@ export function TripfitSaebyeokDemo({ initialStep = 1, initialProofs = null, pro
 
   // Initial engine log line + first-step framing.
   useEffect(() => {
-    log({ src: "BOOT", text: "새벽 장부 엔진 준비 · Solana Devnet", tone: "info" });
+    log({ src: "BOOT", text: "Solana Devnet에서 Saebyeok 엔진 준비", tone: "info" });
   }, [log]);
 
   /* ---------- autoplay ---------- */
@@ -321,7 +325,7 @@ export function TripfitSaebyeokDemo({ initialStep = 1, initialProofs = null, pro
           <section className="tf-cap" aria-live="polite">
             <div className="tf-cap-brand">
               <Link href="/" className="tf-brand">
-                saebyeok <span>· 새벽</span>
+                <SaebyeokLogo size="md" />
               </Link>
               <Link href="/" className="tf-back">
                 <ArrowLeft size={13} /> 소개로
@@ -368,8 +372,8 @@ export function TripfitSaebyeokDemo({ initialStep = 1, initialProofs = null, pro
                 <StatusBar />
                 <Island state={island} />
                 <div className="tf-m-head">
-                  <Link href="/" className="tf-brand sm">
-                    saebyeok <span>· 새벽</span>
+                  <Link href="/" className="tf-brand">
+                    <SaebyeokLogo size="sm" />
                   </Link>
                   <span className="tf-m-n tf-gr">
                     {String(step).padStart(2, "0")}/{String(STEP_COUNT).padStart(2, "0")}

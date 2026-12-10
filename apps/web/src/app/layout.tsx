@@ -1,42 +1,23 @@
 import type { Metadata } from "next";
-import {
-  Space_Grotesk,
-  Noto_Sans_KR,
-  JetBrains_Mono,
-} from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { WalletProvider } from "@/components/WalletContext";
 import { WalletModal } from "@/components/WalletModal";
-import { NoomoAmbientCanvas } from "@/components/NoomoAmbientCanvas";
 import { TopNav } from "@/components/TopNav";
 import { SiteFooter } from "@/components/SiteFooter";
 
-const spaceGrotesk = Space_Grotesk({
+const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-space-grotesk",
-  display: "swap",
-});
-
-const notoSansKr = Noto_Sans_KR({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-noto-sans-kr",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-jetbrains-mono",
+  variable: "--font-inter",
   display: "swap",
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://saebyeok.web-three.net"),
-  title: "새벽 (saebyeok) — 한도 넘으면 경매 순간 막는 부산 어시장 외상 원장",
+  title: "Saebyeok — 부산 수산물 경매 외상 한도 자동 차단 원장",
   description:
-    "부산공동어시장 위판 외상 한도를 개인 한도, 연계 한도(동일 자금주), 시장 총한도 3중 게이트로 강제하고 선·후순위 워터폴을 자동 정산하는 RWA 원장.",
+    "부산 수산물 새벽 경매에서 개인, 합산, 시장 전체 3중 한도를 낙찰 순간 솔라나 프로그램으로 검사하고 15일 정산까지 지키는 온체인 원장.",
 };
 
 export default function RootLayout({
@@ -45,15 +26,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="ko"
-      className={`${spaceGrotesk.variable} ${notoSansKr.variable} ${jetbrainsMono.variable}`}
-    >
+    <html lang="ko" className={inter.variable}>
+      <head>
+        <link
+          rel="stylesheet"
+          as="style"
+          crossOrigin="anonymous"
+          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+        />
+      </head>
       <body className="relative flex min-h-screen flex-col antialiased">
         <noscript>
           <style>{`.reveal{opacity:1;transform:none}.bar-fill{transform:none}`}</style>
         </noscript>
-        <NoomoAmbientCanvas />
         <WalletProvider>
           <TopNav />
           <main className="relative z-10 flex-1">{children}</main>

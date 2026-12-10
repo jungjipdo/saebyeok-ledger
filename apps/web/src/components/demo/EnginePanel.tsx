@@ -34,7 +34,7 @@ export function WalletChip({ compact }: { compact?: boolean }) {
           ? "연결 중"
           : connected && publicKey
             ? `${isDemoWallet ? "데모 " : ""}${shortenPubkey(publicKey, 4, 4)}`
-            : "WALLET"}
+            : "지갑 연결"}
       </span>
     </button>
   );
@@ -61,7 +61,7 @@ export function EnginePanel({
       <div className="tf-eg-hero">
         <div className="tf-row between" style={{ gap: 6, flexWrap: "nowrap" }}>
           <span className={`tf-badge ${live ? "live" : ""}`}>
-            {loading && !live ? "연결 확인 중" : live ? "DEVNET LIVE" : "검증 기록"}
+            {loading && !live ? "연결 확인 중" : live ? "Devnet Live" : "검증 기록"}
           </span>
           <span className="tf-row" style={{ gap: 6 }}>
             <WalletChip compact />
@@ -79,7 +79,7 @@ export function EnginePanel({
         <div className="tf-eg-cap">
           {latencyMs !== null ? "방금 Devnet 왕복 응답 시간" : "판정까지 걸리는 시간"}
           <span className="tf-eg-slot">
-            SLOT #<Odo value={slot ? slot.toLocaleString("en-US") : "—"} />
+            Slot #<Odo value={slot ? slot.toLocaleString("en-US") : "—"} />
           </span>
         </div>
       </div>
@@ -117,8 +117,10 @@ export function EnginePanel({
         규칙은 사람이 아닌 솔라나 프로그램이 지킵니다. 한도를 1원이라도 넘기면 돈이 나가지 않습니다.
       </div>
       <div className="tf-eg-keys">
-        <kbd>1</kbd>~<kbd>6</kbd> 이동 · <kbd>←</kbd> <kbd>→</kbd> 이전/다음 · <kbd>A</kbd> 자동재생 ·{" "}
-        <kbd>R</kbd> 처음
+        <span><kbd>1</kbd>~<kbd>6</kbd> 이동</span>
+        <span><kbd>←</kbd> <kbd>→</kbd> 이전/다음</span>
+        <span><kbd>A</kbd> 자동재생</span>
+        <span><kbd>R</kbd> 처음</span>
       </div>
     </aside>
   );

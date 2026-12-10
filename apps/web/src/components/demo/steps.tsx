@@ -34,6 +34,7 @@ import {
   eok,
   num,
 } from "./demo-data";
+import { SaebyeokLogo } from "@/components/SaebyeokLogo";
 import { HoldButton, Odo, TxLink } from "./primitives";
 
 /* ---------- shared bits ---------- */
@@ -64,9 +65,9 @@ function TopHead({ no, tag, heading }: { no: number; tag: string; heading: React
     <>
       <div className="tf-row between">
         <span className="tf-cap-up">
-          {String(no).padStart(2, "0")} · {tag}
+          <span className="tf-step-no">{String(no).padStart(2, "0")}</span> <span>{tag}</span>
         </span>
-        <span className="tf-cap-up">새벽 장부</span>
+        <span className="tf-cap-up">Saebyeok</span>
       </div>
       <h2 className="tf-h">{heading}</h2>
     </>
@@ -122,7 +123,7 @@ export function Step1({ onNext }: { onNext: () => void }) {
           <div className="tf-msg">
             <span className="tf-av sky"><Ship size={18} /></span>
             <div>
-              <small>선주 · 어선</small>
+              <small>선주 어선</small>
               <p>오늘 잡은 고등어 2,000만 원어치, 오늘 바로 입금되나요?</p>
             </div>
           </div>
@@ -135,8 +136,8 @@ export function Step1({ onNext }: { onNext: () => void }) {
           </div>
           <div className="tf-msg me">
             <div>
-              <small>새벽 장부</small>
-              <p>이제 낙찰 순간에 개인·합산·시장 3중 한도를 자동으로 검사합니다.</p>
+              <small>Saebyeok</small>
+              <p>이제 낙찰 순간에 개인, 합산, 시장 전체 한도를 자동으로 검사합니다.</p>
             </div>
             <span className="tf-av lime"><ShieldCheck size={18} /></span>
           </div>
@@ -144,16 +145,16 @@ export function Step1({ onNext }: { onNext: () => void }) {
 
         <div className="tf-b lilac">
           <div className="tf-row between">
-            <span className="tf-cap-up">내 지갑 · Solana Devnet</span>
-            <Wallet size={18} />
+            <span className="tf-row"><Wallet size={18} />내 지갑</span>
+            <span className="tf-cap-up">Solana Devnet</span>
           </div>
           {connected && publicKey ? (
             <>
               <div className="tf-wallet-big tf-gr">{shortenPubkey(publicKey, 5, 5)}</div>
               <p className="tf-small">
                 {isDemoWallet ? "데모 지갑 연결됨" : "브라우저 지갑 연결됨"}
-                {solBalance !== null ? ` · ${solBalance.toFixed(3)} SOL` : ""}
-                {demoFundingNote ? ` · ${demoFundingNote}` : ""}
+                {solBalance !== null ? ` (${solBalance.toFixed(3)} SOL)` : ""}
+                {demoFundingNote ? ` ${demoFundingNote}` : ""}
               </p>
             </>
           ) : (
@@ -226,12 +227,12 @@ export function Step2({
 
         <div className="tf-b cream tf-tab tf-tr">
           <span className="tf-cap-up">3중 한도 검사</span>
-          <Bar label="개인 한도 · 상인 A" used={used} add={add} limit={LIMITS.personal} />
-          <Bar label="합산 한도 · 같은 돈줄 상인들" used={used} add={add} limit={LIMITS.group} />
-          <Bar label="시장 총한도 · 부산 어시장 전체" used={LIMITS.marketUsed + used} add={add} limit={LIMITS.market} />
+          <Bar label="상인 A 개인 한도" used={used} add={add} limit={LIMITS.personal} />
+          <Bar label="같은 돈줄 상인들의 합산 한도" used={used} add={add} limit={LIMITS.group} />
+          <Bar label="부산 어시장 총한도" used={LIMITS.marketUsed + used} add={add} limit={LIMITS.market} />
           <p className="tf-small">
             {approved
-              ? `개인 한도 4억 중 ${eok(amount)} 사용 · 합산 10억 중 ${eok(amount)} · 시장 총한도 여유`
+              ? `개인 한도 4억과 합산 한도 10억에서 각각 ${eok(amount)} 원을 사용했습니다. 시장 총한도에도 여유가 있습니다.`
               : "버튼을 1초 길게 누르면 세 한도를 동시에 검사합니다."}
           </p>
         </div>
@@ -240,7 +241,7 @@ export function Step2({
           <div className="tf-b lime tf-pass-card">
             <ShieldCheck size={28} />
             <div>
-              <b>3중 한도 통과 · 어선 당일 입금 완료</b>
+              <b>3중 한도 통과, 어선 당일 입금 완료</b>
               <small>생선 대금 {eok(amount)} 원이 오늘 바로 어선에 들어갔습니다.</small>
             </div>
           </div>
@@ -249,7 +250,7 @@ export function Step2({
         <div className="tf-hold-wrap">
           <HoldButton
             label={busy ? "검사 중" : "1초 길게 눌러 승인하기"}
-            doneLabel="승인 완료 · 다시 누르면 재검사"
+            doneLabel="승인 완료 (다시 누르면 재검사)"
             done={approved}
             disabled={busy}
             onConfirm={onApprove}
@@ -305,7 +306,7 @@ export function Step3({
           <span className="tf-cap-up">구매 직전 장부</span>
           <Bar label="상인 B 개인 한도" used={LIMITS.bPersonalUsed} add={LIMITS.splitAttempt} limit={LIMITS.personal} />
           <Bar
-            label="A·B 합산 한도 (같은 돈줄)"
+            label="A와 B의 합산 한도 (같은 돈줄)"
             used={LIMITS.groupUsedBeforeSplit}
             add={LIMITS.splitAttempt}
             limit={LIMITS.group}
@@ -315,15 +316,15 @@ export function Step3({
 
         {stopped && plain ? (
           <div className="tf-b red tf-stop-card" key={stopped}>
-            <span className="tf-stop-stamp">STOP</span>
+            <span className="tf-stop-stamp">Stop</span>
             <span className="tf-cap-up">거래 자동 차단</span>
             <b className="tf-stop-t">{plain.title}</b>
             <div className="tf-stop-meta tf-gr">
-              {plain.code} · 자금 이동 0원 · {stopMs ? `${(stopMs / 1000).toFixed(1)}초 차단` : "즉시 차단"}
+              {plain.code} (자금 이동 0원) {stopMs ? `${(stopMs / 1000).toFixed(1)}초 차단` : "즉시 차단"}
             </div>
             {proof ? (
               <div className="tf-stop-proof">
-                SLOT {proof.slot ? proof.slot.toLocaleString("en-US") : "—"} ·{" "}
+                Slot {proof.slot ? proof.slot.toLocaleString("en-US") : "—"}{" "}
                 <TxLink signature={proof.signature} label={`sig ${proof.signature.slice(0, 6)}…`} />
               </div>
             ) : null}
@@ -353,7 +354,7 @@ export function Step3({
           </div>
         </div>
       </div>
-      <Cta label="15일 뒤 정산 · 투자자 보호 보기" onClick={onNext} />
+      <Cta label="15일 뒤 정산과 투자자 보호 보기" onClick={onNext} />
     </>
   );
 }
@@ -476,7 +477,7 @@ export function Step4({
           {open ? <OnchainTest chain={chain} onLog={onLog} /> : null}
         </div>
       </div>
-      <Cta label="실시간 현장 한도·증빙 보기" onClick={onNext} />
+      <Cta label="현장 한도와 증빙 실시간으로 보기" onClick={onNext} />
     </>
   );
 }
@@ -591,7 +592,7 @@ function OnchainTest({ chain, onLog }: { chain: ChainStateResponse | null; onLog
           <div className="tf-row between tf-small">
             <span className="tf-gr">{shortenPubkey(publicKey, 4, 4)}</span>
             <span className="tf-gr">
-              {solBalance !== null ? `${solBalance.toFixed(3)} SOL` : "— SOL"} ·{" "}
+              {solBalance !== null ? `${solBalance.toFixed(3)} SOL` : "— SOL"} /{" "}
               {dkrwBalance !== null ? `${num(dkrwBalance)} dKRW` : "— dKRW"}
             </span>
           </div>
@@ -660,18 +661,18 @@ export function Step5({
           <TopHead no={5} tag="실시간 원장" heading={<>지금 Devnet에 올라간<br />실제 한도</>} />
           <div className="tf-row between tf-small" style={{ marginTop: 6 }}>
             <span className={`tf-badge dark ${live ? "live" : ""}`}>
-              {live ? "LIVE" : "검증 기록"}
+              {live ? "Live" : "검증 기록"}
             </span>
-            <span className="tf-gr">SLOT #{chain?.slot ? chain.slot.toLocaleString("en-US") : "—"}</span>
+            <span className="tf-gr">Slot #{chain?.slot ? chain.slot.toLocaleString("en-US") : "—"}</span>
           </div>
         </div>
 
         <div className="tf-b cream tf-tab tf-tr">
-          <span className="tf-cap-up">3중 한도 · 콘솔 시장 (dKRW)</span>
+          <span className="tf-cap-up">콘솔 시장의 3중 한도 (dKRW)</span>
           {live && market ? (
             <>
               {lines.slice(0, 2).map((l, i) => (
-                <LiveBar key={l.address} label={`상인 ${i === 0 ? "A" : "B"} 개인 한도${l.state === "Frozen" ? " · 동결" : ""}`} used={l.exposureKrw} limit={l.limitKrw} />
+                <LiveBar key={l.address} label={`상인 ${i === 0 ? "A" : "B"} 개인 한도${l.state === "Frozen" ? " (동결)" : ""}`} used={l.exposureKrw} limit={l.limitKrw} />
               ))}
               {group ? <LiveBar label="합산 한도 (같은 돈줄)" used={group.exposureKrw} limit={group.limitKrw} /> : null}
               <LiveBar label="시장 전체 총한도" used={market.totalExposureKrw} limit={market.totalLimitKrw} />
@@ -683,7 +684,7 @@ export function Step5({
 
         <div className="tf-b navy2">
           <div className="tf-row between">
-            <span className="tf-cap-up">거절된 8건 · Devnet 기록</span>
+            <span className="tf-cap-up">Devnet 거래 거절 기록 8건</span>
             <span className="tf-gr tf-small">{revertProofs.length}/8</span>
           </div>
           <ul className="tf-rlist">
@@ -770,7 +771,7 @@ export function Step6({ onRestart }: { onRestart: () => void }) {
   return (
     <div className="tf-scr tf-end">
       <div className="tf-b tf-top lime">
-        <div className="tf-end-logo">saebyeok · 새벽</div>
+        <div className="tf-end-logo"><SaebyeokLogo size="lg" /></div>
         <p className="tf-end-intro">부산 수산물 경매의 외상 사고를 낙찰 순간 막고, 15일 정산까지 자동으로 지킵니다.</p>
       </div>
       <a className="tf-b cream tf-end-link" href={DEMO_URL} target="_blank" rel="noreferrer">
@@ -785,7 +786,7 @@ export function Step6({ onRestart }: { onRestart: () => void }) {
       </a>
       <a className="tf-b navy2 tf-end-link" href={REPO_URL} target="_blank" rel="noreferrer">
         <div>
-          <h3>공개 코드 · Solana 프로그램 보기</h3>
+          <h3>Solana 프로그램 공개 코드 보기</h3>
           <p>규칙이 적힌 코드를 누구나 읽을 수 있습니다.</p>
           <span className="tf-end-url tf-gr">github.com/jungjipdo/saebyeok-ledger</span>
         </div>

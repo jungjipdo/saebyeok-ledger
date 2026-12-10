@@ -4,13 +4,14 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
+import { SaebyeokLogo } from "./SaebyeokLogo";
 import { useWallet } from "./WalletContext";
 import { shortenPubkey } from "@/lib/format";
 import { isDemoRoute } from "./demo/HideOnDemoRoutes";
 
 const NAV_ITEMS = [
-  { href: "/", label: "OVERVIEW", labelKo: "개요" },
-  { href: "/demo", label: "DEMO", labelKo: "직접 해보기" },
+  { href: "/", label: "Overview", labelKo: "개요" },
+  { href: "/demo", label: "Demo", labelKo: "직접 해보기" },
 ];
 
 export function TopNav() {
@@ -38,8 +39,7 @@ export function TopNav() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // "/" is owned by the Noomo landing shell; /demo, /guide, /console, /mobile
-  // render the unified full-stage demo with its own brand link + WALLET button.
+  // The landing and full-screen demo routes render their own navigation.
   if (pathname === "/" || isDemoRoute(pathname)) {
     return null;
   }
@@ -47,20 +47,12 @@ export function TopNav() {
   return (
     <>
       <header
-        className={`fixed left-0 top-0 z-40 flex h-[84px] w-full items-center justify-between px-5 transition-all duration-300 sm:h-[96px] sm:px-10 ${
-          scrolled ? "noomo-header-frosted" : "bg-transparent"
+        className={`fixed left-0 top-0 z-40 flex h-[84px] w-full items-center justify-between bg-[#fafafa] px-5 font-sans text-black transition-transform duration-300 sm:h-[96px] sm:px-10 ${
+          scrolled ? "border-b border-black/10" : ""
         } ${hidden && !mobileOpen ? "-translate-y-full" : "translate-y-0"}`}
       >
-        <Link
-          href="/"
-          className="group relative inline-flex items-baseline gap-2.5 text-[#181520]"
-        >
-          <span className="font-display text-lg font-medium lowercase tracking-[-0.03em] transition-opacity duration-300 group-hover:opacity-65 sm:text-xl">
-            saebyeok
-          </span>
-          <span className="text-[11px] font-medium tracking-[0.04em] text-[#494B5C] opacity-80 transition-opacity duration-300 group-hover:opacity-100">
-            새벽
-          </span>
+        <Link href="/" className="inline-flex items-center hover:text-[#666666]">
+          <SaebyeokLogo size="md" />
         </Link>
 
         <nav className="hidden items-center gap-7 md:flex" aria-label="주 메뉴">
@@ -73,10 +65,11 @@ export function TopNav() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`noomo-nav-link noomo-micro font-medium text-[#181520] ${
+                aria-current={active ? "page" : undefined}
+                className={`text-sm font-medium ${
                   active
-                    ? "noomo-nav-link-active"
-                    : "opacity-80 hover:opacity-100"
+                    ? "text-black underline underline-offset-4"
+                    : "text-[#666666] hover:text-black"
                 }`}
               >
                 <span>{item.label}</span>
@@ -87,13 +80,13 @@ export function TopNav() {
           <button
             type="button"
             onClick={() => setModalOpen(true)}
-            className={`noomo-nav-link noomo-micro font-medium text-[#181520] ${
-              connected ? "" : "opacity-80 hover:opacity-100"
+            className={`text-sm font-medium tabular-nums ${
+              connected ? "text-black" : "text-[#666666] hover:text-black"
             }`}
           >
             {connected && publicKey
-              ? `${isDemoWallet ? "DEMO " : ""}${shortenPubkey(publicKey, 4, 4)}`
-              : "WALLET"}
+              ? `${isDemoWallet ? "데모 지갑 " : ""}${shortenPubkey(publicKey, 4, 4)}`
+              : "지갑 연결"}
           </button>
         </nav>
 
@@ -101,7 +94,8 @@ export function TopNav() {
           <button
             type="button"
             onClick={() => setMobileOpen((v) => !v)}
-            className="inline-flex h-9 w-9 items-center justify-center text-[#181520]"
+            className="inline-flex h-9 w-9 items-center justify-center text-black"
+            aria-expanded={mobileOpen}
             aria-label={mobileOpen ? "메뉴 닫기" : "메뉴 열기"}
           >
             {mobileOpen ? (
@@ -114,15 +108,13 @@ export function TopNav() {
       </header>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex flex-col justify-between bg-[#DBE0EF] px-6 py-8 md:hidden">
+        <div className="fixed inset-0 z-50 flex flex-col justify-between bg-[#fafafa] font-sans text-black px-6 py-8 md:hidden">
           <div className="flex items-center justify-between">
-            <span className="font-display text-lg font-medium lowercase tracking-[-0.03em] text-[#181520]">
-              saebyeok · 새벽
-            </span>
+            <SaebyeokLogo size="md" />
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              className="inline-flex h-9 w-9 items-center justify-center text-[#181520]"
+              className="inline-flex h-9 w-9 items-center justify-center text-black"
               aria-label="메뉴 닫기"
             >
               <X className="h-5 w-5" />
@@ -140,12 +132,13 @@ export function TopNav() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`block border-b border-[#181520] pb-4 transition-opacity ${
+                  aria-current={active ? "page" : undefined}
+                  className={`block border-b border-black/15 pb-4 transition-opacity ${
                     active ? "opacity-100" : "opacity-75"
                   }`}
                 >
-                  <div className="text-xs text-[#494B5C]">{item.labelKo}</div>
-                  <div className="font-display mt-1 text-3xl font-medium tracking-tight text-[#181520]">
+                  <div className="text-xs text-[#666666]">{item.labelKo}</div>
+                  <div className="mt-1 text-3xl font-medium tracking-tight text-black">
                     {item.label}
                   </div>
                 </Link>
@@ -153,15 +146,15 @@ export function TopNav() {
             })}
           </nav>
 
-          <div className="flex items-center justify-between border-t border-[#181520] pt-4 text-xs text-[#231B35]">
-            <span>Solana Devnet · 새벽</span>
+          <div className="flex items-center justify-between border-t border-black/15 pt-4 text-xs text-[#666666]">
+            <span>Solana Devnet</span>
             <button
               type="button"
               onClick={() => {
                 setMobileOpen(false);
                 setModalOpen(true);
               }}
-              className="text-action"
+              className="font-medium text-black underline underline-offset-4"
             >
               {connected && publicKey
                 ? `${isDemoWallet ? "데모 지갑 " : ""}${shortenPubkey(publicKey, 4, 4)}`
