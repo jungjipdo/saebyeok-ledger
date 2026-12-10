@@ -13,7 +13,7 @@ const SCENES = [
   { no: "05", tab: "원장", title: "실시간 Devnet 원장", slot: "531076904" },
 ] as const;
 
-const AUTO_MS = 3000;
+const AUTO_MS = 3200;
 
 const LIMIT_BARS = [
   { label: "개인 한도", foot: "2,000만 / 4억", pct: 5 },
@@ -203,8 +203,8 @@ function SceneLedger({ programId }: { programId: string }) {
 export function LiveDemoShowcase({ programId }: { programId?: string | null }) {
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(true);
-  const [hovering, setHovering] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
@@ -216,20 +216,33 @@ export function LiveDemoShowcase({ programId }: { programId?: string | null }) {
   }, []);
 
   const autoplay = playing && !reducedMotion;
-  const running = autoplay && !hovering;
 
   const next = useCallback(() => setActive((a) => (a + 1) % SCENES.length), []);
+
+  // Continuous, unstoppable auto-glide unless the user explicitly pauses.
+  useEffect(() => {
+    if (!autoplay) return;
+    const id = window.setInterval(next, AUTO_MS);
+    return () => window.clearInterval(id);
+  }, [autoplay, next]);
+
+  // Subtle continuous heartbeat ticker so the right telemetry always feels live.
+  useEffect(() => {
+    if (reducedMotion) return;
+    const id = window.setInterval(() => setTick((n) => (n + 1) % 60), 1400);
+    return () => window.clearInterval(id);
+  }, [reducedMotion]);
 
   const scene = SCENES[active];
   const pid = programId || FALLBACK_PROGRAM_ID;
   const blocked = active === 2;
+  const liveSlot =
+    scene.slot === "대기"
+      ? `${(531_382_200 + tick * 2).toLocaleString("en-US")}`
+      : scene.slot;
 
   return (
-    <div
-      className="lds"
-      onMouseEnter={() => setHovering(true)}
-      onMouseLeave={() => setHovering(false)}
-    >
+    <div className="lds">
       <div
         className="lds-phone"
         role="region"
@@ -251,11 +264,12 @@ export function LiveDemoShowcase({ programId }: { programId?: string | null }) {
           </div>
 
           <div className="lds-telemetry">
+            <span className="lds-flow-bar" aria-hidden="true" />
             <span className="lds-live">Devnet Live</span>
             <span className="lds-telemetry-meta tabular-nums">
               0.4s
               <span className="lds-telemetry-sep" aria-hidden="true" />
-              slot {scene.slot}
+              slot {liveSlot}
             </span>
           </div>
 
@@ -267,7 +281,7 @@ export function LiveDemoShowcase({ programId }: { programId?: string | null }) {
               {SCENES.map((s, i) => (
                 <section
                   key={s.no}
-                  className="lds-slide"
+                  className={`lds-slide ${i === active ? "is-current" : ""}`}
                   aria-roledescription="slide"
                   aria-label={`${s.no} ${s.title}`}
                   aria-hidden={i !== active}
@@ -307,13 +321,7 @@ export function LiveDemoShowcase({ programId }: { programId?: string | null }) {
                     <span
                       key={`fill-${active}`}
                       className="lds-tab-fill is-animated"
-                      style={
-                        {
-                          animationDuration: `${AUTO_MS}ms`,
-                          animationPlayState: running ? "running" : "paused",
-                        } as React.CSSProperties
-                      }
-                      onAnimationEnd={next}
+                      style={{ animationDuration: `${AUTO_MS}ms` } as React.CSSProperties}
                       aria-hidden="true"
                     />
                   ) : (

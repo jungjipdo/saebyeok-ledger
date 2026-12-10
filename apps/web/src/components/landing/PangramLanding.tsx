@@ -129,7 +129,7 @@ function Hero({ programId }: { programId: string }) {
         <div className="pp-hero">
           <div className="pp-hero-copy">
             <div>
-              <Pill tone="blue">Solana Devnet 실증 완료</Pill>
+              <span className="pp-hero-badge">Solana Devnet 실증 완료</span>
               <h1 id="pp-hero-title" className="pp-hero-title">
                 부산 새벽 경매,
                 <br />
@@ -138,8 +138,7 @@ function Hero({ programId }: { programId: string }) {
                 낙찰 순간 막습니다
               </h1>
               <p className="pp-hero-sub">
-                상인 개인, 같은 돈줄 합산, 시장 전체 3중 한도를 솔라나 원장이 낙찰 즉시
-                검사합니다.
+                개인, 같은 돈줄, 시장 전체 3중 한도를 솔라나 원장이 낙찰 즉시 검사합니다.
               </p>
               <div className="pp-hero-ctas">
                 <Link href="/demo" className="pp-pill pp-pill-white">

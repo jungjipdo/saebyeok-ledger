@@ -168,8 +168,18 @@ body:has(.tf-demo) {
   opacity: 0.4;
 }
 .tf-demo .tf-prog .on i {
+  position: relative;
+  overflow: hidden;
   width: 52px;
   background: var(--navy);
+}
+.tf-demo.is-auto .tf-prog .on i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.45);
+  transform-origin: left center;
+  animation: tf-step-sweep 3.8s linear infinite;
 }
 .tf-demo .tf-prog .on span {
   opacity: 1;
@@ -1249,6 +1259,8 @@ body:has(.tf-demo) {
   place-items: center;
 }
 .tf-demo .tf-eg-log {
+  position: relative;
+  overflow: hidden;
   flex: 1;
   min-height: 0;
   background: var(--navy-2);
@@ -1258,6 +1270,19 @@ body:has(.tf-demo) {
   flex-direction: column;
   gap: 10px;
   color: var(--cream);
+}
+.tf-demo .tf-eg-stream {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 44%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(155, 184, 255, 0.7), transparent);
+  animation: tf-stream 2.8s linear infinite;
+  pointer-events: none;
+}
+.tf-demo .tf-eg-stream.fast {
+  animation-duration: 1.6s;
 }
 .tf-demo .tf-eg-log-h {
   display: flex;
@@ -1405,6 +1430,14 @@ body:has(.tf-demo) {
 @keyframes tf-pulse {
   from { opacity: 0.35; }
   to { opacity: 1; }
+}
+@keyframes tf-stream {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(340%); }
+}
+@keyframes tf-step-sweep {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
 }
 
 /* =========================================================

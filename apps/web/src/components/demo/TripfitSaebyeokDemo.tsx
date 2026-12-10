@@ -22,7 +22,8 @@ import {
 } from "./demo-data";
 import "./demo.css";
 
-const AUTOPLAY_MS = 4500;
+const AUTOPLAY_MS = 3800;
+const HEARTBEAT_MS = 6500;
 const RIG_W = 320 + 44 + 417 + 44 + 336;
 const RIG_H = 876 + 34;
 
@@ -215,29 +216,75 @@ export function TripfitSaebyeokDemo({ initialStep = 1, initialProofs = null, pro
     screenRef.current?.querySelector(".tf-scr")?.scrollTo({ top: 0 });
   }, [step]);
 
-  // Initial engine log line + first-step framing.
+  // Initial engine log line + gentle live Devnet slot stream so the right engine
+  // keeps flowing naturally even while the left side stays still.
+  const lastLoggedSlot = useRef<number | null>(null);
   useEffect(() => {
-    log({ src: "BOOT", text: "Solana Devnet에서 Saebyeok 엔진 준비", tone: "info" });
+    log({ src: "BOOT", text: "Solana Devnet 엔진 연결됨", tone: "info" });
   }, [log]);
 
-  /* ---------- autoplay ---------- */
+  useEffect(() => {
+    const id = window.setInterval(async () => {
+      if (document.hidden || busy) return;
+      const r = await refresh();
+      const s = r.chain?.slot ?? null;
+      if (r.chain?.status === "LIVE" && s && s !== lastLoggedSlot.current) {
+        lastLoggedSlot.current = s;
+        log({
+          src: "SYNC",
+          text: `최신 슬롯 확인 #${s.toLocaleString("en-US")}`,
+          tone: "rpc",
+          right: `${Math.round(r.ms)}ms`,
+        });
+      }
+    }, HEARTBEAT_MS);
+    return () => window.clearInterval(id);
+  }, [refresh, busy, log]);
+
+  /* ---------- continuous infinite autoplay ---------- */
   useEffect(() => {
     if (!autoplay) return;
     if (step === 2 && !approved) {
-      const t = setTimeout(() => approve(), 900);
+      const t = setTimeout(() => approve(), 750);
       return () => clearTimeout(t);
     }
     if (step === 3 && !stopped) {
-      const t = setTimeout(() => tryStop("R2"), 900);
+      const t = setTimeout(() => tryStop("R2"), 750);
       return () => clearTimeout(t);
     }
+    if (step === 4) {
+      setLoss(0);
+      const tSweep = setTimeout(() => setLoss(waterfall.juniorAbsorbedKrw), 900);
+      const tNext = setTimeout(() => go(5), AUTOPLAY_MS);
+      return () => {
+        clearTimeout(tSweep);
+        clearTimeout(tNext);
+      };
+    }
+    if (step === 5) {
+      const scr = screenRef.current?.querySelector(".tf-scr");
+      const tScroll = setTimeout(() => {
+        scr?.scrollTo({ top: 340, behavior: "smooth" });
+      }, 1100);
+      const tNext = setTimeout(() => go(6), AUTOPLAY_MS + 600);
+      return () => {
+        clearTimeout(tScroll);
+        clearTimeout(tNext);
+      };
+    }
     if (step >= STEP_COUNT) {
-      setAutoplay(false);
-      return;
+      const tLoop = setTimeout(() => {
+        setApproved(false);
+        setStopped(null);
+        setStopMs(null);
+        setLoss(waterfall.juniorAbsorbedKrw);
+        go(1);
+      }, AUTOPLAY_MS);
+      return () => clearTimeout(tLoop);
     }
     const t = setTimeout(() => go(step + 1), AUTOPLAY_MS);
     return () => clearTimeout(t);
-  }, [autoplay, step, approved, stopped, approve, tryStop, go]);
+  }, [autoplay, step, approved, stopped, approve, tryStop, go, waterfall.juniorAbsorbedKrw]);
 
   /* ---------- keyboard ---------- */
   useEffect(() => {
@@ -314,11 +361,12 @@ export function TripfitSaebyeokDemo({ initialStep = 1, initialProofs = null, pro
       live={live}
       loading={loading}
       logs={logs}
+      autoplay={autoplay}
     />
   );
 
   return (
-    <div className="tf-demo" data-step={step}>
+    <div className={`tf-demo ${autoplay ? "is-auto" : ""}`} data-step={step}>
       <div className="tf-stage">
         <div className="tf-rig" style={{ "--tf-scale": scale } as React.CSSProperties}>
           {/* left caption */}

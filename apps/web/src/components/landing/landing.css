@@ -277,6 +277,19 @@
   min-width: 0;
 }
 
+.pp-landing .pp-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e4e9f2;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
 .pp-landing .pp-hero-title {
   margin: 24px 0 0;
   font-size: clamp(36px, 4.2vw, 60px);
@@ -355,7 +368,7 @@
   position: relative;
   height: 100%;
   border-radius: 40px;
-  background: #dce5f6;
+  background: #edf0f5;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -434,16 +447,28 @@
 }
 
 .pp-landing .lds-telemetry {
+  position: relative;
+  overflow: hidden;
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin: 6px 14px 0;
   padding: 7px 12px;
   border-radius: 999px;
-  background: #fafbfd;
+  background: #ffffff;
   font-size: 11px;
   font-weight: 600;
   flex-shrink: 0;
+}
+
+.pp-landing .lds-flow-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(13, 19, 34, 0.45), transparent);
+  animation: lds-sweep 2.2s linear infinite;
 }
 
 .pp-landing .lds-live {
@@ -543,7 +568,7 @@
 
 .pp-landing .lds-card-stop {
   background: var(--pp-stop);
-  color: #000;
+  color: #ffffff;
 }
 
 .pp-landing .lds-card-kicker {
@@ -593,7 +618,7 @@
 .pp-landing .lds-bubble-left { align-self: flex-start; border-bottom-left-radius: 6px; }
 .pp-landing .lds-bubble-right { align-self: flex-end; border-bottom-right-radius: 6px; background: #0d1322; color: #fafafa; }
 .pp-landing .lds-bubble-right .lds-bubble-who { color: #8e9ab3; }
-.pp-landing .lds-bubble-ledger { background: var(--pp-blue); }
+.pp-landing .lds-bubble-ledger { background: #e1e6f0; }
 .pp-landing .lds-bubble-ledger .lds-bubble-who { color: #0d1322; }
 
 .pp-landing .lds-wait-list {
@@ -632,8 +657,8 @@
 .pp-landing .lds-pass {
   padding: 1px 7px;
   border-radius: 999px;
-  background: var(--pp-mint);
-  color: #000;
+  background: #0d1322;
+  color: #ffffff;
   font-size: 10.5px;
 }
 
@@ -641,7 +666,7 @@
   padding: 1px 7px;
   border-radius: 999px;
   background: var(--pp-stop);
-  color: #000;
+  color: #ffffff;
   font-size: 10.5px;
 }
 
@@ -657,6 +682,22 @@
   height: 100%;
   border-radius: inherit;
   background: #0d1322;
+  transform-origin: left center;
+}
+
+.pp-landing .lds-slide.is-current .lds-bar-fill {
+  animation: lds-grow 0.7s var(--pp-ease) 0.18s both;
+}
+
+.pp-landing .lds-slide.is-current .lds-scene-body > * {
+  animation: lds-enter 0.45s var(--pp-ease) both;
+}
+.pp-landing .lds-slide.is-current .lds-scene-body > *:nth-child(2) { animation-delay: 0.08s; }
+.pp-landing .lds-slide.is-current .lds-scene-body > *:nth-child(3) { animation-delay: 0.16s; }
+.pp-landing .lds-slide.is-current .lds-scene-body > *:nth-child(4) { animation-delay: 0.24s; }
+
+.pp-landing .lds-slide.is-current .lds-stamp {
+  animation: lds-stamp-in 0.4s var(--pp-bump) 0.22s both;
 }
 
 .pp-landing .lds-bar-fill-stop { background: var(--pp-stop); }
@@ -672,7 +713,7 @@
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background: var(--pp-mint);
+  background: #ffffff;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -761,13 +802,16 @@
 .pp-landing .lds-wf-rank {
   padding: 3px 8px;
   border-radius: 999px;
-  background: var(--pp-amber);
-  color: #000;
+  background: #e1e6f0;
+  color: #0d1322;
   font-size: 10.5px;
   font-weight: 600;
 }
 
-.pp-landing .lds-wf-rank-mint { background: var(--pp-mint); }
+.pp-landing .lds-wf-rank-mint {
+  background: #0d1322;
+  color: #ffffff;
+}
 
 .pp-landing .lds-wf-text {
   display: flex;
@@ -956,20 +1000,40 @@
   border-radius: 20px;
   display: inline-flex;
   align-items: center;
-  background: var(--pp-blue);
-  color: #000;
+  background: #ffffff;
+  color: #000000;
   font-size: 12.5px;
   font-weight: 600;
-  transition: background-color 0.3s var(--pp-ease);
+  transition: opacity 0.25s var(--pp-ease);
 }
 
 .pp-landing .lds-direct:hover {
-  background: #fff;
+  opacity: 0.86;
 }
 
 @keyframes lds-fill {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
+}
+
+@keyframes lds-sweep {
+  0% { transform: translateX(-120%); }
+  100% { transform: translateX(350%); }
+}
+
+@keyframes lds-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes lds-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes lds-stamp-in {
+  from { opacity: 0; transform: scale(1.35) rotate(-9deg); }
+  to { opacity: 1; transform: scale(1) rotate(-9deg); }
 }
 
 @keyframes lds-pulse {
