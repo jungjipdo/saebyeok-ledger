@@ -1779,7 +1779,7 @@ export async function executeConsoleAction(payload: {
           body: {
             status: "UNAUTHORIZED",
             error:
-              "운영, 경매, 청산 거래는 권한 인증 또는 해당 역할 지갑 서명이 필요합니다. 새 회차 전체 실행은 /app 원장 검증 탭에서 할 수 있습니다.",
+              "운영, 경매, 청산 거래는 권한 인증 또는 해당 역할 지갑 서명이 필요합니다. 새 회차 전체 실행은 /app 내역 탭에서 할 수 있습니다.",
           },
         };
       }

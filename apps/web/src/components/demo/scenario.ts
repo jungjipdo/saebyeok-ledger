@@ -6,6 +6,20 @@
 
 export const SCENARIO_STEP_COUNT = 5;
 
+/** Two 5-step storylines: normal settlement, and over-limit block + default defense. */
+export type ScenarioMode = "success" | "defense";
+
+export const SCENARIO_MODES: ScenarioMode[] = ["success", "defense"];
+
+export const SCENARIO_META: Record<ScenarioMode, { label: string; no: string }> = {
+  success: { label: "정상 정산", no: "시나리오 1" },
+  defense: { label: "초과 차단과 연체 방어", no: "시나리오 2" },
+};
+
+export function parseScenarioMode(raw: unknown): ScenarioMode {
+  return raw === "defense" ? "defense" : "success";
+}
+
 export const SCENARIO_ACTORS = {
   noticeChip: "가상 사례",
   shipowner: "태종호 선주",

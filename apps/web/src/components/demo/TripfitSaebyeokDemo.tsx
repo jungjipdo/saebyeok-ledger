@@ -1,93 +1,63 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Cpu, Pause, Play } from "lucide-react";
 import { SaebyeokLogo } from "@/components/SaebyeokLogo";
 import { useWallet } from "@/components/WalletContext";
-import { useWalkthroughData, type WalkProofSeed } from "@/components/useWalkthroughData";
-import { EnginePanel, WalletChip, type LogEntry } from "./EnginePanel";
+import type { WalkProofSeed } from "@/components/useWalkthroughData";
+import { EnginePanel, WalletChip } from "./EnginePanel";
 import { useDemoChain } from "./useDemoChain";
-import { Island, StatusBar, type IslandState } from "./primitives";
-import { Step1, Step2, Step3, Step4, Step5, type OnchainLogger, type StageCheckBadge, type StopKind } from "./steps";
-import {
-  FALLBACK_PROGRAM_ID,
-  FALLBACK_REVERTS,
-  REVERT_PLAIN,
-  STEP_COPY,
-  STEP_COUNT,
-  eok,
-} from "./demo-data";
-import { calcNetAdvance } from "./scenario";
+import { Island, StatusBar } from "./primitives";
+import { Step1, Step2, Step3, Step4, StepDone, StepFreeze, StepPayout, StepRepay } from "./steps";
+import { STEP_COPY_BY_MODE, STEP_COUNT } from "./demo-data";
+import { SCENARIO_META, SCENARIO_MODES, calcNetAdvance, type ScenarioMode } from "./scenario";
+import { useScenarioRun } from "./useScenarioRun";
 import "./demo.css";
 
-const AUTOPLAY_MS = 3800;
 const HEARTBEAT_MS = 15_000;
 const RIG_W = 320 + 44 + 417 + 44 + 336;
 const RIG_H = 876 + 34;
 
 export interface TripfitSaebyeokDemoProps {
-  /** 1-based step to open first (/demo → 1, /console redirect → 5). */
+  /** 1-based step to open first. */
   initialStep?: number;
   initialPresent?: boolean;
+  initialMode?: ScenarioMode;
   initialProofs?: WalkProofSeed | null;
   programId?: string | null;
 }
 
-const ISLAND_IDLE: IslandState = { open: false, tone: "info", title: "", sub: "" };
-
-const clamp = (n: number) => Math.min(STEP_COUNT, Math.max(1, Math.round(n) || 1));
-
 export function TripfitSaebyeokDemo({
   initialStep = 1,
   initialPresent = false,
+  initialMode = "success",
   initialProofs = null,
-  programId,
 }: TripfitSaebyeokDemoProps) {
-  const [step, setStep] = useState(() => clamp(initialStep));
-  useEffect(() => setStep(clamp(initialStep)), [initialStep]);
+  const run = useScenarioRun({ initialMode, initialStep, proofsSeed: initialProofs });
+  const { mode, step, go, autoplay, busy } = run;
 
   const [present, setPresent] = useState(initialPresent);
   useEffect(() => setPresent(initialPresent), [initialPresent]);
 
-  const [autoplay, setAutoplay] = useState(false);
   const [engineOpen, setEngineOpen] = useState(false);
   const [scale, setScale] = useState(1);
-  const [shake, setShake] = useState(false);
-  const [island, setIsland] = useState<IslandState>(ISLAND_IDLE);
-  const [logs, setLogs] = useState<LogEntry[]>([]);
-  const [amount, setAmount] = useState(20_000_000);
-  const [approved, setApproved] = useState(false);
-  const [approveMeta, setApproveMeta] = useState<StageCheckBadge | null>(null);
-  const [stopped, setStopped] = useState<StopKind | null>(null);
-  const [stopMs, setStopMs] = useState<number | null>(null);
-  const [stopMeta, setStopMeta] = useState<StageCheckBadge | null>(null);
   const [scrolled, setScrolled] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [loss, setLoss] = useState(925);
-
-  const logId = useRef(0);
-  const islandTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const screenRef = useRef<HTMLDivElement | null>(null);
-  const activeStopReq = useRef(0);
 
   const { setDkrwMint } = useWallet();
-  const { revertProofs, waterfall, steps: walk } = useWalkthroughData(initialProofs, { chain: false });
-  const { chain: consoleChain, live: consoleLive, loading: consoleLoading, lastMs: consoleLastMs, lastSyncAt: consoleSyncAt, refresh: refreshConsole } =
-    useDemoChain("console");
-  const { chain: stageChain, live: stageLive, loading: stageLoading, lastMs: stageLastMs, lastSyncAt: stageSyncAt, refresh: refreshStage } =
-    useDemoChain("stage-v1");
-  const pid = programId || stageChain?.programId || consoleChain?.programId || FALLBACK_PROGRAM_ID;
-  const live = stageLive || consoleLive;
-  const loading = stageLoading && consoleLoading;
-  const lastMs = stageLastMs ?? consoleLastMs;
-  const lastSyncAt = stageSyncAt ?? consoleSyncAt;
-  const activeSlot = stageChain?.slot ?? consoleChain?.slot ?? walk[0]?.txs[0]?.slot ?? null;
+  const stage = run.stage;
+  const consoleChain = useDemoChain("console");
+  const live = stage.live || consoleChain.live;
+  const loading = stage.loading && consoleChain.loading;
+  const lastMs = stage.lastMs ?? consoleChain.lastMs;
+  const lastSyncAt = stage.lastSyncAt ?? consoleChain.lastSyncAt;
+  const activeSlot = stage.chain?.slot ?? consoleChain.chain?.slot ?? run.walk[0]?.txs[0]?.slot ?? null;
 
   useEffect(() => {
-    const mint = stageChain?.dkrwMint || consoleChain?.dkrwMint;
+    const mint = stage.chain?.dkrwMint || consoleChain.chain?.dkrwMint;
     if (mint) setDkrwMint(mint);
-  }, [stageChain?.dkrwMint, consoleChain?.dkrwMint, setDkrwMint]);
+  }, [stage.chain?.dkrwMint, consoleChain.chain?.dkrwMint, setDkrwMint]);
 
   /* ---------- fit-to-viewport scale (TripFit .rig) ---------- */
   useEffect(() => {
@@ -100,273 +70,15 @@ export function TripfitSaebyeokDemo({
     return () => window.removeEventListener("resize", fit);
   }, []);
 
-  /* ---------- engine log + island ---------- */
-  // Upsert logger: a matching `key` updates the existing row in place (no duplicate rows).
-  const log: OnchainLogger = useCallback((e) => {
-    setLogs((prev) => {
-      if (e.key) {
-        const i = prev.findIndex((r) => r.key === e.key);
-        if (i >= 0) {
-          const next = prev.slice();
-          next[i] = { ...prev[i], ...e, id: prev[i].id };
-          return next;
-        }
-      }
-      logId.current += 1;
-      const entry: LogEntry = { id: logId.current, kind: e.signature ? "live" : undefined, ...e };
-      return [entry, ...prev].slice(0, 40);
-    });
-  }, []);
-
-  const popIsland = useCallback((s: Omit<IslandState, "open">, ms = 2800) => {
-    if (islandTimer.current) clearTimeout(islandTimer.current);
-    setIsland({ ...s, open: true });
-    if (s.tone !== "busy") {
-      islandTimer.current = setTimeout(() => setIsland((p) => ({ ...p, open: false })), ms);
-    }
-  }, []);
-  useEffect(() => () => {
-    if (islandTimer.current) clearTimeout(islandTimer.current);
-  }, []);
-
-  /* ---------- step 2: approve (real stage-v1 simulation) ---------- */
-  const approve = useCallback(async () => {
-    if (busy) return;
-    setBusy(true);
-    setApproved(false);
-    setApproveMeta(null);
-    popIsland({ tone: "busy", title: "3중 한도 검사 중", sub: `낙찰 ${eok(amount)} 원` });
-    const t0 = performance.now();
-    try {
-      const res = await fetch("/api/stage/check", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind: "SALE_OK", amount }),
-      });
-      const data = (await res.json()) as {
-        mode?: "PRECHECK" | "RECORDED_PROOF";
-        slot?: number | null;
-        signature?: string | null;
-        ms?: number;
-      };
-      const elapsed = typeof data.ms === "number" ? data.ms : Math.round(performance.now() - t0);
-      const mode = data.mode ?? "RECORDED_PROOF";
-      const net = calcNetAdvance(amount);
-      setApproveMeta({ mode, slot: data.slot ?? null, signature: data.signature ?? null, ms: elapsed });
-      log({
-        key: `approve-${Date.now()}`,
-        text: `${eok(amount)}원 낙찰 승인`,
-        detail: `중도매인 17번, 선주 지급 ${eok(net)}원`,
-        tone: "pass",
-        kind: mode === "PRECHECK" ? "precheck" : "proof",
-        signature: data.signature ?? undefined,
-        right: `${elapsed}ms`,
-      });
-      setApproved(true);
-      popIsland({
-        tone: "pass",
-        title: "3중 한도 통과",
-        sub: `선주 ${eok(net)}원 당일 지급`,
-        right: `${(elapsed / 1000).toFixed(1)}s`,
-      });
-    } catch {
-      const r = await refreshStage();
-      const sale = walk[0]?.txs[0];
-      const elapsed = Math.round(r.ms);
-      setApproveMeta({
-        mode: "RECORDED_PROOF",
-        slot: sale?.slot ?? null,
-        signature: sale?.signature ?? null,
-        ms: elapsed,
-      });
-      if (sale) {
-        log({
-          key: `approve-${Date.now()}`,
-          text: `${eok(amount)}원 낙찰 승인`,
-          detail: `중도매인 17번, 선주 지급 ${eok(calcNetAdvance(amount))}원`,
-          tone: "pass",
-          kind: "proof",
-          signature: sale.signature,
-          right: `${elapsed}ms`,
-        });
-      }
-      setApproved(true);
-      popIsland({
-        tone: "pass",
-        title: "3중 한도 통과",
-        sub: `17번 개인, 연계, 시장 한도 모두 여유`,
-        right: `${(elapsed / 1000).toFixed(1)}s`,
-      });
-    } finally {
-      setBusy(false);
-    }
-  }, [busy, amount, popIsland, log, refreshStage, walk]);
-
-  /* ---------- step 3: stop (hybrid: instant precheck + live background rejection) ---------- */
-  const proofFor = useCallback(
-    (id: StopKind) => {
-      if (FALLBACK_REVERTS[id]) return FALLBACK_REVERTS[id];
-      const hit = revertProofs.find((p) => p.id === id);
-      if (hit) return { signature: hit.signature, slot: hit.slot ?? null };
-      return null;
-    },
-    [revertProofs],
-  );
-
-  const tryStop = useCallback(
-    async (k: StopKind) => {
-      if (busy) return;
-      const reqId = ++activeStopReq.current;
-      setBusy(true);
-      setStopped(null);
-      setStopMeta(null);
-      const plain = REVERT_PLAIN[k];
-      popIsland({ tone: "busy", title: "3중 한도 검사 중", sub: plain.title });
-
-      const t0 = performance.now();
-      let checkMode: "PRECHECK" | "RECORDED_PROOF" = "RECORDED_PROOF";
-      let checkSlot: number | null = null;
-      let checkSig: string | null = null;
-      let elapsed = 420;
-
-      try {
-        const res = await fetch("/api/stage/check", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ kind: k }),
-        });
-        const data = (await res.json()) as {
-          mode?: "PRECHECK" | "RECORDED_PROOF";
-          slot?: number | null;
-          signature?: string | null;
-          ms?: number;
-        };
-        checkMode = data.mode ?? "RECORDED_PROOF";
-        checkSlot = data.slot ?? null;
-        checkSig = data.signature ?? null;
-        elapsed = typeof data.ms === "number" ? data.ms : Math.round(performance.now() - t0);
-      } catch {
-        elapsed = Math.round(performance.now() - t0);
-      }
-
-      if (activeStopReq.current !== reqId) {
-        setBusy(false);
-        return;
-      }
-
-      const fallback = proofFor(k);
-      setShake(true);
-      setTimeout(() => setShake(false), 320);
-      setStopped(k);
-      setStopMs(elapsed);
-      setStopMeta({
-        mode: checkMode,
-        slot: checkSlot ?? fallback?.slot ?? null,
-        signature: checkSig ?? fallback?.signature ?? null,
-        ms: elapsed,
-      });
-      setBusy(false);
-
-      const stopKey = `stop-${reqId}`;
-      const stopText =
-        k === "R2" ? "1억 원 낙찰 거절" : k === "R1" ? "7,000만 원 낙찰 거절" : "동결 계좌 낙찰 거절";
-      const stopDetail =
-        k === "R2"
-          ? "중도매인 42번, GroupLimitExceeded"
-          : k === "R1"
-            ? "중도매인 17번, LineLimitExceeded"
-            : "중도매인 17번, LineFrozen";
-      log({
-        key: stopKey,
-        text: stopText,
-        detail: stopDetail,
-        tone: "stop",
-        kind: checkMode === "PRECHECK" ? "precheck" : "proof",
-        signature: (checkSig ?? fallback?.signature) || undefined,
-        right: `${elapsed}ms`,
-      });
-
-      popIsland(
-        {
-          tone: "stop",
-          title: k === "R2" ? "연계 한도 초과로 거래 차단" : `${plain.title}, 거래 차단`,
-          sub: "자금 이동 0원",
-          right: `${(elapsed / 1000).toFixed(1)}s`,
-        },
-        3400,
-      );
-
-      // Fire real Devnet failed transaction asynchronously for R2/R1 to upgrade badge to Devnet 확정.
-      if (k === "R2" || k === "R1") {
-        fetch("/api/stage/reject", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ kind: k }),
-        })
-          .then((res) => (res.ok ? res.json() : null))
-          .then((rej) => {
-            if (!rej || activeStopReq.current !== reqId) return;
-            const confirmedMode = rej.mode === "DEVNET_CONFIRMED" ? "DEVNET_CONFIRMED" : "RECORDED_PROOF";
-            setStopMeta({
-              mode: confirmedMode,
-              slot: rej.slot ?? checkSlot ?? fallback?.slot ?? null,
-              signature: rej.signature ?? checkSig ?? fallback?.signature ?? null,
-              ms: typeof rej.ms === "number" ? rej.ms : elapsed,
-            });
-            if (confirmedMode === "DEVNET_CONFIRMED" && rej.signature) {
-              log({
-                key: stopKey,
-                text: stopText,
-                detail: stopDetail,
-                tone: "stop",
-                kind: "live",
-                signature: rej.signature,
-                right: undefined,
-              });
-            }
-          })
-          .catch(() => undefined);
-      }
-    },
-    [busy, popIsland, proofFor, log],
-  );
-
-  /* ---------- navigation ---------- */
-  const go = useCallback((n: number) => {
-    setStep(clamp(n));
-    setEngineOpen(false);
-  }, []);
-  const clearRun = useCallback(() => {
-    setApproved(false);
-    setApproveMeta(null);
-    setStopped(null);
-    setStopMs(null);
-    setStopMeta(null);
-    setLoss(925);
-  }, []);
-  const reset = useCallback(() => {
-    clearRun();
-    setAutoplay(false);
-    go(1);
-  }, [clearRun, go]);
-  const toggleAutoplay = useCallback(() => {
-    if (autoplay) {
-      setAutoplay(false);
-    } else if (step >= STEP_COUNT) {
-      clearRun();
-      go(1);
-      setAutoplay(true);
-    } else {
-      setAutoplay(true);
-    }
-  }, [autoplay, step, clearRun, go]);
-
   useEffect(() => {
     setScrolled(false);
+    setEngineOpen(false);
     screenRef.current?.querySelector(".tf-scr")?.scrollTo({ top: 0 });
-  }, [step]);
+  }, [step, mode]);
 
   // Silent background Devnet slot refresh every 15s (header-only, zero log spam).
+  const refreshStage = stage.refresh;
+  const refreshConsole = consoleChain.refresh;
   useEffect(() => {
     const id = window.setInterval(() => {
       if (document.hidden || busy) return;
@@ -376,47 +88,15 @@ export function TripfitSaebyeokDemo({
     return () => window.clearInterval(id);
   }, [refreshStage, refreshConsole, busy]);
 
-  /* ---------- one-shot autoplay (1 -> 5, then stop) ---------- */
-  useEffect(() => {
-    if (!autoplay) return;
-    if (step === 2 && !approved) {
-      const t = setTimeout(() => approve(), 750);
-      return () => clearTimeout(t);
-    }
-    if (step === 3 && !stopped) {
-      const t = setTimeout(() => tryStop("R2"), 750);
-      return () => clearTimeout(t);
-    }
-    if (step === 4) {
-      setLoss(0);
-      const tSweep = setTimeout(() => setLoss(waterfall.juniorAbsorbedKrw), 900);
-      const tNext = setTimeout(() => go(5), AUTOPLAY_MS);
-      return () => {
-        clearTimeout(tSweep);
-        clearTimeout(tNext);
-      };
-    }
-    if (step >= STEP_COUNT) {
-      const scr = screenRef.current?.querySelector(".tf-scr");
-      const tScroll = setTimeout(() => {
-        scr?.scrollTo({ top: 420, behavior: "smooth" });
-      }, 1100);
-      const tStop = setTimeout(() => setAutoplay(false), AUTOPLAY_MS + 900);
-      return () => {
-        clearTimeout(tScroll);
-        clearTimeout(tStop);
-      };
-    }
-    const t = setTimeout(() => go(step + 1), AUTOPLAY_MS);
-    return () => clearTimeout(t);
-  }, [autoplay, step, approved, stopped, approve, tryStop, go, waterfall.juniorAbsorbedKrw]);
-
   /* ---------- keyboard ---------- */
+  const { reset, toggleAutoplay } = run;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      // The hold button owns Enter / Space while focused.
+      if (t?.classList?.contains("tf-hold")) return;
       // WalletModal (layout-level, z-50) owns the keyboard while open.
       if (document.querySelector(".fixed.inset-0.z-50")) return;
       const k = e.key;
@@ -447,72 +127,90 @@ export function TripfitSaebyeokDemo({
     return () => window.removeEventListener("keydown", onKey);
   }, [go, reset, step, toggleAutoplay]);
 
-  const copy = STEP_COPY[step - 1] ?? STEP_COPY[0];
+  const stepCopy = STEP_COPY_BY_MODE[mode];
+  const copy = stepCopy[step - 1] ?? stepCopy[0];
   const next = () => go(step + 1);
+  const otherMode: ScenarioMode = mode === "success" ? "defense" : "success";
 
   const screen = (() => {
-    switch (step) {
-      case 1:
-        return <Step1 onNext={next} />;
-      case 2:
+    if (step === 1) {
+      return <Step1 mode={mode} onMode={(m) => run.setMode(m)} onNext={next} />;
+    }
+    if (step === STEP_COUNT) {
+      return (
+        <StepDone
+          mode={mode}
+          netAdvance={calcNetAdvance(run.amount)}
+          onSwitch={() => run.setMode(otherMode, { step: 2 })}
+          onRestart={reset}
+        />
+      );
+    }
+    if (mode === "success") {
+      if (step === 2) {
         return (
           <Step2
-            amount={amount}
-            setAmount={(v) => {
-              setAmount(v);
-              setApproved(false);
-              setApproveMeta(null);
-            }}
-            approved={approved}
-            approveMeta={approveMeta}
-            stageChain={stageChain}
+            amount={run.amount}
+            setAmount={run.setAmount}
+            approved={run.approved}
+            approveMeta={run.approveMeta}
+            stageChain={stage.chain}
             busy={busy}
-            onApprove={approve}
+            onApprove={() => void run.approve()}
             onNext={next}
           />
         );
-      case 3:
+      }
+      if (step === 3) {
         return (
-          <Step3
-            stopped={stopped}
-            stopMs={stopMs}
-            stopMeta={stopMeta}
-            stageChain={stageChain}
+          <StepRepay
+            amount={run.amount}
+            repaid={run.repaid}
             busy={busy}
-            onTry={tryStop}
-            proofFor={proofFor}
+            stageChain={stage.chain}
+            proof={run.recorded.repay}
+            onRepay={run.repay}
             onNext={next}
           />
         );
-      case 4:
-        return <Step4 wf={waterfall} loss={loss} setLoss={setLoss} onNext={next} />;
-      default:
-        return (
-          <Step5
-            chain={stageChain ?? consoleChain}
-            live={live}
-            revertProofs={revertProofs}
-            programId={pid}
-            onRestart={reset}
-          />
-        );
+      }
+      return <StepPayout wf={run.waterfall} proof={run.recorded.redeem} onNext={next} />;
     }
+    if (step === 2) {
+      const split = run.stops.split;
+      return (
+        <Step3
+          stopped={split?.kind ?? null}
+          stopMs={split?.ms ?? null}
+          stopMeta={split?.meta ?? null}
+          stageChain={stage.chain}
+          busy={busy}
+          onTry={(k) => void run.tryStop(k, "split")}
+          proofFor={run.proofFor}
+          onNext={next}
+        />
+      );
+    }
+    if (step === 3) {
+      return (
+        <StepFreeze
+          stop={run.stops.frozen}
+          busy={busy}
+          markProof={run.recorded.markDefault}
+          onTry={() => void run.tryStop("R4", "frozen")}
+          onNext={next}
+        />
+      );
+    }
+    return <Step4 wf={run.waterfall} loss={run.loss} setLoss={run.setLoss} onNext={next} />;
   })();
 
-  const engine = (
-    <EnginePanel
-      slot={activeSlot}
-      latencyMs={lastMs}
-      live={live}
-      loading={loading}
-      logs={logs}
-      autoplay={autoplay}
-      lastSyncAt={lastSyncAt}
-    />
-  );
-
   return (
-    <div className={`tf-demo ${autoplay ? "is-auto" : ""} ${present ? "is-present" : ""}`} data-step={step}>
+    <div
+      className={`tf-demo ${autoplay ? "is-auto" : ""} ${present ? "is-present" : ""}`}
+      data-step={step}
+      data-mode={mode}
+    >
       <div className="tf-stage">
         <div className="tf-rig" style={present ? undefined : ({ "--tf-scale": scale } as React.CSSProperties)}>
           {/* left caption */}
@@ -525,21 +223,35 @@ export function TripfitSaebyeokDemo({
                 <ArrowLeft size={13} /> 소개로
               </Link>
             </div>
+            <div className="tf-mode" role="radiogroup" aria-label="시나리오 선택">
+              {SCENARIO_MODES.map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === m}
+                  className={mode === m ? "on" : ""}
+                  onClick={() => run.setMode(m)}
+                >
+                  {SCENARIO_META[m].label}
+                </button>
+              ))}
+            </div>
             <div className="tf-cap-n tf-gr">
               <b>{String(step).padStart(2, "0")}</b> / {String(STEP_COUNT).padStart(2, "0")}
             </div>
-            <h1 className="tf-cap-t" key={`t${step}`}>
+            <h1 className="tf-cap-t" key={`t${mode}${step}`}>
               {copy.title.map((l) => (
                 <span key={l} className="tf-tl-line">
                   {l}
                 </span>
               ))}
             </h1>
-            <p className="tf-cap-s" key={`s${step}`}>
+            <p className="tf-cap-s" key={`s${mode}${step}`}>
               {copy.body}
             </p>
             <nav className="tf-prog" aria-label="단계 이동">
-              {STEP_COPY.map((s) => (
+              {stepCopy.map((s) => (
                 <button
                   key={s.no}
                   type="button"
@@ -561,10 +273,10 @@ export function TripfitSaebyeokDemo({
 
           {/* phone */}
           <div className="tf-dev-wrap">
-            <div className={`tf-device ${shake ? "shake" : ""}`}>
+            <div className={`tf-device ${run.shake ? "shake" : ""} ${run.fxOn ? "is-blocked" : ""}`}>
               <div className={`tf-screen ${scrolled ? "scrolled" : ""}`} ref={screenRef}>
                 <StatusBar />
-                <Island state={island} />
+                <Island state={run.island} />
                 <div className="tf-m-head">
                   <Link href="/" className="tf-brand">
                     <SaebyeokLogo size="sm" />
@@ -587,7 +299,7 @@ export function TripfitSaebyeokDemo({
                   </button>
                 </div>
                 <nav className="tf-m-steps" aria-label="모바일 단계 이동">
-                  {STEP_COPY.map((s) => (
+                  {stepCopy.map((s) => (
                     <button
                       key={s.no}
                       type="button"
@@ -602,7 +314,7 @@ export function TripfitSaebyeokDemo({
                 </nav>
                 <div
                   className="tf-view"
-                  key={step}
+                  key={`${mode}-${step}`}
                   onScrollCapture={(e) => {
                     const target = e.target as HTMLElement | null;
                     if (target?.classList?.contains("tf-scr")) {
@@ -620,7 +332,7 @@ export function TripfitSaebyeokDemo({
                       latencyMs={lastMs}
                       live={live}
                       loading={loading}
-                      logs={logs}
+                      logs={run.logs}
                       lastSyncAt={lastSyncAt}
                       onClose={() => setEngineOpen(false)}
                     />
@@ -629,7 +341,7 @@ export function TripfitSaebyeokDemo({
               </div>
             </div>
             <div className="tf-dots" role="navigation" aria-label="단계 도트">
-              {STEP_COPY.map((s) => (
+              {stepCopy.map((s) => (
                 <button
                   key={s.no}
                   type="button"
@@ -640,10 +352,26 @@ export function TripfitSaebyeokDemo({
                 />
               ))}
             </div>
+            {run.fxOn ? (
+              <div className="tf-fx-callout" key={run.blockFx} role="status">
+                <b>{run.fxLabel}</b>
+                <span>자금 이동 0원</span>
+              </div>
+            ) : null}
           </div>
 
           {/* engine */}
-          <div className="tf-eng-col">{engine}</div>
+          <div className="tf-eng-col">
+            <EnginePanel
+              slot={activeSlot}
+              latencyMs={lastMs}
+              live={live}
+              loading={loading}
+              logs={run.logs}
+              autoplay={autoplay}
+              lastSyncAt={lastSyncAt}
+            />
+          </div>
         </div>
       </div>
     </div>

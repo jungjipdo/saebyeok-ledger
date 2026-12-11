@@ -1,4 +1,4 @@
-import { SCENARIO_STEP_COUNT, STAGE_LIMITS } from "./scenario";
+import { SCENARIO_STEP_COUNT, STAGE_LIMITS, type ScenarioMode } from "./scenario";
 
 /**
  * Copy + constants for the unified Saebyeok demo (5-step stage).
@@ -15,43 +15,87 @@ export interface StepCopy {
   cta: string;
 }
 
-export const STEP_COPY: StepCopy[] = [
-  {
-    no: 1,
-    tag: "경매 시작",
-    title: ["새벽 4시 30분,", "경매 시작"],
-    body: "외상으로 사고 15일 뒤 갚는 부산 어시장입니다. 새벽은 낙찰 순간 한도를 검사하고 선주에게 당일 지급합니다.",
-    cta: "첫 번째 낙찰 확인하기",
-  },
-  {
-    no: 2,
-    tag: "정상 낙찰",
-    title: ["한도 안이면", "당일 바로 선지급"],
-    body: "해운대수산 17번이 고등어를 낙찰받습니다. 개인, 연계, 시장 한도를 통과하면 할인 뒤 대금이 당일 지급됩니다.",
-    cta: "다른 이름으로 더 사면?",
-  },
-  {
-    no: 3,
-    tag: "연계 한도 차단",
-    title: ["42번 명의로 더 사면", "바로 거절"],
-    body: "남포유통 42번 혼자 한도는 여유가 있지만 17번과 합산 6억을 넘으면 거래가 거절됩니다. 자금 이동은 0원입니다.",
-    cta: "15일 뒤 연체 보호 보기",
-  },
-  {
-    no: 4,
-    tag: "투자자 보호",
-    title: ["15일 뒤 연체돼도", "투자자 먼저 보호"],
-    body: "15일 뒤 연체가 나면 어시장 보증금이 손실을 먼저 부담합니다. 투자자 원금과 이자는 그다음 순서로 지켜집니다.",
-    cta: "실제 원장과 영수증 보기",
-  },
-  {
-    no: 5,
-    tag: "실시간 원장",
-    title: ["경매 현장", "실시간 원장"],
-    body: "지금 Devnet에 올라간 실제 한도와 거절 기록입니다. 지갑 서명과 전체 회차 실행은 실제 서비스에서 할 수 있습니다.",
-    cta: "처음부터 다시 보기",
-  },
-];
+const STEP_START: StepCopy = {
+  no: 1,
+  tag: "경매 시작",
+  title: ["새벽 4시 30분,", "경매 시작"],
+  body: "외상으로 사고 15일 뒤 갚는 부산 어시장입니다. 새벽은 낙찰 순간 한도를 검사하고 선주에게 당일 지급합니다.",
+  cta: "첫 번째 낙찰 확인하기",
+};
+
+export const STEP_COPY_BY_MODE: Record<ScenarioMode, StepCopy[]> = {
+  success: [
+    STEP_START,
+    {
+      no: 2,
+      tag: "정상 낙찰",
+      title: ["한도 안이면", "당일 바로 선지급"],
+      body: "해운대수산 17번이 고등어를 낙찰받습니다. 개인, 연계, 시장 한도를 통과하면 할인 뒤 대금이 당일 지급됩니다.",
+      cta: "15일 뒤 상환 보기",
+    },
+    {
+      no: 3,
+      tag: "만기 완납",
+      title: ["15일 뒤 완납하면", "한도가 돌아옵니다"],
+      body: "해운대수산 17번이 만기에 외상을 모두 갚습니다. 갚은 만큼 외상이 줄고 개인 한도가 그대로 복원됩니다.",
+      cta: "투자자 수익 보기",
+    },
+    {
+      no: 4,
+      tag: "투자자 수익",
+      title: ["정산이 끝나면", "투자자가 먼저 받습니다"],
+      body: "회차가 정산되면 투자자는 원금과 이자를 받습니다. Devnet 실증 회차에서 투자자는 3,030 dKRW를 받았습니다.",
+      cta: "정산 결과 보기",
+    },
+    {
+      no: 5,
+      tag: "정산 완료",
+      title: ["이번 새벽 경매", "정산 완료"],
+      body: "선주는 당일 지급을 받았고, 상인 한도는 다시 채워졌고, 투자자는 원금과 이자를 받았습니다.",
+      cta: "연체 방어 시나리오 해보기",
+    },
+  ],
+  defense: [
+    STEP_START,
+    {
+      no: 2,
+      tag: "쪼개기 차단",
+      title: ["42번 명의로 더 사면", "바로 거절"],
+      body: "남포유통 42번 혼자 한도는 여유가 있지만 17번과 합산 6억을 넘으면 거래가 거절됩니다. 자금 이동은 0원입니다.",
+      cta: "15일 뒤 연체 보기",
+    },
+    {
+      no: 3,
+      tag: "연체 동결",
+      title: ["15일 뒤 연체가 나면", "계좌가 멈춥니다"],
+      body: "만기에 외상을 다 갚지 못하면 연체로 처리되고 그 계좌는 동결됩니다. 동결된 계좌로 다시 주문하면 바로 거절됩니다.",
+      cta: "투자자 보호 보기",
+    },
+    {
+      no: 4,
+      tag: "투자자 보호",
+      title: ["연체가 나도", "투자자 먼저 보호"],
+      body: "연체 손실은 어시장 보증금이 먼저 부담합니다. 투자자 원금과 이자는 그다음 순서로 지켜집니다.",
+      cta: "방어 결과 보기",
+    },
+    {
+      no: 5,
+      tag: "방어 완료",
+      title: ["연체 상황에서도", "투자자 보호 완료"],
+      body: "쪼개기 시도는 0원으로 막혔고, 연체 계좌는 동결됐고, 투자자는 보증금 덕분에 먼저 회수했습니다.",
+      cta: "정상 정산 시나리오 해보기",
+    },
+  ],
+};
+
+/** Compatibility alias (scenario 1). */
+export const STEP_COPY: StepCopy[] = STEP_COPY_BY_MODE.success;
+
+/** Short tab labels per scenario (landing tabs, mobile step pills). */
+export const STEP_TABS: Record<ScenarioMode, string[]> = {
+  success: ["시작", "승인", "완납", "수익", "완료"],
+  defense: ["시작", "차단", "동결", "보호", "완료"],
+};
 
 export const LIMITS = STAGE_LIMITS;
 

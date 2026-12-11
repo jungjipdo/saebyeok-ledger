@@ -59,69 +59,50 @@ export const GUARDS: GuardCard[] = [
   },
 ];
 
-export const COMPARISON = [
-  {
-    key: "legacy",
-    label: "기존 방식",
-    steps: ["낙찰 때 한도 확인 없음", "명의를 나눈 외상이 쌓임", "15일 뒤 연체가 나서야 발견"],
-  },
-  {
-    key: "saebyeok",
-    label: "Saebyeok",
-    steps: ["낙찰 순간 한도 검사", "초과 거래는 기록되지 않음", "선주 당일 지급, 15일 뒤 자동 정산"],
-  },
+export interface ComparisonRow {
+  key: string;
+  moment: string;
+  old: string;
+  next: string;
+}
+
+export const COMPARISON_ROWS: ComparisonRow[] = [
+  { key: "bid", moment: "낙찰 순간", old: "한도 확인 없이 낙찰", next: "3중 한도 즉시 검사" },
+  { key: "split", moment: "명의 쪼개기", old: "나눠 사면 외상이 쌓임", next: "합산해서 0원 차단" },
+  { key: "settle", moment: "15일 정산", old: "연체가 나서야 발견", next: "선주 당일 지급, 자동 정산" },
 ];
 
 export interface FlowStep {
   no: string;
   title: string;
-  product: string;
-  /** Plain text; identifiers wrapped in backticks render as <code>. */
-  onchain: string[];
+  body: string;
+  result: string;
 }
 
-/** Grounded in programs/saebyeok_ledger/src/lib.rs (deposit_junior, subscribe_senior, record_sale, repay, mark_default, settle_series, redeem_senior). */
 export const FLOW_STEPS: FlowStep[] = [
   {
     no: "01",
-    title: "투자금과 보증금 예치",
-    product: "어시장이 보증금을 넣고 투자자가 15일 회차에 청약합니다.",
-    onchain: [
-      "`deposit_junior`, `subscribe_senior` 실행",
-      "Series 계정의 `junior_deposited`, `senior_subscribed` 증가, 투자자에게 `srToken` 1:1 발행",
-      "회차 금고(vault PDA)에 dKRW 입금",
-    ],
+    title: "투자금과 보증금 준비",
+    body: "어시장이 보증금을 먼저 넣고, 투자자가 15일짜리 회차에 돈을 맡깁니다.",
+    result: "선주에게 당일 줄 돈이 미리 준비됩니다.",
   },
   {
     no: "02",
     title: "낙찰 순간 한도 검사",
-    product: "경매사와 상인이 함께 서명한 낙찰을 상인, 연계 그룹, 시장 순서로 검사합니다.",
-    onchain: [
-      "`record_sale` 실행",
-      "초과 시 `LineLimitExceeded(6000)`, `GroupLimitExceeded(6001)`, `MarketLimitExceeded(6002)`로 거래 전체 실패",
-      "실패한 거래는 계정 변화 없음",
-    ],
+    body: "낙찰이 찍히는 순간 상인 개인, 같은 돈줄 합산, 시장 전체 한도를 한 번에 확인합니다.",
+    result: "한도를 넘으면 낙찰이 기록되지 않고 돈도 움직이지 않습니다.",
   },
   {
     no: "03",
-    title: "채권 기록과 당일 지급",
-    product: "통과한 낙찰은 같은 거래 안에서 채권으로 기록되고 할인액을 뺀 대금이 바로 나갑니다.",
-    onchain: [
-      "Receivable 계정 생성(`face_amount`, `advance_amount`, Open)",
-      "CreditLine, Group, Market의 exposure 증가",
-      "금고에서 어시장 정산계정으로 이체",
-    ],
+    title: "선주 당일 지급",
+    body: "한도를 통과한 낙찰은 바로 외상 장부에 오르고, 수수료를 뺀 대금이 그날 나갑니다.",
+    result: "선주는 15일을 기다리지 않습니다.",
   },
   {
     no: "04",
     title: "15일 뒤 상환과 정산",
-    product: "상인이 갚으면 한도가 돌아오고, 못 갚으면 계좌가 동결됩니다. 정산은 투자자 몫부터 확정합니다.",
-    onchain: [
-      "`repay`로 `paid` 증가와 exposure 감소",
-      "`mark_default`로 Receivable Defaulted, CreditLine Frozen",
-      "`settle_series`가 `senior_pool_total`, `junior_loss` 기록",
-      "`redeem_senior`로 지분 소각과 dKRW 지급",
-    ],
+    body: "상인이 갚으면 한도가 돌아오고, 못 갚으면 그 계좌는 바로 멈춥니다.",
+    result: "손실은 어시장 보증금이 먼저 부담하고 투자자 몫부터 돌려줍니다.",
   },
 ];
 
@@ -152,6 +133,6 @@ export const FAQ = [
   },
   {
     q: "선주 원화 입금과 투자자 지분 토큰은 어떻게 연결되나요?",
-    a: "온체인 장부는 한도 판정과 채권 원장 무결성을 담당하며, 태종호 선주가 받는 선지급 1,970만 원은 제휴 정산 계좌에서 원화로 당일 이체됩니다. 향후 투자자 지분(srToken)은 Token-2022 TransferHook과 연동해 적격 투자자 화이트리스트 내에서만 양도되도록 확장할 수 있습니다.",
+    a: "온체인 장부는 한도 판정과 채권 기록을 담당하며, 태종호 선주가 받는 선지급 1,970만 원은 제휴 정산 계좌에서 원화로 당일 이체됩니다. 투자자 지분은 자격이 확인된 투자자끼리만 넘길 수 있도록 확장할 수 있습니다.",
   },
 ];

@@ -103,77 +103,140 @@ export function TxLink({
   );
 }
 
+const HOLD_MS = 1000;
+const HINT_MS = 1400;
+const HINT_TEXT = "1초 이상 꾹 눌러 주세요";
+const DRIFT_PX = 16;
+
 /**
- * TripFit `.hold` — press & hold 1s to approve (ring fills). A plain click /
- * Enter also works as an instant fallback for keyboards and screen readers.
+ * TripFit `.hold`: a true continuous 1-second press confirms. No quick-tap or
+ * instant Enter fallback. Keyboard users hold Enter or Space for 1 second.
+ * Releasing early shows an inline hint inside the button (no layout shift).
  */
 export function HoldButton({
   label,
-  doneLabel,
   disabled,
-  done,
   onConfirm,
   tone = "lime",
 }: {
   label: string;
-  doneLabel?: string;
   disabled?: boolean;
-  done?: boolean;
   onConfirm: () => void;
   tone?: "lime" | "red";
 }) {
   const [holding, setHolding] = useState(false);
+  const [hint, setHint] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const fired = useRef(false);
+  const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const src = useRef<"pointer" | "key" | null>(null);
+  const confirmRef = useRef(onConfirm);
 
-  const clear = useCallback(() => {
+  useEffect(() => {
+    confirmRef.current = onConfirm;
+  }, [onConfirm]);
+
+  const stop = useCallback((showHint: boolean) => {
+    const wasHolding = src.current !== null;
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
+    src.current = null;
     setHolding(false);
+    if (showHint && wasHolding) {
+      if (hintTimer.current) clearTimeout(hintTimer.current);
+      setHint(true);
+      hintTimer.current = setTimeout(() => {
+        hintTimer.current = null;
+        setHint(false);
+      }, HINT_MS);
+    }
   }, []);
 
-  useEffect(() => clear, [clear]);
+  const start = useCallback(
+    (from: "pointer" | "key") => {
+      if (disabled || src.current) return;
+      src.current = from;
+      if (hintTimer.current) clearTimeout(hintTimer.current);
+      hintTimer.current = null;
+      setHint(false);
+      setHolding(true);
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        src.current = null;
+        setHolding(false);
+        confirmRef.current();
+      }, HOLD_MS);
+    },
+    [disabled],
+  );
 
-  const fire = useCallback(() => {
-    if (fired.current) return;
-    fired.current = true;
-    clear();
-    onConfirm();
-    setTimeout(() => {
-      fired.current = false;
-    }, 400);
-  }, [clear, onConfirm]);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+      if (hintTimer.current) clearTimeout(hintTimer.current);
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (disabled) stop(false);
+  }, [disabled, stop]);
+
+  const isKey = (k: string) => k === "Enter" || k === " " || k === "Spacebar";
 
   return (
     <button
       type="button"
-      className={`tf-hold tone-${tone} ${holding ? "holding" : ""} ${done ? "done" : ""}`}
+      className={`tf-hold tone-${tone} ${holding ? "holding" : ""} ${hint ? "is-hint" : ""}`}
       disabled={disabled}
       onPointerDown={(e) => {
         if (e.button !== 0 || disabled) return;
-        setHolding(true);
-        timer.current = setTimeout(fire, 1000);
-      }}
-      onPointerUp={clear}
-      onPointerLeave={clear}
-      onPointerCancel={clear}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          e.stopPropagation();
-          fire();
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          /* capture unsupported: pointerleave still stops the hold */
         }
+        start("pointer");
       }}
-      onClick={(e) => {
-        // Quick tap fallback (pointer released before 1s): still confirm.
-        if (e.detail > 0 && !fired.current && !timer.current) fire();
+      onPointerUp={() => {
+        if (src.current === "pointer") stop(true);
       }}
+      onLostPointerCapture={() => {
+        if (src.current === "pointer") stop(true);
+      }}
+      onPointerLeave={() => {
+        if (src.current === "pointer") stop(true);
+      }}
+      onPointerMove={(e) => {
+        if (src.current !== "pointer") return;
+        const r = e.currentTarget.getBoundingClientRect();
+        const out =
+          e.clientX < r.left - DRIFT_PX ||
+          e.clientX > r.right + DRIFT_PX ||
+          e.clientY < r.top - DRIFT_PX ||
+          e.clientY > r.bottom + DRIFT_PX;
+        if (out) stop(true);
+      }}
+      onPointerCancel={() => stop(false)}
+      onContextMenu={(e) => e.preventDefault()}
+      onKeyDown={(e) => {
+        if (!isKey(e.key)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) start("key");
+      }}
+      onKeyUp={(e) => {
+        if (!isKey(e.key)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (src.current === "key") stop(true);
+      }}
+      onBlur={() => stop(false)}
     >
       <svg viewBox="0 0 24 24" aria-hidden>
         <circle className="track" cx="12" cy="12" r="10" fill="none" />
         <circle className="progress" cx="12" cy="12" r="10" fill="none" />
       </svg>
-      <span>{done && doneLabel ? doneLabel : label}</span>
+      <span aria-live="polite">{hint ? HINT_TEXT : label}</span>
     </button>
   );
 }

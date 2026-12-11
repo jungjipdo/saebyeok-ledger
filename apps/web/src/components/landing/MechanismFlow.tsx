@@ -6,16 +6,6 @@ import { FLOW_STEPS } from "./landing-data";
 const STEP_MS = 220;
 const LAST = FLOW_STEPS.length - 1;
 
-/** Render `identifier` segments as <code>. */
-function Inline({ text }: { text: string }) {
-  const parts = text.split("`");
-  return (
-    <>
-      {parts.map((p, i) => (i % 2 === 1 ? <code key={i}>{p}</code> : <React.Fragment key={i}>{p}</React.Fragment>))}
-    </>
-  );
-}
-
 export function MechanismFlow() {
   const [shown, setShown] = useState(-1);
   const target = useRef(-1);
@@ -73,20 +63,8 @@ export function MechanismFlow() {
         <li key={s.no} data-i={i} className={`pp-flow-step ${i <= shown ? "is-shown" : ""}`}>
           <span className="pp-flow-no tabular-nums">{s.no}</span>
           <h3>{s.title}</h3>
-          <dl>
-            <dt>프로덕트 동작</dt>
-            <dd>{s.product}</dd>
-            <dt>온체인 기록</dt>
-            <dd>
-              <ul>
-                {s.onchain.map((o) => (
-                  <li key={o}>
-                    <Inline text={o} />
-                  </li>
-                ))}
-              </ul>
-            </dd>
-          </dl>
+          <p className="pp-flow-body">{s.body}</p>
+          <p className="pp-flow-result">{s.result}</p>
         </li>
       ))}
     </ol>

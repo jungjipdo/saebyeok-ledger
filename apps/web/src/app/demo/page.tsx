@@ -1,6 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
-import { STEP_COPY } from "@/components/demo/demo-data";
+import { STEP_COUNT } from "@/components/demo/demo-data";
+import { parseScenarioMode } from "@/components/demo/scenario";
 import { DemoRoute } from "@/components/demo/DemoRoute";
 
 export const dynamic = "force-dynamic";
@@ -14,12 +15,18 @@ export const metadata: Metadata = {
 export default async function DemoPage({
   searchParams,
 }: {
-  searchParams: Promise<{ step?: string; present?: string }>;
+  searchParams: Promise<{ step?: string; present?: string; scenario?: string }>;
 }) {
-  const { step: requestedStep, present } = await searchParams;
+  const { step: requestedStep, present, scenario } = await searchParams;
   const parsed = Number.parseInt(requestedStep ?? "", 10);
   const step = Number.isFinite(parsed)
-    ? Math.min(STEP_COPY.length, Math.max(1, parsed))
+    ? Math.min(STEP_COUNT, Math.max(1, parsed))
     : 1;
-  return <DemoRoute initialStep={step} initialPresent={present === "1"} />;
+  return (
+    <DemoRoute
+      initialStep={step}
+      initialPresent={present === "1"}
+      initialMode={parseScenarioMode(scenario)}
+    />
+  );
 }

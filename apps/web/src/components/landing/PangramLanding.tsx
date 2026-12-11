@@ -13,7 +13,7 @@ import type { BcfmDataset, DevnetProofsManifest } from "@/lib/types";
 import { LiveDemoShowcase } from "./LiveDemoShowcase";
 import { MechanismFlow } from "./MechanismFlow";
 import {
-  COMPARISON,
+  COMPARISON_ROWS,
   DEMO_PUBLIC_URL,
   FALLBACK_PROGRAM_ID,
   FAQ,
@@ -213,23 +213,28 @@ function Proofs() {
         <div className="pp-dual">
           <Reveal className="pp-dual-card pp-dark-card">
             <h3 className="pp-card-title">기존 방식과 Saebyeok</h3>
-            <div className="pp-compare">
-              {COMPARISON.map((row) => (
-                <div key={row.key} className={`pp-compare-row is-${row.key}`}>
-                  <span className="pp-compare-label">{row.label}</span>
-                  <ol className="pp-timeline">
-                    {row.steps.map((s, i) => (
-                      <li key={s}>
-                        <span className="pp-timeline-bar" aria-hidden="true">
-                          <span style={{ "--seg": i } as React.CSSProperties} />
-                        </span>
-                        <span className="pp-timeline-no tabular-nums">{i + 1}</span>
-                        <span className="pp-timeline-text">{s}</span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              ))}
+            <div className="pp-vs">
+              <div className="pp-vs-head" aria-hidden="true">
+                <span>기존 방식</span>
+                <span>Saebyeok</span>
+              </div>
+              <ol className="pp-vs-rows">
+                {COMPARISON_ROWS.map((row, i) => (
+                  <li key={row.key} style={{ "--i": i } as React.CSSProperties}>
+                    <span className="pp-vs-moment">{row.moment}</span>
+                    <div className="pp-vs-pair">
+                      <span className="pp-vs-old">
+                        <span className="sr-only">기존 방식: </span>
+                        {row.old}
+                      </span>
+                      <span className="pp-vs-new">
+                        <span className="sr-only">Saebyeok: </span>
+                        {row.next}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ol>
             </div>
           </Reveal>
 
